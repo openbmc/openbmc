@@ -1,0 +1,12 @@
+[Unit]
+Description=FW Version Fetch for FE NIC
+After=xyz.openbmc_project.EntityManager.service
+After=xyz.openbmc_project.Settings.service
+Requires=xyz.openbmc_project.Settings.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/plat-svc/fenic-version
+
+[Install]
+WantedBy=multi-user.target

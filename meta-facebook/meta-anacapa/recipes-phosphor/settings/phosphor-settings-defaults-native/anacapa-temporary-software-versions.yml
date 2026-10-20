@@ -1,0 +1,8 @@
+/xyz/openbmc_project/software/chassis/Anacapa_fenic:
+- Interface: "xyz.openbmc_project.Software.Version"
+  Properties:
+      Version:
+        Default: '""'
+      Purpose:
+        Default: Version::VersionPurpose::Other
+

@@ -1,0 +1,67 @@
+#!/bin/sh
+
+MAX_RETRY=15
+version=""
+retry=0
+
+while [ "$retry" -lt "$MAX_RETRY" ]; do
+    if output=$(systemd-run --quiet --pty --wait \
+        /usr/bin/ncsi-netlink -x 2 -p 0 -i 2>&1); then
+
+        version=$(printf '%s\n' "$output" |
+            sed -nE 's/.*version[[:space:]]+[^[:space:]]+[[:space:]]+\(([0-9]+(\.[0-9]+)+)\).*/\1/p' |
+            head -n 1)
+
+        if [ -n "$version" ]; then
+            break
+        fi
+    fi
+
+    retry=$((retry + 1))
+
+    if [ "$retry" -lt "$MAX_RETRY" ]; then
+        sleep 5
+    fi
+done
+
+[ -n "$version" ] || version="unknown"
+
+echo "NCSI version: [$version]"
+
+OBJ="/xyz/openbmc_project/software/chassis/Anacapa_fenic"
+SERVICE="xyz.openbmc_project.Settings"
+INTERFACE="xyz.openbmc_project.Software.Version"
+
+max_retry=5
+retry=0
+
+while [ "$retry" -lt "$max_retry" ]; do
+    # Check object/interface exists
+    if busctl introspect "$SERVICE" "$OBJ" 2>/dev/null | \
+        grep -q "^${INTERFACE}[[:space:]]*interface"
+    then
+        if busctl set-property \
+            "$SERVICE" \
+            "$OBJ" \
+            "$INTERFACE" \
+            Version "s" "$version"
+        then
+            echo "Successfully set FE NIC version: $version"
+            exit 0
+        else
+            echo "set-property failed"
+        fi
+    else
+        echo "$OBJ or interface $INTERFACE not found"
+    fi
+
+    retry=$((retry + 1))
+
+    if [ "$retry" -lt "$max_retry" ]; then
+        sleep 2
+    fi
+done
+
+echo "ERROR: Failed to set FE NIC version"
+exit 1
+
