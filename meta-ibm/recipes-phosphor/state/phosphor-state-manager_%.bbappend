@@ -58,3 +58,11 @@ do_install:append() {
     install -m 0644 ${UNPACKDIR}/phosphor-service-monitor-default.json \
         ${D}${sysconfdir}/phosphor-systemd-target-monitor/
 }
+
+# Override chassis availability conditions with IBM file
+SRC_URI:append:huygens = " file://phosphor-chassis-availability-default.json"
+do_install:append:huygens() {
+    install -d ${D}${datadir}/phosphor-state-manager/chassis-availability
+    install -m 0644 ${UNPACKDIR}/phosphor-chassis-availability-default.json \
+        ${D}${datadir}/phosphor-state-manager/chassis-availability/
+}

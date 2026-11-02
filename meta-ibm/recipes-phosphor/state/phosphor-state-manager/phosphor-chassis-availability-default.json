@@ -1,0 +1,39 @@
+{
+    "availableObjectPath": "/xyz/openbmc_project/inventory/system/chassis<N>",
+    "conditions": [
+        {
+            "baseObjectPath": "/xyz/openbmc_project/inventory/system/chassis<N>",
+            "interface": "xyz.openbmc_project.Inventory.Item",
+            "property": "Present",
+            "availableValue": true
+        },
+        {
+            "baseObjectPath": "/xyz/openbmc_project/power/chassis/chassis<N>",
+            "interface": "xyz.openbmc_project.State.Decorator.PowerSystemInputs",
+            "property": "Status",
+            "availableValue": "xyz.openbmc_project.State.Decorator.PowerSystemInputs.Status.Good"
+        },
+        {
+            "baseObjectPath": "/xyz/openbmc_project/inventory/system/chassis<N>",
+            "interface": "xyz.openbmc_project.Common.Progress",
+            "property": "Status",
+            "availableValue": "xyz.openbmc_project.Common.Progress.OperationStatus.Completed"
+        }
+    ],
+    "conditionOverrides": {
+        "0": [
+            {
+                "baseObjectPath": "/xyz/openbmc_project/inventory/system/chassis0",
+                "interface": "xyz.openbmc_project.Inventory.Item",
+                "property": "Present",
+                "availableValue": true
+            },
+            {
+                "baseObjectPath": "/xyz/openbmc_project/inventory/system/chassis0",
+                "interface": "xyz.openbmc_project.Common.Progress",
+                "property": "Status",
+                "availableValue": "xyz.openbmc_project.Common.Progress.OperationStatus.Completed"
+            }
+        ]
+    }
+}
