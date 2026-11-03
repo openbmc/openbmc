@@ -193,13 +193,13 @@ rack_power_off_redfish() {
     rackpower_ip=$(cat /mnt/data/etc/rackpower_ipaddr)
     rackpower_uri="redfish/v1/Chassis/Rack/Actions/Chassis.Reset"
 
-    curl -f -s -o /dev/null \
+    cmd_err=$(curl -f -s -S -o /dev/null \
         --cacert /var/facebook/rootcanal/rc_digicert_ca.pem \
         --cert /mnt/data/etc/x509_highpriv_host.cert \
         --key /mnt/data/etc/x509_highpriv_host.key \
         -X POST "https://${rackpower_hostname}/${rackpower_uri}" \
         --data '{"ResetType": "ForceOff"}' \
-        --resolve "${rackpower_hostname}:443:${rackpower_ip}"
+        --resolve "${rackpower_hostname}:443:${rackpower_ip}" 2>&1)
     cmd_status=$?
 
     if [ "$cmd_status" -eq 0 ]; then
@@ -209,9 +209,10 @@ rack_power_off_redfish() {
             xyz.openbmc_project.Logging.Entry.Level.Error 2 "DetectorName" "$detector_name" "RackSwitch" "$rackpower_hostname"
     else
         echo "[ERROR] Failed($cmd_status) to send Rack Power Off command (Redfish)."
+        echo "[ERROR] Error msg : $cmd_err"
         busctl call xyz.openbmc_project.Logging /xyz/openbmc_project/logging \
             xyz.openbmc_project.Logging.Create Create "ssa{ss}" "Failed to send rack power off command during rack leak to RackSwitch" \
-            xyz.openbmc_project.Logging.Entry.Level.Error 3 "DetectorName" "$detector_name" "RackSwitch" "$rackpower_hostname" "Error" "$cmd_status"
+            xyz.openbmc_project.Logging.Entry.Level.Error 3 "DetectorName" "$detector_name" "RackSwitch" "$rackpower_hostname" "Error" "$cmd_err"
         exit 1
     fi
 }
