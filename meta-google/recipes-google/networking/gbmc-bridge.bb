@@ -179,8 +179,8 @@ do_install() {
     rtr_deny=""
     for eui64 in $eui64_list
     do
-      addr="$addr[Address]\nAddress=${GBMC_ULA_PREFIX}:$eui64/64\nPreferredLifetime=0\n"
-      addr="$addr[Address]\nAddress=fe80::$eui64/64\nPreferredLifetime=0\n"
+      addr="$addr[Address]\nAddress=${GBMC_ULA_PREFIX}:$eui64/64\nPreferredLifetime=0\nDuplicateAddressDetection=none\n"
+      addr="$addr[Address]\nAddress=fe80::$eui64/64\nPreferredLifetime=0\nDuplicateAddressDetection=none\n"
       rtr_deny="${rtr_deny}RouterDenyList=fe80::$eui64\n"
     done
     sed -i -e "s,@ADDR@,$addr," -e "s,@RTR_DENY@,$rtr_deny," ${UNPACKDIR}/-bmc-gbmcbr.network.in

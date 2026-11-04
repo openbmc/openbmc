@@ -1,6 +1,6 @@
 [Unit]
 Description=gBMC L2 Bridge DHCPv6 Client
-After=network.target dhcp-done.service
+After=network.target systemd-networkd.service dhcp-done.service
 Wants=dhcp-done.service
 StartLimitIntervalSec=10
 StartLimitBurst=3
@@ -9,6 +9,7 @@ StartLimitBurst=3
 EnvironmentFile=/usr/share/br-dhcp-env
 Restart=always
 RestartSec=5
+ExecStartPre=/bin/bash -c 'for ((i=0; i<30; ++i)); do ip -6 -o addr show dev l2br scope link 2>/dev/null | grep -v " tentative" | grep -q inet6 && exit 0; sleep 1; done'
 ExecStart=/usr/bin/udhcpc6 -f -q -O fqdn -O bootfile_url -O bootfile_param -i l2br -s /usr/libexec/gbmc-br-dhcp.sh ${L2BR_VENDOR_CLASS_V6}
 
 [Install]

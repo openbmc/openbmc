@@ -46,7 +46,7 @@ gbmc_br_ula_write_conf() {
   local addr
   while read -r addr; do
     [[ -n $addr ]] || continue
-    contents+="[Address]"$'\n'"Address=$addr/64"$'\n'
+    contents+="[Address]"$'\n'"Address=$addr/64"$'\n'"DuplicateAddressDetection=none"$'\n'
   done < <(printf '%s\n' "$@" | sort)
 
   if gbmc_net_write_if_changed "$contents" "${GBMC_BR_ULA_CONFS[@]}"; then
@@ -101,7 +101,7 @@ gbmc_br_ula_update() {
       # We have a link local address but no ULA, so we need to add the ULA.
       # This is either a new suffix or our ULA went missing.
       echo "Adding ULA: $addr" >&2
-      ip addr replace "$addr"/64 dev gbmcbr
+      ip addr replace "$addr"/64 dev gbmcbr nodad
       (( val |= GBMC_BR_ULA_SFX_OURS ))
     elif (( present == GBMC_BR_ULA_SFX_HAS_ULA )); then
       # We have a ULA without a link local, so we should no longer have this ULA

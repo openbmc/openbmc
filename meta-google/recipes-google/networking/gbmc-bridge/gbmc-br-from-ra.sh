@@ -167,7 +167,7 @@ gbmc_br_from_ra_write_conf() {
     local pfx
     if [[ $second == */* ]]; then
       pfx="$second"
-      contents+="[Address]"$'\n'"Address=$first"$'\n'"AddPrefixRoute=no"$'\n'
+      contents+="[Address]"$'\n'"Address=$first"$'\n'"DuplicateAddressDetection=none"$'\n'"AddPrefixRoute=no"$'\n'
       contents+="[IPv6AddressLabel]"$'\n'"Prefix=$pfx"$'\n'"Label=$GBMC_SLAAC_ADDRLABEL"$'\n'
       contents+="[Route]"$'\n'"Destination=$pfx"$'\n'"Metric=$GBMC_ROUTE_METRIC_ONLINK"$'\n'
     else
@@ -268,7 +268,7 @@ gbmc_br_from_ra_update() {
       echo "gBMC Bridge RA Addr Add: $addr (pfx $pfx label $GBMC_SLAAC_ADDRLABEL${rt:+ table $rt})" >&2
       gbmc_br_from_ra_prev_addrs["$addr"]="$rt"
       # Usable right away, networkd takes it over once it reloads
-      ip addr replace "$addr" dev gbmcbr noprefixroute
+      ip addr replace "$addr" dev gbmcbr noprefixroute nodad
       ip addrlabel add prefix "$pfx" dev gbmcbr label "$GBMC_SLAAC_ADDRLABEL" 2>/dev/null || true
       gbmc_br_from_ra_pfx_add "$pfx" '' "$rt"
     fi

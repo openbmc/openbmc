@@ -7,5 +7,6 @@ IPv6AcceptRA=false
 LLMNR=false
 MulticastDNS=false
 LinkLocalAddressing=ipv6
+IPv6DuplicateAddressDetection=0
 IgnoreCarrierLoss=yes
 EmitLLDP=yes

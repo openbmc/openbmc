@@ -1,6 +1,6 @@
 [Unit]
 Description=gBMC DHCP Relay Agent Daemon
-After=network.target
+After=network.target systemd-networkd.service
 StartLimitIntervalSec=0
 
 [Service]
