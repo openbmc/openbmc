@@ -1,6 +1,5 @@
 [Unit]
-Before=network-pre.target
-After=gbmc-ip-monitor.service
+Before=network-pre.target gbmc-ip-monitor.service
 
 [Service]
 Type=oneshot
