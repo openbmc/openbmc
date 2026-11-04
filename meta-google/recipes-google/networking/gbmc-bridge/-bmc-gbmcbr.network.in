@@ -14,6 +14,7 @@ DHCPv6Client=false
 RouteMetric=1056
 UseGateway=false
 UseRedirect=false
+@RTR_DENY@
 [IPv6SendRA]
 RouterLifetimeSec=0
 [RoutingPolicyRule]
