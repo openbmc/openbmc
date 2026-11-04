@@ -5,6 +5,7 @@ Before=systemd-networkd.service
 Type=notify
 ExecStart=/usr/libexec/gbmc-ip-monitor.sh
 TimeoutStartSec=5min
+SuccessExitStatus=SIGTERM 143
 
 [Install]
 WantedBy=multi-user.target

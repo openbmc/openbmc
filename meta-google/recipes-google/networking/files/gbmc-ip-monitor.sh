@@ -406,7 +406,8 @@ cleanup() {
   jobs -l -p | xargs -r kill || true
   exit "$st"
 }
-trap cleanup HUP INT QUIT ABRT TERM EXIT
+trap cleanup HUP QUIT ABRT EXIT
+trap 'exit 0' INT TERM
 
 # Don't stall the event loop on networkctl, see GBMC_NET_RELOAD_ASYNC
 GBMC_NET_RELOAD_ASYNC=1
