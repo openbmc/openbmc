@@ -88,6 +88,10 @@ SIGNING_KEY ?= "${STAGING_DIR_NATIVE}${datadir}/OpenBMC.priv"
 INSECURE_KEY = "${@'${SIGNING_KEY}' == '${STAGING_DIR_NATIVE}${datadir}/OpenBMC.priv'}"
 SIGNING_KEY_DEPENDS = "${@oe.utils.conditional('INSECURE_KEY', 'True', 'phosphor-insecure-signing-key-native:do_populate_sysroot', '', d)}"
 
+# Signing an image with the in-repo OpenBMC.priv, whose private half is
+# public, fails the build. Set to "1" to sign with it anyway.
+ALLOW_INSECURE_SIGNING ?= "0"
+
 VERSION_PURPOSE ?= "xyz.openbmc_project.Software.Version.VersionPurpose.BMC"
 
 UBOOT_SUFFIX ?= "bin"
@@ -359,6 +363,15 @@ do_generate_static[depends] += " \
 
 make_signatures() {
     signing_key="${SIGNING_KEY}"
+
+    if [ "${INSECURE_KEY}" = "True" ] && [ -z "${SIGNING_PUBLIC_KEY}" ] \
+            && [ "${ALLOW_INSECURE_SIGNING}" != "1" ]; then
+        bbfatal "SIGNING_KEY is the in-repo OpenBMC.priv, whose private" \
+            "half is public on GitHub. Set SIGNING_KEY to your own" \
+            "private key, set SIGNING_PUBLIC_KEY if you sign outside the" \
+            "build, or set ALLOW_INSECURE_SIGNING=\"1\" to sign with it" \
+            "anyway. See https://github.com/openbmc/openbmc/issues/3615"
+    fi
 
     if [ "${INSECURE_KEY}" = "True" ] && [ -n "${SIGNING_PUBLIC_KEY}" ]; then
         echo "Using SIGNING_PUBLIC_KEY"
