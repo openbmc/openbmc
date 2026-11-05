@@ -1,0 +1,20 @@
+# Anacapa NIC USB-ACM console rules
+#
+# ttyACMx kernel numbers are assigned dynamically by USB enumeration order, so
+# they cannot be used to pin a NIC to a fixed console. Instead we match on the
+# stable USB physical port path (KERNELS), create a persistent symlink named
+# after the board NIC label (/dev/ctrlcpnicN), and auto-start the matching
+# obmc-console instance.
+#
+# Physical port -> console mapping:
+#   1-1.6   -> ctrlcpnic0
+#   1-1.5.1 -> ctrlcpnic1
+#   1-1.5.4 -> ctrlcpnic3
+#   1-1.4.2 -> ctrlcpnic5
+#   1-1.4.4 -> ctrlcpnic7
+
+SUBSYSTEM=="tty", KERNEL=="ttyACM*", KERNELS=="1-1.6", SUBSYSTEMS=="usb", ATTRS{idVendor}=="0438", ATTRS{idProduct}=="000a", SYMLINK+="ctrlcpnic0", TAG+="systemd", ENV{SYSTEMD_WANTS}+="obmc-console@ctrlcpnic0.service"
+SUBSYSTEM=="tty", KERNEL=="ttyACM*", KERNELS=="1-1.5.1", SUBSYSTEMS=="usb", ATTRS{idVendor}=="0438", ATTRS{idProduct}=="000a", SYMLINK+="ctrlcpnic1", TAG+="systemd", ENV{SYSTEMD_WANTS}+="obmc-console@ctrlcpnic1.service"
+SUBSYSTEM=="tty", KERNEL=="ttyACM*", KERNELS=="1-1.5.4", SUBSYSTEMS=="usb", ATTRS{idVendor}=="0438", ATTRS{idProduct}=="000a", SYMLINK+="ctrlcpnic3", TAG+="systemd", ENV{SYSTEMD_WANTS}+="obmc-console@ctrlcpnic3.service"
+SUBSYSTEM=="tty", KERNEL=="ttyACM*", KERNELS=="1-1.4.2", SUBSYSTEMS=="usb", ATTRS{idVendor}=="0438", ATTRS{idProduct}=="000a", SYMLINK+="ctrlcpnic5", TAG+="systemd", ENV{SYSTEMD_WANTS}+="obmc-console@ctrlcpnic5.service"
+SUBSYSTEM=="tty", KERNEL=="ttyACM*", KERNELS=="1-1.4.4", SUBSYSTEMS=="usb", ATTRS{idVendor}=="0438", ATTRS{idProduct}=="000a", SYMLINK+="ctrlcpnic7", TAG+="systemd", ENV{SYSTEMD_WANTS}+="obmc-console@ctrlcpnic7.service"
