@@ -1,6 +1,8 @@
 [Unit]
 Description=gBMC Bridge RA solicitation after %I gained carrier
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
+SuccessExitStatus=SIGTERM
 ExecStart=/usr/libexec/gbmc-br-port-rs.sh %I
