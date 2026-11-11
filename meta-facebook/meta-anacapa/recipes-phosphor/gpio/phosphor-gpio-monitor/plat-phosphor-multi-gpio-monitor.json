@@ -80,101 +80,57 @@
         "Continue": true
     },
     {
-        "Name": "L_BNIC0_FLT",
+        "Name": "OCP_NIC_1",
         "LineName": "L_BNIC0_FLT",
         "EventMon": "BOTH",
         "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-L_BNIC0_FLT.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-L_BNIC0_FLT.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_BRB-L_BNIC0_FLT.service"]
+            "INIT_HIGH": ["power-rail-assert-log@Anacapa_MB-OCP_NIC_1.service"],
+            "FALLING":  ["power-rail-deassert-log@Anacapa_MB-OCP_NIC_1.service"],
+            "RISING":   ["power-rail-assert-log@Anacapa_MB-OCP_NIC_1.service"]
         },
         "Continue": true
     },
     {
-        "Name": "L_BNIC1_FLT",
-        "LineName": "L_BNIC1_FLT",
-        "EventMon": "BOTH",
-        "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-L_BNIC1_FLT.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-L_BNIC1_FLT.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_BRB-L_BNIC1_FLT.service"]
-        },
-        "Continue": true
-    },
-    {
-        "Name": "L_BNIC2_FLT",
+        "Name": "OCP_NIC_3",
         "LineName": "L_BNIC2_FLT",
         "EventMon": "BOTH",
         "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-L_BNIC2_FLT.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-L_BNIC2_FLT.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_BRB-L_BNIC2_FLT.service"]
+            "INIT_HIGH": ["power-rail-assert-log@Anacapa_MB-OCP_NIC_3.service"],
+            "FALLING":  ["power-rail-deassert-log@Anacapa_MB-OCP_NIC_3.service"],
+            "RISING":   ["power-rail-assert-log@Anacapa_MB-OCP_NIC_3.service"]
         },
         "Continue": true
     },
     {
-        "Name": "L_BNIC3_FLT",
-        "LineName": "L_BNIC3_FLT",
-        "EventMon": "BOTH",
-        "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-L_BNIC3_FLT.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-L_BNIC3_FLT.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_BRB-L_BNIC3_FLT.service"]
-        },
-        "Continue": true
-    },
-    {
-        "Name": "R_BNIC0_FLT",
+        "Name": "OCP_NIC_5",
         "LineName": "R_BNIC0_FLT",
         "EventMon": "BOTH",
         "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-R_BNIC0_FLT.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-R_BNIC0_FLT.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_BRB-R_BNIC0_FLT.service"]
+            "INIT_HIGH": ["power-rail-assert-log@Anacapa_MB-OCP_NIC_5.service"],
+            "FALLING":  ["power-rail-deassert-log@Anacapa_MB-OCP_NIC_5.service"],
+            "RISING":   ["power-rail-assert-log@Anacapa_MB-OCP_NIC_5.service"]
         },
         "Continue": true
     },
     {
-        "Name": "R_BNIC1_FLT",
-        "LineName": "R_BNIC1_FLT",
-        "EventMon": "BOTH",
-        "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-R_BNIC1_FLT.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-R_BNIC1_FLT.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_BRB-R_BNIC1_FLT.service"]
-        },
-        "Continue": true
-    },
-    {
-        "Name": "R_BNIC2_FLT",
+        "Name": "OCP_NIC_7",
         "LineName": "R_BNIC2_FLT",
         "EventMon": "BOTH",
         "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-R_BNIC2_FLT.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-R_BNIC2_FLT.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_BRB-R_BNIC2_FLT.service"]
+            "INIT_HIGH": ["power-rail-assert-log@Anacapa_MB-OCP_NIC_7.service"],
+            "FALLING":  ["power-rail-deassert-log@Anacapa_MB-OCP_NIC_7.service"],
+            "RISING":   ["power-rail-assert-log@Anacapa_MB-OCP_NIC_7.service"]
         },
         "Continue": true
     },
     {
-        "Name": "R_BNIC3_FLT",
-        "LineName": "R_BNIC3_FLT",
-        "EventMon": "BOTH",
-        "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-R_BNIC3_FLT.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-R_BNIC3_FLT.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_BRB-R_BNIC3_FLT.service"]
-        },
-        "Continue": true
-    },
-    {
-        "Name": "L_FNIC_FLT",
+        "Name": "OCP_NIC_0",
         "LineName": "L_FNIC_FLT",
         "EventMon": "BOTH",
         "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-L_FNIC_FLT.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-L_FNIC_FLT.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_BRB-L_FNIC_FLT.service"]
+            "INIT_HIGH": ["power-rail-assert-log@Anacapa_MB-OCP_NIC_0.service"],
+            "FALLING":  ["power-rail-deassert-log@Anacapa_MB-OCP_NIC_0.service"],
+            "RISING":   ["power-rail-assert-log@Anacapa_MB-OCP_NIC_0.service"]
         },
         "Continue": true
     },
@@ -559,16 +515,6 @@
         }
     },
     {
-        "Name": "L_PRSNT_B_BENIC1",
-        "LineName": "L_PRSNT_B_BENIC1_R2_N",
-        "EventMon": "BOTH",
-        "Continue": true,
-        "Targets": {
-            "FALLING": ["rescan-fru-device@L_PRSNT_B_BENIC1.service"],
-            "RISING": ["rescan-fru-device@L_PRSNT_B_BENIC1.service"]
-        }
-    },
-    {
         "Name": "L_PRSNT_B_BENIC2",
         "LineName": "L_PRSNT_B_BENIC2_R2_N",
         "EventMon": "BOTH",
@@ -576,16 +522,6 @@
         "Targets": {
             "FALLING": ["rescan-fru-device@L_PRSNT_B_BENIC2.service"],
             "RISING": ["rescan-fru-device@L_PRSNT_B_BENIC2.service"]
-        }
-    },
-    {
-        "Name": "L_PRSNT_B_BENIC3",
-        "LineName": "L_PRSNT_B_BENIC3_R2_N",
-        "EventMon": "BOTH",
-        "Continue": true,
-        "Targets": {
-            "FALLING": ["rescan-fru-device@L_PRSNT_B_BENIC3.service"],
-            "RISING": ["rescan-fru-device@L_PRSNT_B_BENIC3.service"]
         }
     },
     {
@@ -599,16 +535,6 @@
         }
     },
     {
-        "Name": "R_PRSNT_B_BENIC1",
-        "LineName": "R_PRSNT_B_BENIC1_R2_N",
-        "EventMon": "BOTH",
-        "Continue": true,
-        "Targets": {
-            "FALLING": ["rescan-fru-device@R_PRSNT_B_BENIC1.service"],
-            "RISING": ["rescan-fru-device@R_PRSNT_B_BENIC1.service"]
-        }
-    },
-    {
         "Name": "R_PRSNT_B_BENIC2",
         "LineName": "R_PRSNT_B_BENIC2_R2_N",
         "EventMon": "BOTH",
@@ -616,16 +542,6 @@
         "Targets": {
             "FALLING": ["rescan-fru-device@R_PRSNT_B_BENIC2.service"],
             "RISING": ["rescan-fru-device@R_PRSNT_B_BENIC2.service"]
-        }
-    },
-    {
-        "Name": "R_PRSNT_B_BENIC3",
-        "LineName": "R_PRSNT_B_BENIC3_R2_N",
-        "EventMon": "BOTH",
-        "Continue": true,
-        "Targets": {
-            "FALLING": ["rescan-fru-device@R_PRSNT_B_BENIC3.service"],
-            "RISING": ["rescan-fru-device@R_PRSNT_B_BENIC3.service"]
         }
     },
     {
