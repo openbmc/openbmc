@@ -50,6 +50,14 @@ gbmc_rwfs_purge_done() {
     if [ -r "/run/initramfs/rwfs-purged" ] && [ "$(< /run/initramfs/rwfs-purged)" = "$GBMC_TRIP_ID" ]; then
       return 0
     fi
+    # External workflows (MAAF QuickErase, MachineDecom) and older images
+    # place an empty do-rwfs-purge flag, so init leaves an empty
+    # rwfs-purged marker after wiping the RWFS. That purge counts for this
+    # trip: record the trip ID so 53-clear-purge-rwfs.sh persists it,
+    # instead of purging again and costing another powercycle.
+    if [ -e "/run/initramfs/rwfs-purged" ] && [ ! -s "/run/initramfs/rwfs-purged" ]; then
+      echo -n "$GBMC_TRIP_ID" >/run/initramfs/rwfs-purged && return 0
+    fi
     return 1
   fi
 
