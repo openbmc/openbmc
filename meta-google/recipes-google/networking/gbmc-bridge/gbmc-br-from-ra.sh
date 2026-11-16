@@ -24,8 +24,16 @@ source /usr/share/gbmc-br-lib.sh || exit
 
 gbmc_br_from_ra_init=
 gbmc_br_from_ra_mac=
-# RA prefixes we configure addresses in
+# RA prefixes we configure addresses in from peer RAs
 declare -A gbmc_br_from_ra_pfxs=()
+# Local non-deprecated gbmcbr /128 BMC prefix IPs -> "<stateless_pfx>/80 <is_root>"
+# Because RouterDenyList ignores our own gbmcbr RAs, we also emit our own
+# stateless :fd<x>0:<eui48>/80 address directly here alongside peer RA prefixes.
+declare -A gbmc_br_from_ra_self_ips=()
+# Addresses deleted from the kernel by this script whose netlink [ADDR] Deleted
+# event has not yet been processed, so gbmc-br-gw-src ignores them in between.
+# shellcheck disable=SC2034  # read by gbmc-br-gw-src.sh
+declare -A gbmc_br_from_ra_del_addrs=()
 # RA prefix -> uptime deadline for its route to come back, see below
 # shellcheck disable=SC2034  # grace map, used by name
 declare -A gbmc_br_from_ra_gone=()
@@ -115,6 +123,26 @@ gbmc_br_from_ra_pfx_add() {
   gbmc_br_from_rule_set "$owner" "$pfx" "$rt"
 }
 
+# Returns success if $1 (<stateless_pfx>/80) is wanted by a peer RA or by one
+# of our own local /128 BMC prefix addresses on gbmcbr.
+_gbmc_br_from_ra_want_pfx() {
+  [[ -n ${gbmc_br_from_ra_pfxs["$1"]-} ]] && return 0
+  local entry
+  for entry in "${gbmc_br_from_ra_self_ips[@]}"; do
+    [[ ${entry%% *} == "$1" ]] && return 0
+  done
+  return 1
+}
+
+# Returns success if we locally hold the (sub)root BMC /128 (y <= 1) for $1.
+_gbmc_br_from_ra_is_self_root() {
+  local entry
+  for entry in "${gbmc_br_from_ra_self_ips[@]}"; do
+    [[ $entry == "$1 1" ]] && return 0
+  done
+  return 1
+}
+
 # Removes what gbmc_br_from_ra_pfx_add() installed.
 # Arguments:
 #   $1: Prefix with length
@@ -126,7 +154,7 @@ gbmc_br_from_ra_pfx_del() {
   [[ -z $gw ]] || owner=from-ra-route
   gbmc_br_from_rule_set "$owner" "$pfx"
   # The same /80 can still be wanted as the other kind
-  [[ -z ${gbmc_br_from_ra_pfxs["$pfx"]-}${gbmc_br_from_ra_routes["$pfx"]-} ]] || return 0
+  ! _gbmc_br_from_ra_want_pfx "$pfx" && [[ -z ${gbmc_br_from_ra_routes["$pfx"]-} ]] || return 0
   ip -6 route del "$pfx" ${gw:+via "$gw"} dev gbmcbr metric "$GBMC_ROUTE_METRIC_ONLINK" 2>/dev/null || true
   ip -6 rule del to "$pfx" lookup main pref "$GBMC_INTF_ROUTE_TABLE_BASE" 2>/dev/null || true
 }
@@ -218,14 +246,29 @@ gbmc_br_from_ra_addr_expire() {
   # Make sure we didn't miss it coming back
   ip -6 route show "$pfx" dev gbmcbr proto ra 2>/dev/null | grep -q -v ' via ' && return 0
   unset 'gbmc_br_from_ra_pfxs[$pfx]'
+  # Keep the address if we still own a local /128 for this stateless /80
+  _gbmc_br_from_ra_want_pfx "$pfx" && return 0
   local sfx addr
   sfx="$(mac_to_eui48 "$gbmc_br_from_ra_mac")" || return
   addr="$(ip_pfx_concat "$pfx" "$sfx")" || return
   echo "gBMC Bridge RA Addr Del: $addr (pfx $pfx label $GBMC_SLAAC_ADDRLABEL)" >&2
+  gbmc_br_from_ra_del_addrs["${addr%/*}"]=1
   ip addr del "$addr" dev gbmcbr 2>/dev/null || true
   ip addrlabel del prefix "$pfx" dev gbmcbr label "$GBMC_SLAAC_ADDRLABEL" 2>/dev/null || true
   unset 'gbmc_br_from_ra_prev_addrs[$addr]'
   gbmc_br_from_ra_pfx_del "$pfx" ''
+}
+
+# Loads previously configured 65-ra-addrs.conf addresses on init so stale ones
+# from an earlier gbmc-ip-monitor instance get pruned immediately if gone.
+gbmc_br_from_ra_cleanup_load() {
+  local line
+  while read -r line; do
+    [[ $line == Address=*/* ]] || continue
+    local addr="${line#Address=}"
+    [[ -n ${gbmc_br_from_ra_prev_addrs["$addr"]+1} ]] ||
+      gbmc_br_from_ra_prev_addrs["$addr"]=stale
+  done < <(cat "${GBMC_BR_FROM_RA_CONFS[0]}" 2>/dev/null)
 }
 
 gbmc_br_from_ra_update() {
@@ -250,7 +293,17 @@ gbmc_br_from_ra_update() {
     fi
   done
 
+  local -A want_pfxs=()
   for pfx in "${!gbmc_br_from_ra_pfxs[@]}"; do
+    want_pfxs["$pfx"]=1
+  done
+  local self_entry
+  for self_entry in "${gbmc_br_from_ra_self_ips[@]}"; do
+    want_pfxs["${self_entry%% *}"]=1
+  done
+
+  local -A keep_addrs=()
+  for pfx in "${!want_pfxs[@]}"; do
     local cidr sfx addr
     if ! cidr="$(ip_pfx_to_cidr "$pfx")" || (( cidr != 80 )) ||
        ! sfx="$(mac_to_eui48 "$gbmc_br_from_ra_mac")" ||
@@ -258,8 +311,10 @@ gbmc_br_from_ra_update() {
       unset 'gbmc_br_from_ra_pfxs[$pfx]'
       continue
     fi
+    keep_addrs["$addr"]="$pfx"
+    unset 'gbmc_br_from_ra_del_addrs[${addr%/*}]'
     local gw='' rt=''
-    if gbmc_br_from_ra_pfx_gw gw "$pfx"; then
+    if ! _gbmc_br_from_ra_is_self_root "$pfx" && gbmc_br_from_ra_pfx_gw gw "$pfx"; then
       gbmc_br_gw_table rt "$gw" || true
     fi
     entries+=("$addr $pfx${rt:+ $rt}")
@@ -274,18 +329,84 @@ gbmc_br_from_ra_update() {
     fi
   done
 
+  # Prune any SLAAC addresses whose local /128 and peer RA are both gone (or
+  # whose suffix changed after a gbmcbr MAC change).
+  local prev_addr
+  for prev_addr in "${!gbmc_br_from_ra_prev_addrs[@]}"; do
+    [[ -z ${keep_addrs["$prev_addr"]-} ]] || continue
+    local prev_bytes=()
+    local prev_pfx=
+    if ip_to_bytes prev_bytes "${prev_addr%/*}"; then
+      local i
+      for (( i = 10; i < 16; ++i )); do
+        # shellcheck disable=SC2034  # nameref in ip_bytes_to_str
+        prev_bytes[i]=0
+      done
+      prev_pfx="$(ip_bytes_to_str prev_bytes)/80"
+    fi
+    echo "gBMC Bridge RA Addr Del: $prev_addr (pfx ${prev_pfx:-?} label $GBMC_SLAAC_ADDRLABEL)" >&2
+    # shellcheck disable=SC2034  # read by gbmc-br-gw-src.sh
+    gbmc_br_from_ra_del_addrs["${prev_addr%/*}"]=1
+    ip addr del "$prev_addr" dev gbmcbr 2>/dev/null || true
+    unset 'gbmc_br_from_ra_prev_addrs[$prev_addr]'
+    if [[ -n $prev_pfx ]] && ! _gbmc_br_from_ra_want_pfx "$prev_pfx"; then
+      ip addrlabel del prefix "$prev_pfx" dev gbmcbr label "$GBMC_SLAAC_ADDRLABEL" 2>/dev/null || true
+      gbmc_br_from_ra_pfx_del "$prev_pfx" ''
+    fi
+  done
+
   gbmc_br_from_ra_write_conf "${entries[@]}"
 }
 
 gbmc_br_from_ra_hook() {
   # shellcheck disable=SC2154
   if [[ $change == init ]]; then
+    gbmc_br_from_ra_cleanup_load
     gbmc_br_from_ra_init=1
     gbmc_ip_monitor_defer
   elif [[ $change == defer ]]; then
     gbmc_br_from_ra_update
   elif [[ $change == timer && $timer == from-ra-* ]]; then
     gbmc_br_from_ra_update
+  elif [[ $change == addr && $intf == gbmcbr && $scope == global && $fam == inet6 ]]; then
+    if [[ $action == del ]]; then
+      unset 'gbmc_br_from_ra_del_addrs[$ip]'
+      if [[ -n ${gbmc_br_from_ra_self_ips["$ip"]-} ]]; then
+        unset 'gbmc_br_from_ra_self_ips[$ip]'
+        gbmc_ip_monitor_defer
+      fi
+      return 0
+    fi
+    if [[ $flags == *deprecated* || $flags == *tentative* ]]; then
+      if [[ -n ${gbmc_br_from_ra_self_ips["$ip"]-} ]]; then
+        unset 'gbmc_br_from_ra_self_ips[$ip]'
+        gbmc_ip_monitor_defer
+      fi
+      return 0
+    fi
+    local pfx_bytes=()
+    ip_to_bytes pfx_bytes "$ip" || return 0
+    # Ignore ULAs and addresses with host bits beyond /80
+    (( (pfx_bytes[0] & 0xfe) != 0xfc )) || return 0
+    local i
+    for (( i = 10; i < 16; ++i )); do
+      (( pfx_bytes[i] == 0 )) || return 0
+    done
+    # Match OOB <pfx64>:: or BMC <pfx64>:fd<xy>:: (y >= 1) runtime /128s
+    (( (pfx_bytes[8] == 0 && pfx_bytes[9] == 0) ||
+       (pfx_bytes[8] == 0xfd && (pfx_bytes[9] & 0x0f) != 0) )) || return 0
+    local is_root=0
+    if (( (pfx_bytes[9] & 0x0f) <= 1 )); then
+      is_root=1
+    fi
+    pfx_bytes[8]=$(( pfx_bytes[8] | 0xfd ))
+    pfx_bytes[9]=$(( pfx_bytes[9] & 0xf0 ))
+    local spfx
+    spfx="$(ip_bytes_to_str pfx_bytes)/80"
+    if [[ ${gbmc_br_from_ra_self_ips["$ip"]-} != "$spfx $is_root" ]]; then
+      gbmc_br_from_ra_self_ips["$ip"]="$spfx $is_root"
+      gbmc_ip_monitor_defer
+    fi
   elif [[ $change == link && $action == del &&
           -n ${gbmc_br_from_ra_port_carrier["$intf"]-} ]]; then
     # A port that comes back under the same name is new again

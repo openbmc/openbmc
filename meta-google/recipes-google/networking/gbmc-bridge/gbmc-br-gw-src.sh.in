@@ -635,6 +635,7 @@ gbmc_br_gw_src_update() {
   # {dev}-{ip} -> {metric}
   local -A dev_ip_to_metric=()
   for ip in "${!gbmc_br_gw_src_ips[@]}"; do
+    [[ -z ${gbmc_br_from_ra_del_addrs["$ip"]-} ]] || continue
     local rt
     gbmc_br_gw_src_rt_get rt "$ip"
     if [[ -n $dis_metric ]] && ! [[ "$rt" =~ ' metric '([0-9]+) &&
@@ -654,11 +655,24 @@ gbmc_br_gw_src_update() {
   # through them, whatever the policy rules say at the moment
   local -A ip_nic=()
   for ip in "${!gbmc_br_gw_src_ips[@]}"; do
-    local pfx
+    [[ -z ${gbmc_br_from_ra_del_addrs["$ip"]-} ]] || continue
+    local is_self_pfx=
+    local self_entry
     # shellcheck disable=SC2154
-    for pfx in "${!gbmc_br_from_ra_pfxs[@]}"; do
-      ip_same_pfx "$ip" "${pfx%/*}" "${pfx#*/}" && ip_nic["$ip"]=gbmcbr
+    for self_entry in "${gbmc_br_from_ra_self_ips[@]}"; do
+      local spfx="${self_entry%% *}"
+      if ip_same_pfx "$ip" "${spfx%/*}" "${spfx#*/}"; then
+        is_self_pfx=1
+        break
+      fi
     done
+    if [[ -z $is_self_pfx ]]; then
+      local pfx
+      # shellcheck disable=SC2154
+      for pfx in "${!gbmc_br_from_ra_pfxs[@]}"; do
+        ip_same_pfx "$ip" "${pfx%/*}" "${pfx#*/}" && ip_nic["$ip"]=gbmcbr
+      done
+    fi
     [[ -z ${ip_nic["$ip"]-} ]] || continue
     local nic
     gbmc_br_gw_src_nic_dev nic "$ip" && ip_nic["$ip"]="$nic"
@@ -673,7 +687,8 @@ gbmc_br_gw_src_update() {
     [[ "$route" =~ dev' '([^ ]+) ]] || continue
     local dev="${BASH_REMATCH[1]}"
     for ip in "${!gbmc_br_gw_src_ips[@]}"; do
-        # NIC addresses are only ever used on their NIC path. Which interface
+      [[ -z ${gbmc_br_from_ra_del_addrs["$ip"]-} ]] || continue
+      # NIC addresses are only ever used on their NIC path. Which interface
       # an address routes out of depends on policy rules that might not be
       # in place yet, so don't rely on that for them.
       if [[ -n ${ip_nic["$ip"]-} && ${ip_nic["$ip"]} != "$dev" ]]; then
@@ -796,6 +811,7 @@ gbmc_br_gw_src_br_src() {
   local best_len=16
   local ip
   for ip in "${!gbmc_br_gw_src_ips[@]}"; do
+    [[ -z ${gbmc_br_from_ra_del_addrs["$ip"]-} ]] || continue
     ip_same_pfx "$ip" "$pfx" 64 || continue
     local is_slaac=0
     if gbmc_br_is_slaac "$ip"; then
