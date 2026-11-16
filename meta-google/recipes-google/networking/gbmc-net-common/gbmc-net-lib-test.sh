@@ -494,7 +494,7 @@ testUnmaskAndWrite() {
   fi
   local ino
   ino="$(stat -c %i "$test_dir/subdir/testfile")"
-  gbmc_net_unmask_and_write "$test_dir/subdir/testfile" "foo" "bar" "baz"
+  ( set -e; gbmc_net_unmask_and_write "$test_dir/subdir/testfile" "foo" "bar" "baz" ) || fail
   expect_numeq "$(stat -c %i "$test_dir/subdir/testfile")" "$ino"
 
   # Writing without content touches the file

@@ -98,8 +98,9 @@ gbmc_net_unmask_and_write() {
   fi
 
   if (( $# > 0 )); then
-    gbmc_net_write_if_changed "$*" "$target"
-    (( $? < 2 )) || return 1
+    local wrc=0
+    gbmc_net_write_if_changed "$*" "$target" || wrc=$?
+    (( wrc < 2 )) || return 1
   else
     mkdir -p "$(dirname "$target")" || return
     touch "$target" || return
