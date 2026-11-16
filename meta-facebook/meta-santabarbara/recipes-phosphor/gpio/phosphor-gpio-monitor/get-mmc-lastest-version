@@ -7,6 +7,8 @@ version_prefixes=(
     "flash hamsa BOOT0:"
     "flash medha0 BOOT0:"
     "flash medha1 BOOT0:"
+    "flash nuwa0 BOOT0:"
+    "flash nuwa1 BOOT0:"
 )
 
 instance_to_mctp_bus() {
@@ -71,7 +73,7 @@ get_pldm_object_path() {
 
     path=$(
         busctl tree xyz.openbmc_project.PLDM |
-        grep -Ei -m1 "/xyz/openbmc_project/software/.*module_${module}.*MMC.*Component_${compid}_" |
+        grep -Ei -m1 "/xyz/openbmc_project/software/.*(module_${module}|Arke_EVB).*MMC.*Component_${compid}_" |
         sed 's/^[^\/]*//'
     )
 
