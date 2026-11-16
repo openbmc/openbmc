@@ -67,52 +67,56 @@ testRaRetriesFailedCallbacks() {
 
   local rtr_rc=1 pfx_rc=1 fqdn_rc=1
   local rtr_calls=0 pfx_calls=0 fqdn_calls=0
-  update_rtr() { (( ++rtr_calls )); return "$rtr_rc"; }
-  update_pfx() { (( ++pfx_calls )); return "$pfx_rc"; }
-  update_fqdn() { (( ++fqdn_calls )); return "$fqdn_rc"; }
+  local call_order=()
+  update_rtr() { (( ++rtr_calls )); call_order+=(rtr); return "$rtr_rc"; }
+  update_pfx() { (( ++pfx_calls )); call_order+=(pfx); return "$pfx_rc"; }
+  update_fqdn() { (( ++fqdn_calls )); call_order+=(fqdn); return "$fqdn_rc"; }
   gbmc_ra_rdisc6() {
     emit_ra fe80::1 aa:bb:cc:dd:ee:01 fd01:2:3:4:fd00::/76 bmc-nfd00.prod.google.com
   }
 
-  # 1. update_rtr fails: old_rtr stays invalid, pfx/fqdn skipped
+  # 1. update_pfx runs before update_rtr; when update_rtr fails, old_rtr stays
+  #    invalid and fqdn is skipped
   gbmc_ra_step
+  expect_numeq "$pfx_calls" 1
   expect_numeq "$rtr_calls" 1
-  expect_numeq "$pfx_calls" 0
   expect_numeq "$fqdn_calls" 0
+  expect_streq "${call_order[*]}" "pfx rtr"
   expect_streq "$old_rtr" "invalid"
+  expect_streq "$old_pfx" ""
 
   # 2. update_rtr succeeds, update_pfx and update_fqdn fail: old_rtr advances,
-  #    old_pfx and old_fqdn remain invalid so next RA retries them
+  #    old_pfx and old_fqdn remain empty so next RA retries them
   rtr_rc=0
   gbmc_ra_step
   expect_numeq "$rtr_calls" 2
-  expect_numeq "$pfx_calls" 1
+  expect_numeq "$pfx_calls" 2
   expect_numeq "$fqdn_calls" 1
   expect_streq "$old_rtr" "fe80::1"
-  expect_streq "$old_pfx" "invalid"
-  expect_streq "$old_fqdn" "invalid"
+  expect_streq "$old_pfx" ""
+  expect_streq "$old_fqdn" ""
 
   # 3. update_pfx succeeds, update_fqdn still fails: update_rtr is not re-run,
   #    old_pfx advances, old_fqdn still retries next step
   pfx_rc=0
   gbmc_ra_step
   expect_numeq "$rtr_calls" 2
-  expect_numeq "$pfx_calls" 2
+  expect_numeq "$pfx_calls" 3
   expect_numeq "$fqdn_calls" 2
   expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
-  expect_streq "$old_fqdn" "invalid"
+  expect_streq "$old_fqdn" ""
 
   # 4. update_fqdn succeeds: only update_fqdn runs, then steady-state is quiet
   fqdn_rc=0
   gbmc_ra_step
   expect_numeq "$rtr_calls" 2
-  expect_numeq "$pfx_calls" 2
+  expect_numeq "$pfx_calls" 3
   expect_numeq "$fqdn_calls" 3
   expect_streq "$old_fqdn" "bmc-nfd01.prod.google.com"
 
   gbmc_ra_step
   expect_numeq "$rtr_calls" 2
-  expect_numeq "$pfx_calls" 2
+  expect_numeq "$pfx_calls" 3
   expect_numeq "$fqdn_calls" 3
 
   unset -f update_rtr update_pfx update_fqdn gbmc_ra_rdisc6 sleep ip gbmc_net_route_table_for_intf
@@ -136,6 +140,71 @@ testDefaultUpdateFqdnPropagatesFailure() {
   expect_numeq "$set_calls" 2
 
   unset -f hostnamectl sleep ip gbmc_net_route_table_for_intf
+}
+
+testEmptyPioAndWithdrawal() {
+  reload_ra_sh
+
+  local rtr_calls=0 pfx_calls=0 fqdn_calls=0 last_pfx=unset
+  update_rtr() { (( ++rtr_calls )); return 0; }
+  update_pfx() { (( ++pfx_calls )); last_pfx="$1"; return 0; }
+  update_fqdn() { (( ++fqdn_calls )); return 0; }
+
+  # 1. ToR RA without a :fdxx: PIO or DNSSL never invokes update_pfx/update_fqdn
+  gbmc_ra_rdisc6() { emit_ra fe80::1 aa:bb:cc:dd:ee:01 '' ''; }
+  gbmc_ra_step
+  expect_numeq "$rtr_calls" 1
+  expect_numeq "$pfx_calls" 0
+  expect_numeq "$fqdn_calls" 0
+  expect_streq "$old_pfx" ""
+
+  # 2. RA with a valid PIO configures the prefix
+  gbmc_ra_rdisc6() {
+    emit_ra fe80::1 aa:bb:cc:dd:ee:01 fd01:2:3:4:fd00::/80 bmc-nfd00.prod.google.com
+  }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 1
+  expect_streq "$last_pfx" "fd01:2:3:4:fd01::"
+  expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
+
+  # 3. Interim RA omitting PIO preserves old_pfx without wiping it
+  gbmc_ra_rdisc6() { emit_ra fe80::1 aa:bb:cc:dd:ee:01 '' ''; }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 1
+  expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
+
+  # 4. RA carrying both a new active PIO and a trailing 0-lifetime withdrawn PIO
+  #    selects the active PIO rather than the withdrawn one
+  gbmc_ra_rdisc6() {
+    printf '\r\n'
+    printf 'Router lifetime          :     1800 seconds\r\n'
+    printf ' Prefix                   : fd01:2:3:5:fd00::/80\r\n'
+    printf '  Valid time              :      120 (0x00000078) seconds\r\n'
+    printf ' Prefix                   : fd01:2:3:4:fd00::/80\r\n'
+    printf '  Valid time              :        0 (0x00000000) seconds\r\n'
+    printf ' Source link-layer address: aa:bb:cc:dd:ee:01\r\n'
+    printf ' from fe80::1\r\n'
+  }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 2
+  expect_streq "$last_pfx" "fd01:2:3:5:fd01::"
+  expect_streq "$old_pfx" "fd01:2:3:5:fd01::"
+
+  # 5. Explicit 0-lifetime PIO withdrawal with no replacement clears old_pfx
+  gbmc_ra_rdisc6() {
+    printf '\r\n'
+    printf 'Router lifetime          :     1800 seconds\r\n'
+    printf ' Prefix                   : fd01:2:3:5:fd00::/80\r\n'
+    printf '  Valid time              :        0 (0x00000000) seconds\r\n'
+    printf ' Source link-layer address: aa:bb:cc:dd:ee:01\r\n'
+    printf ' from fe80::1\r\n'
+  }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 3
+  expect_streq "$last_pfx" ""
+  expect_streq "$old_pfx" ""
+
+  unset -f update_rtr update_pfx update_fqdn gbmc_ra_rdisc6 sleep ip gbmc_net_route_table_for_intf
 }
 
 main

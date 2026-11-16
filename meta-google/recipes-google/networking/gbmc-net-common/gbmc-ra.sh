@@ -29,12 +29,13 @@ if [ -n "$ROUTE_METRIC" ]; then
 fi
 
 # We would prefer empty string but it's easier for associative array handling
-# to use invalid
+# to use invalid for router keys; prefix and FQDN start empty so RAs that omit
+# optional PIO/DNSSL options don't trigger spurious empty updates.
 old_rtr=invalid
 old_mac=invalid
 old_rt=invalid
-old_pfx=invalid
-old_fqdn=invalid
+old_pfx=
+old_fqdn=
 
 # Installs one of the router's main table default routes, with the source
 # gbmc-br-gw-src picked for it if any. The route matches its networkd
@@ -100,15 +101,20 @@ add_rtr() {
     fi
   fi
 
-  # Also apply to the kernel right away
-  local rc=0
-  ip -6 neigh replace "$rtr" dev "$RA_IF" lladdr "$mac" || rc=$?
-  ip -6 route replace default via "$rtr" onlink dev "$RA_IF" metric "$GBMC_ROUTE_METRIC_ONLINK" table "$route_table" proto static || rc=$?
-  if [ -n "$ROUTE_METRIC" ]; then
-    rtr_route_replace "$rtr" "$ROUTE_METRIC_LO" || rc=$?
-  fi
-  if (( new == 1 )) && [ -n "$ROUTE_METRIC" ]; then
-    rtr_route_replace "$rtr" "$ROUTE_METRIC" || rc=$?
+  # Also apply to the kernel right away if the interface is up; otherwise
+  # networkd applies 10-gateway*.conf once the link comes up.
+  local rc=0 flags=1
+  [[ ! -e /sys/class/net/$RA_IF/flags ]] ||
+    read -r flags <"/sys/class/net/$RA_IF/flags" 2>/dev/null || flags=0
+  if (( (flags & 1) != 0 )); then
+    ip -6 neigh replace "$rtr" dev "$RA_IF" lladdr "$mac" || rc=$?
+    ip -6 route replace default via "$rtr" onlink dev "$RA_IF" metric "$GBMC_ROUTE_METRIC_ONLINK" table "$route_table" proto static || rc=$?
+    if [ -n "$ROUTE_METRIC" ]; then
+      rtr_route_replace "$rtr" "$ROUTE_METRIC_LO" || rc=$?
+    fi
+    if (( new == 1 )) && [ -n "$ROUTE_METRIC" ]; then
+      rtr_route_replace "$rtr" "$ROUTE_METRIC" || rc=$?
+    fi
   fi
   gbmc_net_reload_queue_end || rc=$?
   return "$rc"
@@ -185,9 +191,10 @@ rs_intervals="$GBMC_RA_RS_INTERVAL"
 declare -gA rtrs=()
 
 gbmc_ra_step() {
-  local -a data args t_pfx_b
+  local -a data prev_data args t_pfx_b
   local next_rs line lifetime=-1 mac='' hextet='' pfx='' host='' domain=''
-  local t_pfx t_pfx_len rtr dl fqdn rt found timeout
+  local prev_pfx='' prev_hextet='' last_pio='' withdrawn_old_pfx=0
+  local t_pfx t_pfx_len t_str t_hextet rtr dl fqdn rt found timeout
   # shellcheck disable=SC2206
   data=(${rtrs["${old_rtr}"]-})
   next_rs=
@@ -206,6 +213,10 @@ gbmc_ra_step() {
       mac=
       hextet=
       pfx=
+      prev_pfx=
+      prev_hextet=
+      last_pio=
+      withdrawn_old_pfx=0
       host=
       domain=
     elif [[ "$line" =~ ^Router' 'lifetime' '*:' '*([0-9]*) ]]; then
@@ -213,14 +224,28 @@ gbmc_ra_step() {
     elif [[ "$line" =~ ^Source' 'link-layer' 'address' '*:' '*([a-fA-F0-9:]*)$ ]]; then
       mac="${BASH_REMATCH[1]}"
     elif [[ "$line" =~ ^Prefix' '*:' '*(.*)/([0-9]+)$ ]]; then
+      last_pio=
       t_pfx="${BASH_REMATCH[1]}"
       t_pfx_len="${BASH_REMATCH[2]}"
       ip_to_bytes t_pfx_b "$t_pfx" || continue
       (( (t_pfx_len == 76 || t_pfx_len == 80) && (t_pfx_b[8] & 0xfd) == 0xfd )) || continue
-      (( t_pfx_b[9] &= 0xf0 ))
-      (( t_pfx_b[9] |= IP_OFFSET ))
-      hextet="fd$(printf '%02x' "${t_pfx_b[9]}")"
-      pfx="$(ip_bytes_to_str t_pfx_b)"
+      t_pfx_b[9]=$(( (t_pfx_b[9] & 0xf0) | IP_OFFSET ))
+      printf -v t_hextet 'fd%02x' "${t_pfx_b[9]}"
+      t_str="$(ip_bytes_to_str t_pfx_b)"
+      prev_pfx="$pfx"
+      prev_hextet="$hextet"
+      pfx="$t_str"
+      hextet="$t_hextet"
+      last_pio="$t_str"
+    elif [[ -n $last_pio && "$line" =~ ^Valid' 'time' '*:' '*([0-9]+) ]]; then
+      if (( BASH_REMATCH[1] == 0 )); then
+        pfx="$prev_pfx"
+        hextet="$prev_hextet"
+        if [[ $last_pio == "$old_pfx" ]]; then
+          withdrawn_old_pfx=1
+        fi
+      fi
+      last_pio=
     elif [[ "$line" =~ ^'DNS search list'' '*:' '*([^.]+)(.*[.]google[.]com)' '*$ ]]; then
       # Ideally, we use PCRE and with lookahead and can do this in a single regex
       #   ^([a-zA-Z0-9-]+(?=-n[a-fA-F0-9]{1,4})|[a-zA-Z0-9-]+(?!-n[a-fA-F0-9]{1,4}))[^.]*[.]((?:[a-zA-Z0-9]*[.])*google[.]com)$
@@ -229,6 +254,11 @@ gbmc_ra_step() {
       domain="${BASH_REMATCH[2]#.}"
       if [[ "$host" =~ (-n[a-fA-F0-9]{1,4})$ ]]; then
         host="${host%"${BASH_REMATCH[1]}"}"
+      fi
+    elif [[ "$line" =~ ^'DNS search list lifetime'' '*:' '*([0-9]+) ]]; then
+      if (( BASH_REMATCH[1] == 0 )); then
+        host=
+        domain=
       fi
     elif [[ "$line" =~ ^from' '(.*)$ ]]; then
       rtr="${BASH_REMATCH[1]}"
@@ -241,15 +271,37 @@ gbmc_ra_step() {
       fi
 
       dl=$((expire_time + SECONDS))
+      # Preserve previously advertised prefix/FQDN from this router across
+      # interim RAs that omit PIO/DNSSL without a 0-lifetime withdrawal.
+      # shellcheck disable=SC2206
+      prev_data=(${rtrs["$rtr"]-})
+      if [[ -z $pfx && $withdrawn_old_pfx -eq 0 && -n ${prev_data[2]-} ]]; then
+        pfx="${prev_data[2]}"
+      fi
       fqdn=
       if [[ -n $host && -n $hextet && -n $domain ]]; then
         fqdn="$host-n$hextet.$domain"
+      elif [[ -z $pfx && $withdrawn_old_pfx -eq 1 ]]; then
+        fqdn=
+      elif [[ -n ${prev_data[3]-} && -z $host ]]; then
+        fqdn="${prev_data[3]}"
       fi
       rtrs["$rtr"]="$mac $dl $pfx $fqdn"
       # We have some notoriously noisy lab environments with many routers being broadcast
       # We always prefer "fe80::1" in prod and labs for routing, so prefer that gateway.
       # We also want to take the first router we find to speed up acquisition on boot.
       if [[ "$rtr" = "fe80::1" || "$old_rtr" = "invalid" || "$rtr" = "$old_rtr" ]]; then
+        if [[ -n $pfx && $pfx != "$old_pfx" ]]; then
+          echo "Got PFX $pfx from $rtr on $RA_IF" >&2
+          if update_pfx "$pfx"; then
+            old_pfx="$pfx"
+          fi
+        elif [[ -z $pfx && $withdrawn_old_pfx -eq 1 && -n $old_pfx ]]; then
+          echo "Withdrawn PFX $old_pfx from $rtr on $RA_IF" >&2
+          if update_pfx ""; then
+            old_pfx=""
+          fi
+        fi
         rt="$(gbmc_net_route_table_for_intf "$RA_IF")" || rt=invalid
         if [[ "$rtr" != "$old_rtr" || "$mac" != "$old_mac" || "$rt" != "$old_rt" ]]; then
           echo "Got defgw $rtr at $mac on $RA_IF" >&2
@@ -262,13 +314,7 @@ gbmc_ra_step() {
       fi
       # Only update router properties if we use this router
       [[ "$rtr" == "$old_rtr" ]] || continue
-      if [[ $pfx != "$old_pfx" ]]; then
-        echo "Got PFX $pfx from $rtr on $RA_IF" >&2
-        if update_pfx "$pfx"; then
-          old_pfx="$pfx"
-        fi
-      fi
-      if [[ $fqdn != "$old_fqdn" ]]; then
+      if [[ -n $fqdn && $fqdn != "$old_fqdn" ]]; then
         echo "Got FQDN $fqdn from $rtr on $RA_IF" >&2
         if update_fqdn "$fqdn"; then
           old_fqdn="$fqdn"
@@ -298,15 +344,23 @@ gbmc_ra_step() {
       dl=${data[1]}
       pfx=${data[2]-}
       fqdn=${data[3]-}
+      if [[ -n $pfx ]]; then
+        if [[ $pfx != "$old_pfx" ]] && update_pfx "$pfx"; then
+          old_pfx="$pfx"
+        fi
+      else
+        old_pfx=""
+      fi
       if update_rtr "$rtr" "$mac"; then
         old_rtr="$rtr"
         old_mac="$mac"
         old_rt="$(gbmc_net_route_table_for_intf "$RA_IF")" || old_rt=invalid
-        if update_pfx "$pfx"; then
-          old_pfx="$pfx"
-        fi
-        if update_fqdn "$fqdn"; then
-          old_fqdn="$fqdn"
+        if [[ -n $fqdn ]]; then
+          if [[ $fqdn != "$old_fqdn" ]] && update_fqdn "$fqdn"; then
+            old_fqdn="$fqdn"
+          fi
+        else
+          old_fqdn=""
         fi
         found="true"
         break
@@ -318,6 +372,8 @@ gbmc_ra_step() {
         old_rtr=invalid
         old_mac=invalid
         old_rt=invalid
+        old_pfx=""
+        old_fqdn=""
       fi
     fi
   fi
