@@ -483,6 +483,53 @@ test_br_update() {
   expect_streq "$primary_ip_from_br" '2001:db8:1:2::2bc0'
 }
 
+test_slaac_vs_non_slaac_pref() {
+  reset_state
+  local route='default via fe80::1 dev front0 metric 800 onlink pref medium'
+  local dyn=$'[Route]\nGateway=fe80::1\nGatewayOnLink=true\nMetric=800\n'
+  write_gw_conf front0 10-gateway-dyn.conf "$dyn"
+  local slaac='2001:db8:1:2:fd00:1122:3344:5566'
+  local nonslaac='2001:db8:1:2:fd02::1'
+
+  # Non-SLAAC is always preferred over :fd00: SLAAC even if SLAAC has lower metric
+  gbmc_br_gw_src_routes=(["$route"]=1)
+  gbmc_br_gw_src_ips=(["$slaac"]=15 ["$nonslaac"]=15)
+  mock_route_get=(
+    ["$slaac"]="2000:: from $slaac via fe80::1 dev front0 metric 700"
+    ["$nonslaac"]="2000:: from $nonslaac via fe80::1 dev front0 metric 800")
+  gbmc_br_gw_src_update
+  [[ ${ip_calls[*]} == *"route change $route src $nonslaac proto static"* ]] || fail
+
+  # SLAAC is still usable as fallback when no non-SLAAC address is available
+  reset_state
+  write_gw_conf front0 10-gateway-dyn.conf "$dyn"
+  gbmc_br_gw_src_routes=(["$route"]=1)
+  gbmc_br_gw_src_ips=(["$slaac"]=15)
+  mock_route_get=(["$slaac"]="2000:: from $slaac via fe80::1 dev front0 metric 800")
+  gbmc_br_gw_src_update
+  [[ ${ip_calls[*]} == *"route change $route src $slaac proto static"* ]] || fail
+
+  # Bridge tray source selection also prefers non-SLAAC over SLAAC, with fallback
+  reset_state
+  local src=
+  gbmc_br_gw_src_ips=([2001:db8:1:2:fd00::]=8 ["$nonslaac"]=15)
+  gbmc_br_gw_src_br_src src 2001:db8:1:2::3200 || fail
+  expect_streq "$src" "$nonslaac"
+  gbmc_br_gw_src_ips=(["$slaac"]=15)
+  gbmc_br_gw_src_br_src src 2001:db8:1:2::3200 || fail
+  expect_streq "$src" "$slaac"
+
+  # OOB <pfx>::'s own <pfx>:fd00:<eui48> is not mistaken for an NCSI address
+  reset_state
+  local saved_if="$gbmc_br_gw_src_ncsi_if" nic=
+  gbmc_br_gw_src_ncsi_if=ncsi0
+  gbmc_br_gw_src_ips=([2001:db8:0:1::]=5 [2001:db8:0:1:fd00:1122:3344:5566]=15)
+  expect_err 1 gbmc_br_gw_src_nic_dev nic 2001:db8:0:1:fd00:1122:3344:5566
+  gbmc_br_gw_src_nic_dev nic 2001:db8:0:9:fd01::1 || fail
+  expect_streq "$nic" ncsi0
+  gbmc_br_gw_src_ncsi_if="$saved_if"
+}
+
 test_usb_ncsi_late_registration() {
   # Late /run/ncsi-ips/<intf> registration + [ADDR] add re-enables a disabled
   # USB NCSI route whose /128 was already present on gbmcbr from persisted IP
