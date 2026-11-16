@@ -483,6 +483,29 @@ test_br_update() {
   expect_streq "$primary_ip_from_br" '2001:db8:1:2::2bc0'
 }
 
+test_usb_ncsi_late_registration() {
+  # Late /run/ncsi-ips/<intf> registration + [ADDR] add re-enables a disabled
+  # USB NCSI route whose /128 was already present on gbmcbr from persisted IP
+  reset_state
+  local usb_route='default via fe80::2 dev enu1u1 metric 900 onlink pref medium'
+  write_gw_conf enu1u1 10-gateway-dyn.conf $'[Route]\nGateway=fe80::2\nGatewayOnLink=true\nMetric=900\n'
+  gbmc_br_gw_src_routes=(["$usb_route"]=1)
+  gbmc_br_gw_src_ips=([2001:db8:0:9:fd01::]=9)
+  mkdir -p "$RUN/ncsi-ips"
+  echo 2001:db8:0:1:fd01:: >"$RUN/ncsi-ips/eth0"
+  mock_route_get=([2001:db8:0:9:fd01::]='2000:: from 2001:db8:0:9:fd01:: via fe80::1 dev eth0 metric 900')
+  gbmc_br_gw_src_update
+  expect_keys gbmc_br_gw_src_disabled "$usb_route"
+
+  echo 2001:db8:0:9:fd01:: >"$RUN/ncsi-ips/enu1u1"
+  mock_route_get=([2001:db8:0:9:fd01::]='2000:: from 2001:db8:0:9:fd01:: via fe80::2 dev enu1u1 metric 512')
+  change=addr action=add intf=gbmcbr scope=global fam=inet6 flags='' ip=2001:db8:0:9:fd01::
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_update
+  expect_keys gbmc_br_gw_src_disabled
+  [[ ${ip_calls[*]} == *"route replace $usb_route src 2001:db8:0:9:fd01:: proto static"* ]] || fail
+}
+
 test_runtime_ip_dedup_and_prune() {
   reset_state
   local dir="$NETD/00-bmc-gbmcbr.network.d"

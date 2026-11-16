@@ -79,10 +79,17 @@ EOF
   fi
 
   # We need to know which NCSI path has which route
-  gbmc_net_write_if_changed "$pfx" /run/ncsi-ips/"$RA_IF"
-  (( $? < 2 )) || return 1
+  local wrc=0
+  gbmc_net_write_if_changed "$pfx" /run/ncsi-ips/"$RA_IF" || wrc=$?
+  (( wrc < 2 )) || return 1
 
-  gbmc_br_set_runtime_ip "$RA_IF-ra" "$pfx"
+  gbmc_br_set_runtime_ip "$RA_IF-ra" "$pfx" || return
+  # Even when gbmc_br_set_runtime_ip deduplicates the drop-in against an
+  # existing static/ONE slot on gbmcbr, emit RTM_NEWADDR so gbmc-ip-monitor
+  # re-evaluates gbmc_br_gw_src_nic_dev after /run/ncsi-ips/$RA_IF appears.
+  if (( wrc == 0 )); then
+    ip -6 addr change "$pfx"/128 dev gbmcbr preferred_lft forever valid_lft forever nodad 2>/dev/null || true
+  fi
 }
 
 # shellcheck source=meta-google/recipes-google/networking/gbmc-net-common/gbmc-ra.sh

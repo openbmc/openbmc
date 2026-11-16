@@ -260,7 +260,9 @@ gbmc_br_gw_src_conf_check() {
   read -ra data <<<"${gbmc_br_gw_src_conf["$intf $metric"]-}"
   [[ ${data[0]-} == "$gw" ]] || return
   if [[ $action == del ]]; then
-    [[ -e /sys/class/net/$intf ]] || return 0
+    local flags=0
+    read -r flags <"/sys/class/net/$intf/flags" 2>/dev/null || return 0
+    (( (flags & 1) != 0 )) || return 0
     echo "gBMC Bridge restoring route: $route" >&2
     gbmc_br_gw_src_conf_add "$intf" "$gw" "${data[1]}" "$metric" || true
     return 0
@@ -1025,6 +1027,7 @@ gbmc_br_gw_src_hook() {
         fi
       done
       gbmc_br_gw_src_ips["$ip"]="$non_zero"
+      unset 'gbmc_br_gw_src_rt_cache[$ip]'
     elif [[ $action == del ]]; then
       unset 'gbmc_br_gw_src_ips[$ip]'
       unset 'gbmc_br_gw_src_rt_cache[$ip]'
