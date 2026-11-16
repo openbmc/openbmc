@@ -39,6 +39,7 @@ sed_for_test() {
     -e "s#/usr/share/#$TEST_DIR/share/#g" \
     -e "s#/run/#$RUN/#g" \
     -e "s#/var/google/#$TEST_DIR/var/#g" \
+    -e "s#/etc/#$TEST_DIR/etc/#g" \
     "$1" >"$2"
 }
 sed_for_test "$NET_LIB" "$TEST_DIR/share/network/lib.sh" || exit
@@ -65,12 +66,14 @@ gbmc_ip_monitor_idle() {
 gbmc_ip_monitor_timer_cancel() {
   unset 'mock_timers[$1]' 'mock_idle[$1]'
 }
+systemctl() { :; }
 
 # shellcheck source=meta-google/recipes-google/networking/gbmc-bridge/gbmc-br-gw-src.sh.in
 source "$TEST_DIR/gbmc-br-gw-src.sh" || exit
 
 mock_reloads=0
 gbmc_net_networkd_reload() {
+  rm -f "$GBMC_NET_RELOAD_DIR/networkd/dirty"
   (( ++mock_reloads ))
 }
 gbmc_net_nftables_reload() { :; }
@@ -95,8 +98,9 @@ ip() {
 orig_funcs="$(declare -f)"
 reset_state() {
   eval "$orig_funcs"
-  rm -rf "${RUN:?}" "${TEST_DIR:?}/var"
+  rm -rf "${RUN:?}" "${TEST_DIR:?}/var" "${TEST_DIR:?}/etc"
   mkdir -p "$NETD"
+  mock_reloads=0
   gbmc_br_gw_src_ips=()
   gbmc_br_gw_src_routes=()
   gbmc_br_gw_src_disabled=()
@@ -477,6 +481,51 @@ test_br_update() {
   expect_streq "${gbmc_br_gw_src_br_installed[2090]}" 'fe80::1 2001:db8:1:3:fd02::'
   expect_streq "${gbmc_br_gw_src_br_installed[2001]}" 'fe80::2 2001:db8:1:2:fd02::'
   expect_streq "$primary_ip_from_br" '2001:db8:1:2::2bc0'
+}
+
+test_runtime_ip_dedup_and_prune() {
+  reset_state
+  local dir="$NETD/00-bmc-gbmcbr.network.d"
+
+  # Shared :fd00::/80 stateless prefix is only emitted in the first slot
+  gbmc_br_set_ip 2001:db8:1:2:fd01:: 2001:db8:1:2:fd02:: || fail
+  local c_static='' c_alt0=''
+  IFS= read -r -d '' c_static <"$dir/50-ip-static.conf" || true
+  IFS= read -r -d '' c_alt0 <"$dir/50-ip-alt0.conf" || true
+  [[ $c_static == *'Address=2001:db8:1:2:fd01::/128'* ]] || fail
+  [[ $c_static == *'Prefix=2001:db8:1:2:fd00::/80'* ]] || fail
+  [[ $c_alt0 == *'Address=2001:db8:1:2:fd02::/128'* ]] || fail
+  [[ $c_alt0 != *'Prefix=2001:db8:1:2:fd00::/80'* ]] || fail
+
+  # Duplicate /128 across ncsi-ra and ONE is suppressed; new ONE IP gets static1
+  gbmc_br_set_runtime_ip ncsi-ra 2001:db8:1:2:fd01:: || fail
+  [ ! -e "$dir/50-ip-ncsi-ra.conf" ] || fail
+  mkdir -p "$RUN/gbmc-br-ips"
+  printf '%s\n' 2001:db8:1:2:fd01:: 2001:db8:1:3:: >"$RUN/gbmc-br-ips/one"
+  gbmc_br_reload_ips || fail
+  [ ! -e "$dir/50-ip-static0.conf" ] || fail
+  [ -e "$dir/50-ip-static1.conf" ] || fail
+
+  # Idempotent reload causes zero networkd reloads
+  local before_reloads="$mock_reloads"
+  gbmc_br_reload_ips || fail
+  expect_numeq "$mock_reloads" "$before_reloads"
+
+  # Shrinking ONE prunes static1 and withdraws its prefixes
+  printf '%s\n' 2001:db8:1:2:fd01:: >"$RUN/gbmc-br-ips/one"
+  gbmc_br_reload_ips || fail
+  [ ! -e "$dir/50-ip-static1.conf" ] || fail
+  [ -e "$dir/45-withdrawn-IPv6RoutePrefix-2001:db8:1:3::_80.conf" ] || fail
+  [ -e "$dir/45-withdrawn-IPv6Prefix-2001:db8:1:3:fd00::_80.conf" ] || fail
+
+  # Clearing static + ONE promotes ncsi-ra seamlessly without withdrawing fd01::/80
+  rm -f "$RUN/gbmc-br-ips/one"
+  gbmc_br_reload_ips || fail
+  gbmc_br_set_ip '' || fail
+  [ ! -e "$dir/50-ip-static.conf" ] || fail
+  [ ! -e "$dir/50-ip-alt0.conf" ] || fail
+  [ -e "$dir/50-ip-ncsi-ra.conf" ] || fail
+  [ ! -e "$dir/45-withdrawn-IPv6RoutePrefix-2001:db8:1:2:fd01::_80.conf" ] || fail
 }
 
 main

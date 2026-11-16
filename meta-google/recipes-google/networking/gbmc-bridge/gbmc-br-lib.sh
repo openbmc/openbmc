@@ -225,45 +225,100 @@ gbmc_br_read_ip() {
   return 0
 }
 
-gbmc_br_set_runtime_ip() {
+GBMC_BR_RUNTIME_IPS_DIR=/run/gbmc-br-runtime-ips
+
+_gbmc_br_runtime_ip_lock() {
+  local -n _runtime_lock_fd="$1"
+  mkdir -p "$GBMC_BR_RUNTIME_IPS_DIR" || return
+  exec {_runtime_lock_fd}>"$GBMC_BR_RUNTIME_IPS_DIR/.lock" || return
+  flock -x "$_runtime_lock_fd"
+}
+
+_gbmc_br_runtime_ip_slot_set() {
   local name="$1"
   local ip="${2-}"
-
   local pfx_bytes=()
-  local rc=0
-  if [ -n "$ip" ] && ! ip_to_bytes pfx_bytes "$ip"; then
-    echo "Invalid IPv6 for $name: $ip" >&2
-    ip=
-    rc=1
-  fi
-  local -a old_ra=()
-  gbmc_br_ra_conf_entries old_ra "50-ip-$name.conf"
-  gbmc_net_reload_queue_start
   if [ -z "$ip" ]; then
-    echo "Removing runtime gbmcbr IP: $name" >&2
-    gbmc_net_networkd_write_dropin gbmcbr "50-ip-$name.conf" '' || true
-    gbmc_br_ra_withdraw_stale "${old_ra[@]}"
-    gbmc_net_reload_queue_end || true
-    return $rc
+    rm -f "$GBMC_BR_RUNTIME_IPS_DIR/$name"
+    return 0
+  fi
+  if ! ip_to_bytes pfx_bytes "$ip"; then
+    echo "Invalid IPv6 for $name: $ip" >&2
+    rm -f "$GBMC_BR_RUNTIME_IPS_DIR/$name"
+    return 1
+  fi
+  mkdir -p "$GBMC_BR_RUNTIME_IPS_DIR" || return
+  printf '%s\n' "$(ip_bytes_to_str pfx_bytes)" >"$GBMC_BR_RUNTIME_IPS_DIR/$name"
+}
+
+# Renders all active runtime IP slots into 50-ip-*.conf, deduplicating
+# identical /128 addresses and shared stateless /80 prefixes across slots
+# (static -> static0..N -> alt0..N -> other slots) so systemd-networkd never
+# sees duplicate Address=/Prefix=/Route= stanzas or reloads unnecessarily.
+_gbmc_br_reconcile_runtime_ips() {
+  local -a old_ra=()
+  gbmc_br_ra_conf_entries old_ra '50-ip-*.conf'
+
+  local -a slots=() static_n=() alt_n=() other_n=()
+  local sfile sname
+  for sfile in "$GBMC_BR_RUNTIME_IPS_DIR"/*; do
+    [[ -f $sfile ]] || continue
+    sname="${sfile##*/}"
+    if [[ $sname == static ]]; then
+      slots+=(static)
+    elif [[ $sname =~ ^static[0-9]+$ ]]; then
+      static_n+=("$sname")
+    elif [[ $sname =~ ^alt[0-9]+$ ]]; then
+      alt_n+=("$sname")
+    else
+      other_n+=("$sname")
+    fi
+  done
+  if (( ${#static_n[@]} > 0 )); then
+    while read -r sname; do
+      [[ -z $sname ]] || slots+=("$sname")
+    done < <(printf '%s\n' "${static_n[@]}" | sort -V)
+  fi
+  if (( ${#alt_n[@]} > 0 )); then
+    while read -r sname; do
+      [[ -z $sname ]] || slots+=("$sname")
+    done < <(printf '%s\n' "${alt_n[@]}" | sort -V)
+  fi
+  if (( ${#other_n[@]} > 0 )); then
+    while read -r sname; do
+      [[ -z $sname ]] || slots+=("$sname")
+    done < <(printf '%s\n' "${other_n[@]}" | sort)
   fi
 
-  local pfx
-  pfx="$(ip_bytes_to_str pfx_bytes)"
-  # We either have an inband IP address that has a /76 allocation for
-  # our BMCs, or we have an OOB address that is a /64. We can only tell the
-  # difference by the 9th byte being 00 vs fd.
-  local stateless_size=
-  if (( pfx_bytes[8] == 0 )); then
-    stateless_size=64
-  else
-    stateless_size=76
-  fi
-  (( pfx_bytes[8] |= 0xfd ))
-  (( pfx_bytes[9] &= 0xf0 ))
-  local stateless_pfx
-  stateless_pfx="$(ip_bytes_to_str pfx_bytes)"
-  local contents
-  read -r -d '' contents <<EOF
+  local -A seen_pfx=()
+  local -A seen_stateless=()
+  local -A wanted_confs=()
+  for sname in "${slots[@]}"; do
+    local pfx=
+    read -r pfx <"$GBMC_BR_RUNTIME_IPS_DIR/$sname" || continue
+    [[ -n $pfx ]] || continue
+    if [[ -n ${seen_pfx["$pfx"]-} ]]; then
+      continue
+    fi
+    seen_pfx["$pfx"]=1
+
+    local pfx_bytes=()
+    ip_to_bytes pfx_bytes "$pfx" || continue
+    # We either have an inband IP address that has a /76 allocation for
+    # our BMCs, or we have an OOB address that is a /64. We can only tell the
+    # difference by the 9th byte being 00 vs fd.
+    local stateless_size=
+    if (( pfx_bytes[8] == 0 )); then
+      stateless_size=64
+    else
+      stateless_size=76
+    fi
+    pfx_bytes[8]=$(( pfx_bytes[8] | 0xfd ))
+    pfx_bytes[9]=$(( pfx_bytes[9] & 0xf0 ))
+    local stateless_pfx
+    stateless_pfx="$(ip_bytes_to_str pfx_bytes)"
+    local contents
+    read -r -d '' contents <<EOF || true
 [Address]
 Address=$pfx/128
 DuplicateAddressDetection=none
@@ -271,12 +326,14 @@ DuplicateAddressDetection=none
 Route=$pfx/80
 LifetimeSec=$GBMC_BR_RA_LIFETIME
 EOF
-  local scontents
-  # Downstream BMCs autoconfigure addresses in the advertised /80, so it
-  # needs an on-link route over gbmcbr. Otherwise the unreachable route
-  # covering the rest of the allocation swallows traffic to them, and they
-  # are only reachable while they also hold a statically assigned address.
-  read -r -d '' scontents <<EOF
+    if [[ -z ${seen_stateless["$stateless_pfx/$stateless_size"]-} ]]; then
+      seen_stateless["$stateless_pfx/$stateless_size"]=1
+      local scontents
+      # Downstream BMCs autoconfigure addresses in the advertised /80, so it
+      # needs an on-link route over gbmcbr. Otherwise the unreachable route
+      # covering the rest of the allocation swallows traffic to them, and they
+      # are only reachable while they also hold a statically assigned address.
+      read -r -d '' scontents <<EOF || true
 [IPv6Prefix]
 Prefix=$stateless_pfx/80
 PreferredLifetimeSec=$GBMC_BR_RA_LIFETIME
@@ -289,12 +346,39 @@ Destination=$stateless_pfx/$stateless_size
 Type=unreachable
 Metric=$GBMC_ROUTE_METRIC_CATCHALL
 EOF
-  echo "Adding runtime gbmcbr IP: $name $pfx stateless($stateless_pfx/$stateless_size)" >&2
+      contents+=$'\n'"$scontents"
+    fi
+    wanted_confs["50-ip-$sname.conf"]="$contents"
+  done
 
-  gbmc_net_networkd_write_dropin gbmcbr "50-ip-$name.conf" \
-    "$contents"$'\n'"$scontents" || true
+  local conf
+  for conf in "${!wanted_confs[@]}"; do
+    if gbmc_net_networkd_write_dropin gbmcbr "$conf" "${wanted_confs["$conf"]}"; then
+      echo "Updated runtime gbmcbr IP drop-in: $conf" >&2
+    fi
+  done
+  local file
+  for file in "${GBMC_BR_WITHDRAWN_DIRS[0]}"/50-ip-*.conf; do
+    [[ -f $file && -z ${wanted_confs["${file##*/}"]-} ]] || continue
+    echo "Removing runtime gbmcbr IP drop-in: ${file##*/}" >&2
+    gbmc_net_networkd_write_dropin gbmcbr "${file##*/}" '' || true
+  done
   gbmc_br_ra_withdraw_stale "${old_ra[@]}"
+}
+
+gbmc_br_set_runtime_ip() {
+  local name="$1"
+  local ip="${2-}"
+
+  gbmc_net_reload_queue_start
+  local lfd
+  _gbmc_br_runtime_ip_lock lfd || true
+  local rc=0
+  _gbmc_br_runtime_ip_slot_set "$name" "$ip" || rc=$?
+  _gbmc_br_reconcile_runtime_ips
+  [[ -z ${lfd-} ]] || exec {lfd}>&-
   gbmc_net_reload_queue_end || true
+  return $rc
 }
 
 gbmc_br_reload_ips() {
@@ -306,26 +390,31 @@ gbmc_br_reload_ips() {
     gbmc_net_mask_or_rm "$d"
   done
 
-  local -a old_ra=()
-  gbmc_br_ra_conf_entries old_ra '50-ip-static*.conf'
-  local -A keep=([50-ip-static.conf]=1)
+  local lfd
+  _gbmc_br_runtime_ip_lock lfd || true
+  local -A keep=([static]=1)
 
   local cur_ip
   cur_ip="$(gbmc_br_get_ip)"
-  gbmc_br_set_runtime_ip static "$cur_ip" || true
-  local ip
+  _gbmc_br_runtime_ip_slot_set static "$cur_ip" || true
+  local ip_file ip
   local i=0
-  for ip in $(shopt -s nullglob; cat /run/gbmc-br-ips/* 2>/dev/null); do
-    keep["50-ip-static$i.conf"]=1
-    gbmc_br_set_runtime_ip static$i "$ip"
-    (( i += 1 ))
+  for ip_file in /run/gbmc-br-ips/*; do
+    [[ -f $ip_file ]] || continue
+    while read -r ip; do
+      [[ -n $ip ]] || continue
+      keep["static$i"]=1
+      _gbmc_br_runtime_ip_slot_set "static$i" "$ip" || true
+      (( i += 1 ))
+    done <"$ip_file"
   done
-  local file
-  for file in "${GBMC_BR_WITHDRAWN_DIRS[0]}"/50-ip-static*.conf; do
-    [[ -f $file && -z ${keep["${file##*/}"]-} ]] || continue
-    gbmc_net_networkd_write_dropin gbmcbr "${file##*/}" '' || true
+  local sfile
+  for sfile in "$GBMC_BR_RUNTIME_IPS_DIR"/static*; do
+    [[ -f $sfile && -z ${keep["${sfile##*/}"]-} ]] || continue
+    rm -f "$sfile"
   done
-  gbmc_br_ra_withdraw_stale "${old_ra[@]}"
+  _gbmc_br_reconcile_runtime_ips
+  [[ -z ${lfd-} ]] || exec {lfd}>&-
   gbmc_net_reload_queue_end || true
 }
 
@@ -344,8 +433,9 @@ gbmc_br_set_ip() {
     if [ -z "${GBMC_AVOID_RWFS-}" ]; then
       gbmc_net_unmask_and_write /var/google/gbmc-br-ip "$ip" || return
     fi
-    gbmc_net_write_if_changed "$ip" /run/gbmc-br-ip
-    (( $? < 2 )) || return 1
+    local wrc=0
+    gbmc_net_write_if_changed "$ip" /run/gbmc-br-ip || wrc=$?
+    (( wrc < 2 )) || return 1
   else
     local cur_ip
     cur_ip="$(gbmc_br_get_ip)"
@@ -357,25 +447,25 @@ gbmc_br_set_ip() {
 
   gbmc_net_reload_queue_start
   local rc=0
-
-  local -a old_ra=()
-  gbmc_br_ra_conf_entries old_ra '50-ip-alt*.conf'
+  local lfd
+  _gbmc_br_runtime_ip_lock lfd || true
   local -A keep=()
 
-  gbmc_br_set_runtime_ip static "$ip" || rc=$?
+  _gbmc_br_runtime_ip_slot_set static "$ip" || rc=$?
   local alt_ip
   local i=0
   for alt_ip in "${alt_ips[@]}"; do
-    keep["50-ip-alt$i.conf"]=1
-    gbmc_br_set_runtime_ip alt$i "$alt_ip" || { rc=$?; break; }
+    keep["alt$i"]=1
+    _gbmc_br_runtime_ip_slot_set "alt$i" "$alt_ip" || { rc=$?; break; }
     (( i += 1 ))
   done
-  local file
-  for file in "${GBMC_BR_WITHDRAWN_DIRS[0]}"/50-ip-alt*.conf; do
-    [[ -f $file && -z ${keep["${file##*/}"]-} ]] || continue
-    gbmc_net_networkd_write_dropin gbmcbr "${file##*/}" '' || true
+  local sfile
+  for sfile in "$GBMC_BR_RUNTIME_IPS_DIR"/alt*; do
+    [[ -f $sfile && -z ${keep["${sfile##*/}"]-} ]] || continue
+    rm -f "$sfile"
   done
-  gbmc_br_ra_withdraw_stale "${old_ra[@]}"
+  _gbmc_br_reconcile_runtime_ips
+  [[ -z ${lfd-} ]] || exec {lfd}>&-
 
   if (( rc == 0 )); then
     gbmc_br_run_hooks GBMC_BR_LIB_SET_IP_HOOKS "$ip" || rc=$?
