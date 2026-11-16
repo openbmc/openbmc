@@ -520,8 +520,9 @@ GBMC_SLAAC_ADDRLABEL=99
 #                        it. A networkd reconfigure flushes the RA routes and
 #                        strips the source off our uplink routes; it solicits a
 #                        new RA right away and we put the source back, so
-#                        waiting this long avoids tearing down addresses and
-#                        advertisements that are about to come back.
+#                        waiting across multiple NDisc RS retransmissions (~4s
+#                        each) avoids tearing down addresses and advertisements
+#                        that are about to come back.
 # shellcheck disable=SC2034
 GBMC_RA_TIMEOUT=10
 # shellcheck disable=SC2034
@@ -533,7 +534,7 @@ GBMC_RA_EXPIRE=180
 # shellcheck disable=SC2034
 GBMC_BR_RA_LIFETIME=120
 # shellcheck disable=SC2034
-GBMC_BR_RA_GRACE=5
+GBMC_BR_RA_GRACE=15
 
 # Calculate and print the deterministic routing table number for a network
 # interface based on its kernel ifindex.
