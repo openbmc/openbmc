@@ -72,6 +72,9 @@ configure_max31790_controller() {
         i2cset -f -y "$bus" "$addr" "$reg" "$PWM"
     done
 
+    # Wait for valid TACH readings before binding the MAX31790 driver.
+    sleep 1
+
     echo max31790 "$addr" > "/sys/bus/i2c/devices/i2c-${bus}/new_device"
 }
 
