@@ -1,0 +1,896 @@
+#!/bin/bash
+#
+# config: 2 50
+# @brief: Collect AMD bulk telemetry from every AMD AINIC.
+#
+
+# The sourced `functions` file is not
+# available during shellcheck linting
+#
+# shellcheck disable=SC1091
+. "$DREPORT_INCLUDE/functions"
+# Set by dreport, as declared in functions.
+declare -x name_dir
+
+MCTP_SERVICE="au.com.codeconstruct.MCTP1"
+MCTP_ENDPOINTS="/au/com/codeconstruct/mctp1/networks/1/endpoints"
+ENTITY_MANAGER="xyz.openbmc_project.EntityManager"
+INVENTORY_BOARDS="/xyz/openbmc_project/inventory/system/board"
+OCP_IANA_ID=42623 # 0xA67F
+OCP_REQUEST_HEADER=(00 00 a6 7f 80 89 01)
+REQUEST_TIMEOUT=5
+MAX_NO_RESPONSES=3
+# Byte offsets in an OCP VDM response
+RESP_CC_OFFSET=8
+RESP_RECORD_COUNT_OFFSET=9
+RESP_RECORDS_OFFSET=11
+# Polls the same endpoints; its Open/Close Telemetry would cut into ours.
+BULK_SENSOR_SERVICE="xyz.openbmc_project.amdbulksensor.service"
+
+COMPLETION_CODE_NAMES=([1]="ERROR" [2]="ERR_INVALID_DATA")
+COMPLETION_CODE_NAMES+=([3]="ERR_INVALID_DATA_LENGTH" [4]="ERR_NOT_READY")
+COMPLETION_CODE_NAMES+=([5]="ERR_UNSUPPORTED_COMMAND_CODE")
+COMPLETION_CODE_NAMES+=([6]="ERR_UNSUPPORTED_MSG_TYPE" [127]="ERR_BUS_ACCESS")
+LTSSM_NAMES=(DETECT_QUIET START_COMMON_MODE CHECK_COMMON_MODE RECEIVER_DETECT)
+LTSSM_NAMES+=(NO_RECEIVER_LOOP POLLING_QUIET POLLING_ACTIVE POLLING_COMPLIANCE)
+LTSSM_NAMES+=(POLLING_CONFIGURATION CFG_STEP1 CFG_STEP3 CFG_STEP5 CFG_STEP2)
+LTSSM_NAMES+=(CFG_STEP4 CFG_STEP6 CFG_IDLE L0 L0_IDLE L0_TX_L0s L0_TX_L0s_FTS)
+LTSSM_NAMES+=(L0s_TX_L0 L0s_TX_L0_IDLE L0s_TX_L0s L0s_TX_L0s_FTS L1_ENTRY)
+LTSSM_NAMES+=(L1_IDLE L1_WAIT L1 L23_STALL L23_ENTRY L23_IDLE L23_READY)
+LTSSM_NAMES+=(RECOVERY_LOCK RECOVERY_CFG RECOVERY_IDLE TRAINING_BIT LOOPBACK)
+LTSSM_NAMES+=(LOOPBACK_IDLE RESET_IDLE DISABLE_ENTRY DISABLE_IDLE DISABLE)
+LTSSM_NAMES+=(DETECT_IDLE L23_WAIT L0s_SKP_TX_L0 L0s_SKP_TX_L0_IDLE)
+LTSSM_NAMES+=(L0s_SKP_TX_L0s L0s_SKP_TX_L0s_FTS CFG_STEP2b RECOVERY_SPEED)
+LTSSM_NAMES+=(COMPLIANCE_IDLE LOOPBACK_SPEED RECOVERY_EQ0 RECOVERY_EQ1)
+LTSSM_NAMES+=(RECOVERY_EQ2 RECOVERY_EQ3 L1_1 L1_2_ENTRY L1_2_IDLE L1_2_EXIT)
+LTSSM_NAMES+=(L1_CXLIO_PREIDLE L23_CXLIO_PREIDLE)
+LINK_SPEEDS=(Gen1 Gen2 Gen3 Gen4 Gen5 Gen6)
+LINK_WIDTHS=(x0 x1 x2 x4 x8 x12 x16)
+PCIE_GENERATIONS=("?" Gen{1..7})
+SERDES_FIELDS=(txdiffctrl_sa txemppre_sa txempmain_sa txemppos_sa txemppre2_sa)
+SERDES_FIELDS+=(txemppre3_sa h1_dac)
+SERDES_FIELDS+=(ffe_pre_tap_0{1..8}_dac)
+SERDES_FIELDS+=(ffe_post_tap_0{1..9}_dac ffe_post_tap_1{0..5}_dac)
+SERDES_FIELDS+=(ffe_float_tap_0{1..9}_dac ffe_float_tap_1{0..2}_dac)
+SERDES_FIELDS+=(gc_dac lo_peak hi_peak)
+LINK_HEALTH_FIELDS=(link_down_unintentional link_down_intentional)
+LINK_HEALTH_FIELDS+=(link_err_recovery link_downed)
+OSFP_FLAGS=(disconnected not_ready bad unsupported comms_fault power_fault)
+OSFP_FLAGS+=(thermal_fault)
+OSFP_MOD_STATES=(RSRVD_0 LOW_PWR PWR_UP READY PWR_DN FAULT)
+PCIE_PORT_STATES=(OFF DOWN MACUP LINKUP UP FAULT)
+PCIE_PORT_EVENTS=(MACDN MACUP LINKDN LINKUP BUSCHG POWERDN)
+
+RESP_BYTES=()
+RESP_HEX=()
+ELEMENT_UIDS=()
+NO_RESPONSE_STREAK=0
+COLLECTOR_PIDS=()
+RESTART_BULK_SENSOR=false
+
+# Parses one OCP VDM response. Fails with ERROR_MSG set: 2 when there is no
+# response, 1 when the completion code is an error.
+function parse_vdm_response()
+{
+    local hex_as_dec iana cc
+    read -ra RESP_HEX <<< "$1"
+    printf -v hex_as_dec '%d ' "${RESP_HEX[@]/#/0x}"
+    read -ra RESP_BYTES <<< "$hex_as_dec"
+    iana="${RESP_HEX[*]:0:4}"
+    if ((${#RESP_BYTES[@]} <= RESP_CC_OFFSET)) || [[ ${iana^^} != "00 00 A6 7F" ]]; then
+        ERROR_MSG="ERROR: no response"
+        return 2
+    fi
+    cc=${RESP_BYTES[RESP_CC_OFFSET]}
+    if ((cc != 0)); then
+        ERROR_MSG="ERROR: cc=$cc (${COMPLETION_CODE_NAMES[cc]:-unknown})"
+        return 1
+    fi
+    read_le_uint "$RESP_RECORD_COUNT_OFFSET" 2
+    RECORD_COUNT=$VALUE
+}
+
+# Sets VALUE to the $2 byte little-endian unsigned number at offset $1.
+function read_le_uint()
+{
+    local offset=$1 size=$2 i
+    VALUE=0
+    for ((i = size - 1; i >= 0; i--)); do
+        VALUE=$((VALUE * 256 | RESP_BYTES[offset + i]))
+    done
+}
+
+function read_uint16()
+{
+    read_le_uint "$1" 2
+}
+
+function read_uint32()
+{
+    read_le_uint "$1" 4
+}
+
+function read_int16()
+{
+    read_le_uint "$1" 2
+    if ((VALUE >= 0x8000)); then
+        VALUE=$((VALUE - 0x10000))
+    fi
+}
+
+function read_int32()
+{
+    read_le_uint "$1" 4
+    if ((VALUE >= 0x80000000)); then
+        VALUE=$((VALUE - 0x100000000))
+    fi
+}
+
+# Parses the record header at offset $1 into RECORD_ID, RECORD_LEN,
+# RECORD_DATA_OFFSET and NEXT_RECORD_OFFSET.
+function parse_record_header()
+{
+    local offset=$1 flags
+    flags=${RESP_BYTES[offset + 1]}
+    RECORD_ID=${RESP_BYTES[offset]}
+    if ((flags & 0x80)); then
+        RECORD_LEN=$((RESP_BYTES[offset + 2] | RESP_BYTES[offset + 3] * 256))
+        RECORD_DATA_OFFSET=$((offset + 4))
+    else
+        RECORD_LEN=$((2 ** (flags >> 1 & 7)))
+        RECORD_DATA_OFFSET=$((offset + 2))
+    fi
+    NEXT_RECORD_OFFSET=$((RECORD_DATA_OFFSET + RECORD_LEN))
+}
+
+# Prints the NUL terminated ASCII string in the $2 bytes at offset $1.
+function read_ascii_string()
+{
+    local offset=$1 size=$2 i char text=""
+    for ((i = offset; i < offset + size; i++)); do
+        ((RESP_BYTES[i])) || break
+        if ((RESP_BYTES[i] >= 32 && RESP_BYTES[i] < 127)); then
+            printf -v char '%b' "\\x${RESP_HEX[i]}"
+            text+=$char
+        else
+            text+="?"
+        fi
+    done
+    echo "$text"
+}
+
+# Prints "[a, b, ...]" for $2 values at offset $1, read as $3: uint16, int16 or
+# hex8.
+function format_value_list()
+{
+    local offset=$1 count=$2 kind=$3 i list=""
+    for ((i = 0; i < count; i++)); do
+        case $kind in
+            uint16) read_uint16 $((offset + 2 * i)) ;;
+            int16) read_int16 $((offset + 2 * i)) ;;
+            hex8) printf -v VALUE '%02x' "${RESP_BYTES[offset + i]}" ;;
+        esac
+        list+="${list:+, }$VALUE"
+    done
+    echo "[$list]"
+}
+
+# Prints $1 / $2 with $3 decimals, rounding half to even.
+function format_fixed_point()
+{
+    local number=$1 divisor=$2 decimals=$3 sign="" scale=1 quotient rest i
+    if ((number < 0)); then
+        sign="-"
+        number=$((-number))
+    fi
+    for ((i = 0; i < decimals; i++)); do
+        scale=$((scale * 10))
+    done
+    quotient=$((number * scale / divisor))
+    rest=$((number * scale % divisor))
+    if ((2 * rest > divisor || (2 * rest == divisor && quotient % 2))); then
+        quotient=$((quotient + 1))
+    fi
+    printf '%s%d.%0*d\n' "$sign" $((quotient / scale)) \
+        "$decimals" $((quotient % scale))
+}
+
+# Prints the temperature at offset $1, in 1/256 C.
+function read_temperature()
+{
+    read_int16 "$1"
+    format_fixed_point "$VALUE" 256 1
+}
+
+# Sets TEXT to the name of $1 among $2..., or $1 itself when it has none.
+# With -v first, the value follows the name, as in "UP (0x4)".
+function enum_name()
+{
+    local with_value=false value
+    if [ "$1" = -v ]; then
+        with_value=true
+        shift
+    fi
+    value=$1
+    shift
+    if ((value >= 0 && value < $#)); then
+        TEXT=${*:value+1:1}
+        if [ "$with_value" = true ]; then
+            printf -v TEXT '%s (0x%x)' "$TEXT" "$value"
+        fi
+    elif ((value >= 0)); then
+        printf -v TEXT '0x%x' "$value"
+    else
+        TEXT=$value
+    fi
+}
+
+# Sets FORMATTED to the CMIS F16 value $1, m * 10^(s - 24), as %.2e.
+function format_cmis_f16()
+{
+    local mantissa=$(($1 & 0x7ff)) exponent=$((($1 >> 11 & 0x1f) - 24))
+    printf -v FORMATTED '%.2e' "${mantissa}e${exponent}"
+}
+
+# Prints the OSFP VDM rows whose bit is set in mask $4. $1 label, $2 first
+# type ID, $3 type count, $5 offset of the values, $6 offset of their flags.
+function print_osfp_vdm_rows()
+{
+    local label=$1 first_type=$2 type_count=$3 mask=$4
+    local values_at=$5 valid_at=$6 type_index lane entry row
+    ((mask)) || return 0
+    printf '  %s  mask=0x%04x\n' "$label" "$mask"
+    for ((type_index = 0; type_index < type_count; type_index++)); do
+        ((mask >> type_index & 1)) || continue
+        row=""
+        for ((lane = 0; lane < 8; lane++)); do
+            entry=$((type_index * 8 + lane))
+            ((RESP_BYTES[valid_at + entry])) || continue
+            read_uint16 $((values_at + 2 * entry))
+            format_cmis_f16 "$VALUE"
+            row+="${row:+  }L$lane=$FORMATTED"
+        done
+        if [ -n "$row" ]; then
+            printf '    Type %2d: %s\n' $((first_type + type_index)) "$row"
+        fi
+    done
+}
+
+# OSFP transceiver data v0.0.2 (876 bytes) at offset $1 with size $2.
+function print_osfp_transceiver()
+{
+    local base=$1 size=$2 strings_at u8_block1_at u8_block2_at valid_at
+    local i flags=""
+    if ((size != 876)); then
+        echo "  OSFP: skipped, $size bytes is not the 876 byte v0.0.2 layout," \
+            "the only one this decoder understands"
+        return
+    fi
+    strings_at=$((base + 556))
+    u8_block1_at=$((strings_at + 48))
+    u8_block2_at=$((u8_block1_at + 22))
+    valid_at=$((u8_block2_at + 42))
+    if ((RESP_BYTES[u8_block1_at] == 0)); then
+        echo "  (empty cage)"
+        return
+    fi
+
+    echo "  vendor          : $(read_ascii_string "$strings_at" 16)"
+    echo "  part_num        : $(read_ascii_string $((strings_at + 16)) 16)"
+    echo "  serial_num      : $(read_ascii_string $((strings_at + 32)) 16)"
+    read_uint32 "$base"
+    printf '  sff8042_code    : 0x%08x\n' "$VALUE"
+    printf '  trans_type      : %d  media: %d  subtype: %d\n' \
+        "${RESP_BYTES[u8_block1_at + 2]}" "${RESP_BYTES[u8_block1_at + 3]}" \
+        "${RESP_BYTES[u8_block1_at + 4]}"
+    read_uint32 $((base + 4))
+    echo "  cable_length    : $VALUE m"
+    if ((RESP_BYTES[u8_block1_at + 5])); then
+        read_uint16 $((base + 8))
+        printf '  fw_active       : %d.%d.%d\n' \
+            "${RESP_BYTES[u8_block1_at + 6]}" "${RESP_BYTES[u8_block1_at + 7]}" "$VALUE"
+    fi
+    if ((RESP_BYTES[u8_block1_at + 8])); then
+        read_uint16 $((base + 10))
+        printf '  fw_inactive     : %d.%d.%d\n' \
+            "${RESP_BYTES[u8_block1_at + 9]}" "${RESP_BYTES[u8_block1_at + 10]}" "$VALUE"
+    fi
+    if ((RESP_BYTES[u8_block1_at + 11])); then
+        echo "  temp            : $(read_temperature $((base + 12))) C"
+    fi
+    if ((RESP_BYTES[u8_block1_at + 12])); then
+        echo "  temp_alarm      : [$(read_temperature $((base + 20)))," \
+            "$(read_temperature $((base + 18)))] C"
+        echo "  temp_warn       : [$(read_temperature $((base + 16)))," \
+            "$(read_temperature $((base + 14)))] C"
+    fi
+    for ((i = 0; i < 7; i++)); do
+        if ((RESP_BYTES[u8_block1_at + 13 + i])); then
+            flags+="${flags:+, }${OSFP_FLAGS[i]}"
+        fi
+    done
+    printf '  ready           : %d  los_mask: 0x%02x\n' \
+        "${RESP_BYTES[u8_block1_at + 1]}" "${RESP_BYTES[u8_block1_at + 20]}"
+    if [ -n "$flags" ]; then
+        echo "  flags           : $flags"
+    fi
+
+    if ((RESP_BYTES[u8_block2_at + 33])); then
+        enum_name -v "${RESP_BYTES[u8_block2_at]}" "${OSFP_MOD_STATES[@]}"
+        printf '  mod_state       : %s  fault_cause: 0x%02x\n' \
+            "$TEXT" "${RESP_BYTES[u8_block2_at + 1]}"
+        printf '  flags(mod/tv/a12/a3c): %02x %02x %02x %02x\n' \
+            "${RESP_BYTES[u8_block2_at + 2]}" "${RESP_BYTES[u8_block2_at + 3]}" \
+            "${RESP_BYTES[u8_block2_at + 4]}" "${RESP_BYTES[u8_block2_at + 5]}"
+        printf '  power_class     : %d  max_power: %s W\n' \
+            "${RESP_BYTES[u8_block2_at + 6]}" \
+            "$(format_fixed_point "${RESP_BYTES[u8_block2_at + 7]}" 4 2)"
+    fi
+    if ((RESP_BYTES[u8_block2_at + 34])); then
+        TEXT=""
+        for ((i = 0; i < 8; i++)); do
+            printf -v VALUE '%x' "${RESP_BYTES[u8_block2_at + 8 + i]}"
+            TEXT+="${TEXT:+ }$VALUE"
+        done
+        echo "  dp_state[]      : $TEXT"
+    fi
+    if ((RESP_BYTES[u8_block2_at + 37])); then
+        read_uint16 $((base + 222))
+        printf -v FORMATTED '%.3f' "${VALUE}e-4"
+        echo "  vcc             : $FORMATTED V"
+        read_int16 $((base + 230))
+        echo "  aux_mon[]       : $(format_value_list $((base + 224)) 3 int16)" \
+            "  custom: $VALUE"
+    fi
+    if ((RESP_BYTES[u8_block2_at + 38])); then
+        echo "  vcc_thresh      : $(format_value_list $((base + 232)) 4 uint16)" \
+            " (hi_al,lo_al,hi_wn,lo_wn, 100uV)"
+        echo "  aux_thresh      : $(format_value_list $((base + 240)) 12 int16)"
+    fi
+    if ((RESP_BYTES[u8_block2_at + 35])); then
+        echo "  tx_power (0.1uW): $(format_value_list $((base + 150)) 8 uint16)"
+        echo "  rx_power (0.1uW): $(format_value_list $((base + 166)) 8 uint16)"
+        echo "  tx_bias  (2uA)  : $(format_value_list $((base + 182)) 8 uint16)"
+        echo "  tx_pwr_flags    : $(format_value_list $((u8_block2_at + 16)) 4 hex8)"
+        echo "  rx_pwr_flags    : $(format_value_list $((u8_block2_at + 24)) 4 hex8)"
+        echo "  tx_bias_flags   : $(format_value_list $((u8_block2_at + 20)) 4 hex8)"
+    fi
+    if ((RESP_BYTES[u8_block2_at + 36])); then
+        echo "  tx_power_thresh : $(format_value_list $((base + 198)) 4 uint16)"
+        echo "  rx_power_thresh : $(format_value_list $((base + 214)) 4 uint16)"
+        echo "  tx_bias_thresh  : $(format_value_list $((base + 206)) 4 uint16)"
+    fi
+    printf '  masks tx_fault/tx_lol/rx_lol/tx_eq/rx_los: %02x %02x %02x %02x %02x\n' \
+        "${RESP_BYTES[u8_block2_at + 28]}" "${RESP_BYTES[u8_block2_at + 29]}" \
+        "${RESP_BYTES[u8_block2_at + 30]}" "${RESP_BYTES[u8_block2_at + 31]}" \
+        "${RESP_BYTES[u8_block2_at + 32]}"
+    echo "  vdm_frozen      : ${RESP_BYTES[u8_block2_at + 41]}"
+    read_uint16 $((base + 392))
+    print_osfp_vdm_rows "vdm_ext  (IDs 1..8)" 1 8 "$VALUE" \
+        $((base + 264)) $((valid_at + 64))
+    print_osfp_vdm_rows "vdm_prefec(IDs 9..16)" 9 8 \
+        "${RESP_BYTES[u8_block1_at + 21]}" \
+        $((base + 22)) "$valid_at"
+    read_uint16 $((base + 554))
+    print_osfp_vdm_rows "vdm_ferc (IDs 17..26)" 17 10 "$VALUE" \
+        $((base + 394)) $((valid_at + 128))
+}
+
+# PCIe LTSSM history entry (16 bytes) at offset $1, size $2
+function print_ltssm_history_entry()
+{
+    local base=$1 size=$2 time_ns state speed width elapsed
+    if ((size < 16)); then
+        echo "  LTSSM: truncated ($size bytes)"
+        return
+    fi
+    read_uint32 "$base"
+    time_ns=$VALUE
+    read_uint32 $((base + 4))
+    state=$VALUE
+    read_int32 $((base + 8))
+    speed=$VALUE
+    read_int32 $((base + 12))
+    width=$VALUE
+    if ((time_ns >= 1000000)); then
+        printf -v elapsed '%.1fms' "${time_ns}e-6"
+    elif ((time_ns >= 1000)); then
+        printf -v elapsed '%.1fus' "${time_ns}e-3"
+    else
+        elapsed="${time_ns}ns"
+    fi
+    enum_name "$state" "${LTSSM_NAMES[@]}"
+    state=$TEXT
+    enum_name "$speed" "${LINK_SPEEDS[@]}"
+    speed=$TEXT
+    enum_name "$width" "${LINK_WIDTHS[@]}"
+    width=$TEXT
+    printf '  %10s  %-24s  %s %s\n' "$elapsed" "$state" "$speed" "$width"
+}
+
+# PCIe port state at offset $1, size $2
+function print_pcie_port_state()
+{
+    local base=$1 size=$2 port cur_gen cur_width cap_gen cap_width
+    local reversed="" state event mac_up fault_reason
+    if ((size < 44)); then
+        echo "  PCIe Port: truncated ($size bytes)"
+        return
+    fi
+    read_int32 "$base"
+    port=$VALUE
+    read_int32 $((base + 12))
+    enum_name "$VALUE" "${PCIE_GENERATIONS[@]}"
+    cur_gen=$TEXT
+    read_int32 $((base + 16))
+    cur_width=$VALUE
+    read_int32 $((base + 4))
+    enum_name "$VALUE" "${PCIE_GENERATIONS[@]}"
+    cap_gen=$TEXT
+    read_int32 $((base + 8))
+    cap_width=$VALUE
+    if ((RESP_BYTES[base + 20])); then
+        reversed="reversed"
+    fi
+    echo "  port $port: $cur_gen x$cur_width  (cap $cap_gen x$cap_width)  $reversed"
+
+    read_int32 $((base + 36))
+    enum_name -v "$VALUE" "${PCIE_PORT_STATES[@]}"
+    state=$TEXT
+    read_int32 $((base + 40))
+    enum_name -v "$VALUE" "${PCIE_PORT_EVENTS[@]}"
+    event=$TEXT
+    read_uint32 $((base + 32))
+    mac_up=$VALUE
+    printf '  state=%s  macup=%d  event=%s  powerdn=%d  crs=%d\n' "$state" \
+        "$mac_up" "$event" "${RESP_BYTES[base + 31]}" "${RESP_BYTES[base + 30]}"
+
+    read_uint16 $((base + 24))
+    printf '  bus pri/sec/sub: %d/%d/%d  lanemask=0x%04x' \
+        "${RESP_BYTES[base + 21]}" "${RESP_BYTES[base + 22]}" \
+        "${RESP_BYTES[base + 23]}" "$VALUE"
+    read_uint16 $((base + 26))
+    printf '  subsys=%04x:' "$VALUE"
+    read_uint16 $((base + 28))
+    printf '%04x\n' "$VALUE"
+
+    if ((size >= 124)); then
+        fault_reason=$(read_ascii_string $((base + 44)) 80)
+        if [ -n "$fault_reason" ]; then
+            echo "  fault_reason      : $fault_reason"
+        fi
+    fi
+    if ((size >= 204)); then
+        fault_reason=$(read_ascii_string $((base + 124)) 80)
+        if [ -n "$fault_reason" ]; then
+            echo "  last_fault_reason : $fault_reason"
+        fi
+    fi
+}
+
+# An element holding one field, named by the low UID bits: $1 offset, $2 size,
+# $3 UID, $4 name table.
+function print_named_field()
+{
+    local offset=$1 size=$2 field=$(($3 & 0xffff)) name
+    local -n names=$4
+    name=${names[field]:-field_$field}
+    # The SerDes DAC taps are the only signed fields.
+    if [[ $name == h1_dac || $name == ffe_* ]]; then
+        read_int32 "$offset"
+    else
+        read_le_uint "$offset" "$size"
+        printf -v VALUE '%u' "$VALUE"
+    fi
+    printf '  %-23s = %s\n' "$name" "$VALUE"
+}
+
+# Prints an element no decoder knows, a number up to 8 bytes or a hex dump
+# above: $1 offset, $2 size, $3 label.
+function print_raw_element()
+{
+    local offset=$1 size=$2 label=$3 row byte hex ascii
+    if ((size <= 8)); then
+        read_le_uint "$offset" "$size"
+        printf '  %s = %u\n' "$label" "$VALUE"
+        return
+    fi
+    echo "  $label:"
+    for ((row = 0; row < size; row += 16)); do
+        hex=""
+        ascii=""
+        for ((byte = row; byte < row + 16 && byte < size; byte++)); do
+            hex+="${hex:+ }${RESP_HEX[offset + byte],,}"
+            if ((RESP_BYTES[offset + byte] >= 32 && RESP_BYTES[offset + byte] < 127)); then
+                printf -v VALUE '%b' "\\x${RESP_HEX[offset + byte]}"
+                ascii+=$VALUE
+            else
+                ascii+="."
+            fi
+        done
+        printf '    %04x: %-48s  %s\n' "$row" "$hex" "$ascii"
+    done
+}
+
+# Decodes one element by its UID prefix: $1 offset, $2 size, $3 UID (-1 if
+# unknown), $4 label.
+function print_telemetry_element()
+{
+    local offset=$1 size=$2 uid=$3 label=$4
+    case $((uid < 0 ? -1 : uid >> 16)) in
+        1) print_osfp_transceiver "$offset" "$size" ;;
+        8) print_ltssm_history_entry "$offset" "$size" ;;
+        10) print_pcie_port_state "$offset" "$size" ;;
+        12) print_named_field "$offset" "$size" "$uid" SERDES_FIELDS ;;
+        13) print_named_field "$offset" "$size" "$uid" LINK_HEALTH_FIELDS ;;
+        *) print_raw_element "$offset" "$size" "$label" ;;
+    esac
+}
+
+# Prints the elements of a Retrieve Telemetry Data response, labelled by
+# ELEMENT_UIDS: $1 element count, $2 element size.
+function print_telemetry_data()
+{
+    local element_count=$1 element_size=$2 received i uid label
+    if ((RECORD_COUNT < 1)); then
+        echo "  (no data for this instance)"
+        return
+    fi
+    parse_record_header "$RESP_RECORDS_OFFSET"
+    received=$((${#RESP_BYTES[@]} - RECORD_DATA_OFFSET))
+    if ((RECORD_LEN > received)); then
+        printf '  WARNING: record declares %d bytes but only %d received\n' \
+            "$RECORD_LEN" "$received"
+        RECORD_LEN=$received
+    fi
+    if ((RECORD_LEN < element_count * element_size)); then
+        printf '  WARNING: expected %d bytes (%d x %d), got %d\n' \
+            $((element_count * element_size)) "$element_count" \
+            "$element_size" "$RECORD_LEN"
+    fi
+    ((element_size > 0)) || return 0
+    for ((i = 0; (i + 1) * element_size <= RECORD_LEN; i++)); do
+        if ((i < ${#ELEMENT_UIDS[@]})); then
+            uid=${ELEMENT_UIDS[i]}
+            printf -v label '0x%08x' "$uid"
+        else
+            uid=-1
+            label="elem $i"
+        fi
+        print_telemetry_element $((RECORD_DATA_OFFSET + i * element_size)) \
+            "$element_size" "$uid" "$label"
+    done
+}
+
+function parse_vmt_version()
+{
+    if ((RECORD_COUNT < 1)); then
+        ERROR_MSG="ERROR: no records"
+        return 1
+    fi
+    parse_record_header "$RESP_RECORDS_OFFSET"
+    local at=$RECORD_DATA_OFFSET
+    VMT_VERSION="${RESP_BYTES[at + 3]}.${RESP_BYTES[at + 2]}"
+    VMT_VERSION+=".${RESP_BYTES[at + 1]}.${RESP_BYTES[at]}"
+}
+
+function parse_category_info()
+{
+    local record offset=$RESP_RECORDS_OFFSET
+    CATEGORY_COUNT=""
+    DETAILS_PER_CATEGORY=""
+    MAX_TRANSFER_LEN=0
+    HAS_DYNAMIC_TAGS=0
+    for ((record = 0; record < RECORD_COUNT; record++)); do
+        parse_record_header "$offset"
+        offset=$NEXT_RECORD_OFFSET
+        read_le_uint "$RECORD_DATA_OFFSET" "$RECORD_LEN"
+        case $RECORD_ID in
+            0) CATEGORY_COUNT=$VALUE ;;
+            1) DETAILS_PER_CATEGORY=$VALUE ;;
+            2) MAX_TRANSFER_LEN=$VALUE ;;
+            3) HAS_DYNAMIC_TAGS=$VALUE ;;
+        esac
+    done
+    if [ -z "$CATEGORY_COUNT" ] || ((${DETAILS_PER_CATEGORY:-0} == 0)); then
+        ERROR_MSG="ERROR: missing category count"
+        return 1
+    fi
+}
+
+# Every category is described by $1 records in a row, one per detail.
+function parse_category_descriptions()
+{
+    local details=$1 record offset=$RESP_RECORDS_OFFSET field=0 index=0
+    CATEGORY_ID=()
+    CATEGORY_ELEMENTS=()
+    CATEGORY_INSTANCES=()
+    CATEGORY_NAME=()
+    CATEGORY_ELEMENT_SIZE=()
+    CATEGORY_VERSION=()
+    for ((record = 0; record < RECORD_COUNT; record++)); do
+        parse_record_header "$offset"
+        offset=$NEXT_RECORD_OFFSET
+        read_le_uint "$RECORD_DATA_OFFSET" $((RECORD_LEN > 8 ? 8 : RECORD_LEN))
+        case $((field % details)) in
+            0)
+                printf -v TEXT '0x%04x' $((VALUE & 0xfff))
+                CATEGORY_ID[index]=$TEXT
+                CATEGORY_NAME[index]=""
+                CATEGORY_VERSION[index]="?"
+                ;;
+            1) CATEGORY_ELEMENTS[index]=$VALUE ;;
+            2) CATEGORY_INSTANCES[index]=$VALUE ;;
+            3)
+                CATEGORY_NAME[index]=$(read_ascii_string "$RECORD_DATA_OFFSET" "$RECORD_LEN")
+                ;;
+            4) CATEGORY_ELEMENT_SIZE[index]=$VALUE ;;
+            5)
+                if ((RECORD_LEN >= 4)); then
+                    read_uint32 "$RECORD_DATA_OFFSET"
+                else
+                    VALUE=0
+                fi
+                CATEGORY_VERSION[index]="$((VALUE >> 16 & 255)).$((VALUE >> 8 & 255))"
+                CATEGORY_VERSION[index]+=".$((VALUE & 255))"
+                ;;
+        esac
+        field=$((field + 1))
+        if ((field % details == 0)); then
+            index=$((index + 1))
+        fi
+    done
+    DESCRIBED_CATEGORIES=$index
+}
+
+function parse_category_tags()
+{
+    local offset
+    ELEMENT_UIDS=()
+    ((RECORD_COUNT >= 1)) || return 0
+    parse_record_header "$RESP_RECORDS_OFFSET"
+    for ((offset = 0; offset + 4 <= RECORD_LEN; offset += 4)); do
+        read_uint32 $((RECORD_DATA_OFFSET + offset))
+        ELEMENT_UIDS+=("$VALUE")
+    done
+}
+
+# Sends command $2 with the data bytes $3... to EID $1 and prints the reply.
+function send_vdm_request()
+{
+    local eid=$1 command=$2 length_low length_high
+    shift 2
+    printf -v length_low '%02x' $(($# & 255))
+    printf -v length_high '%02x' $(($# >> 8))
+    timeout "$REQUEST_TIMEOUT" mctp-client eid "$eid" type iana data \
+        "${OCP_REQUEST_HEADER[@]}" "$command" 00 "$length_low" "$length_high" \
+        "$@" < /dev/null 2> /dev/null
+}
+
+# Sends a request (send_vdm_request arguments) and parses its response,
+# counting in NO_RESPONSE_STREAK the requests in a row that timed out.
+function request_vdm()
+{
+    local status
+    parse_vdm_response "$(send_vdm_request "$@")"
+    status=$?
+    if ((status == 2)); then
+        NO_RESPONSE_STREAK=$((NO_RESPONSE_STREAK + 1))
+    else
+        NO_RESPONSE_STREAK=0
+    fi
+    return "$status"
+}
+
+# $1 EID, $2 slot label for the dreport log
+function collect_endpoint_telemetry()
+{
+    local eid=$1 label=$2 category instance count major minor
+    local category_hex request_text request=() failed_requests=0
+
+    NO_RESPONSE_STREAK=0
+    echo "===== EID $eid"
+    if ! request_vdm "$eid" 01 || ! parse_vmt_version; then
+        echo "VMT version: $ERROR_MSG"
+        echo "Skipped: the endpoint did not report its AMD bulk telemetry version"
+        log_warning "$label EID $eid: skipped, no AMD bulk telemetry version ($ERROR_MSG)"
+        return
+    fi
+    echo "VMT version: $VMT_VERSION"
+    IFS=. read -r major minor _ <<< "$VMT_VERSION"
+    if ((major < 1 || (major == 1 && minor < 1))); then
+        echo "Skipped: version $VMT_VERSION is below 1.1.0.0, the oldest message" \
+            "format these decoders understand"
+        log_warning "$label EID $eid: skipped, version $VMT_VERSION is below 1.1.0.0"
+        return
+    fi
+
+    if ! request_vdm "$eid" 10 || ! parse_category_info; then
+        echo "Category information: $ERROR_MSG"
+        log_warning "$label EID $eid: category information failed ($ERROR_MSG)"
+        return
+    fi
+    echo "Category information: $CATEGORY_COUNT $DETAILS_PER_CATEGORY" \
+        "$MAX_TRANSFER_LEN $HAS_DYNAMIC_TAGS" \
+        "(categories, details, max transfer, dynamic tags)"
+
+    DESCRIBED_CATEGORIES=0
+    if request_vdm "$eid" 11 00 01 ff; then
+        parse_category_descriptions "$DETAILS_PER_CATEGORY"
+    else
+        echo "Category description: $ERROR_MSG"
+    fi
+    printf '%3s  %-6s  %-40s %5s %4s %4s  %s\n' ID CatID Name Elems Inst Size Ver
+    for ((category = 0; category < DESCRIBED_CATEGORIES; category++)); do
+        printf '%3s  %-6s  %-40s %5s %4s %4s  %s\n' "$category" \
+            "${CATEGORY_ID[category]}" "${CATEGORY_NAME[category]}" \
+            "${CATEGORY_ELEMENTS[category]}" \
+            "${CATEGORY_INSTANCES[category]}" \
+            "${CATEGORY_ELEMENT_SIZE[category]}" \
+            "${CATEGORY_VERSION[category]}"
+    done
+
+    if ! request_vdm "$eid" 13; then
+        echo "Open telemetry: $ERROR_MSG"
+    fi
+
+    for ((category = 0; category < DESCRIBED_CATEGORIES; category++)); do
+        ((NO_RESPONSE_STREAK < MAX_NO_RESPONSES)) || break
+        ELEMENT_UIDS=()
+        printf -v category_hex '%02x' "$category"
+        if request_vdm "$eid" 12 00 01 "$category_hex"; then
+            parse_category_tags
+        fi
+        count=${CATEGORY_ELEMENTS[category]}
+        for ((instance = 0; instance < CATEGORY_INSTANCES[category]; instance++)); do
+            ((NO_RESPONSE_STREAK < MAX_NO_RESPONSES)) || break 2
+            echo "--- ${CATEGORY_NAME[category]} (cat=$category, inst=$instance) ---"
+            # Category, by element, instance, first element, element count.
+            printf -v request_text '00 01 %02x 01 01 01 02 01 %02x 03 01 00 04 03 %02x %02x' \
+                "$category" "$instance" $((count & 255)) $((count >> 8))
+            read -ra request <<< "$request_text"
+            if request_vdm "$eid" 20 "${request[@]}"; then
+                print_telemetry_data "$count" "${CATEGORY_ELEMENT_SIZE[category]}"
+            else
+                echo "$ERROR_MSG"
+                failed_requests=$((failed_requests + 1))
+            fi
+        done
+    done
+    if ((NO_RESPONSE_STREAK >= MAX_NO_RESPONSES)); then
+        echo "Aborted: $NO_RESPONSE_STREAK requests in a row got no response"
+        log_warning "$label EID $eid: aborted, $NO_RESPONSE_STREAK requests in a row got no response"
+    fi
+
+    if ! request_vdm "$eid" 14; then
+        echo "Close telemetry: $ERROR_MSG"
+    fi
+    if ((failed_requests)); then
+        log_warning "$label EID $eid: $failed_requests telemetry data requests failed"
+    fi
+}
+
+# $1 slot label, $2 serial, $3 bridge EID, the rest the EIDs behind it
+function collect_nic_telemetry()
+{
+    local label=$1 serial=$2 bridge_eid=$3 eid
+    shift 3
+
+    echo "NIC        : $label"
+    echo "Serial     : $serial"
+    echo "MCTP EIDs  : $bridge_eid (SuC)${*:+, $* (SoC)}"
+    echo "Collected  : $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    echo
+
+    for eid in "$bridge_eid" "$@"; do
+        collect_endpoint_telemetry "$eid" "$label"
+        echo
+    done
+}
+
+# Prints D-Bus property $4 of interface $3 at path $2 of service $1.
+function get_property()
+{
+    local value
+    read -r _ value < <(busctl get-property "$@" 2> /dev/null)
+    echo "${value//\"/}"
+}
+
+function restore_bulk_sensor()
+{
+    if ((${#COLLECTOR_PIDS[@]})); then
+        kill "${COLLECTOR_PIDS[@]}" 2> /dev/null
+        COLLECTOR_PIDS=()
+    fi
+    if [ "$RESTART_BULK_SENSOR" = true ]; then
+        RESTART_BULK_SENSOR=false
+        systemctl reset-failed "$BULK_SENSOR_SERVICE"
+        systemctl start "$BULK_SENSOR_SERVICE"
+    fi
+}
+
+function collect_amd_bulk_telemetry()
+{
+    local -A serial_to_slot_map
+    local slot slots=() serial eid eids=() message_types uuid pool_start pool_end
+    local label uuid_hex i char row map_rows=() bridged_eids=() files=() file
+
+    trap restore_bulk_sensor EXIT
+    trap 'exit 1' TERM INT
+    if systemctl is-active --quiet "$BULK_SENSOR_SERVICE"; then
+        log_info "Stopping $BULK_SENSOR_SERVICE while collecting AMD bulk telemetry"
+        systemctl stop "$BULK_SENSOR_SERVICE"
+        RESTART_BULK_SENSOR=true
+    fi
+
+    mapfile -t slots < <(busctl tree --list "$ENTITY_MANAGER" 2> /dev/null |
+    sed -n "s|^$INVENTORY_BOARDS/\(OCP_NIC_[0-9]*\)$|\1|p")
+    for slot in "${slots[@]}"; do
+        serial=$(get_property "$ENTITY_MANAGER" "$INVENTORY_BOARDS/$slot" \
+            xyz.openbmc_project.Inventory.Decorator.Asset SerialNumber)
+        [ -n "$serial" ] && serial_to_slot_map[$serial]=$slot
+    done
+
+    printf -v row '%-10s %-14s %-5s %s' Slot Serial SuC SoC
+    map_rows+=("$row")
+
+    mapfile -t eids < <(busctl tree --list "$MCTP_SERVICE" 2> /dev/null |
+    sed -n "s|^$MCTP_ENDPOINTS/\([0-9]*\)$|\1|p" | sort -n)
+    for eid in "${eids[@]}"; do
+        message_types=$(get_property "$MCTP_SERVICE" "$MCTP_ENDPOINTS/$eid" \
+            xyz.openbmc_project.MCTP.Endpoint VendorDefinedMessageTypes)
+        [[ " $message_types " == *" $OCP_IANA_ID "* ]] || continue
+
+        uuid=$(get_property "$MCTP_SERVICE" "$MCTP_ENDPOINTS/$eid" \
+            xyz.openbmc_project.Common.UUID UUID)
+        uuid_hex=${uuid//-/}
+        serial=""
+        for ((i = 0; i + 2 <= ${#uuid_hex}; i += 2)); do
+            ((16#${uuid_hex:i:2})) || break
+            printf -v char '%b' "\\x${uuid_hex:i:2}"
+            serial+=$char
+        done
+        # Only an AINIC has an endpoint UUID of ASCII "BB" plus its FRU serial.
+        [[ $serial == BB?* ]] || continue
+        serial=${serial:2}
+
+        label=${serial_to_slot_map[$serial]:-unknown_slot_eid$eid}
+        pool_start=$(get_property "$MCTP_SERVICE" "$MCTP_ENDPOINTS/$eid" \
+            au.com.codeconstruct.MCTP.Bridge1 PoolStart)
+        pool_end=$(get_property "$MCTP_SERVICE" "$MCTP_ENDPOINTS/$eid" \
+            au.com.codeconstruct.MCTP.Bridge1 PoolEnd)
+        bridged_eids=()
+        if [ -n "$pool_start" ] && [ -n "$pool_end" ]; then
+            for ((i = pool_start; i <= pool_end; i++)); do
+                bridged_eids+=("$i")
+            done
+        fi
+
+        printf -v row '%-10s %-14s %-5s %s' "$label" "$serial" "$eid" \
+            "$(IFS=,; echo "${bridged_eids[*]:--}")"
+        map_rows+=("$row")
+
+        files+=("amd-bulk-telemetry-$label.log")
+        collect_nic_telemetry "$label" "$serial" "$eid" \
+            "${bridged_eids[@]}" > "$name_dir/${files[-1]}" 2>&1 &
+        COLLECTOR_PIDS+=($!)
+    done
+
+    wait "${COLLECTOR_PIDS[@]}"
+    COLLECTOR_PIDS=()
+    restore_bulk_sensor
+
+    # add_cmd_output evals this, so map_rows is expanded there, not here.
+    add_cmd_output "printf '%s\n' \"\${map_rows[@]}\"" \
+        amd-bulk-telemetry-map.log "AMD bulk telemetry NIC map"
+    for file in "${files[@]}"; do
+        if check_size "$name_dir/$file"; then
+            log_info "Collected AMD bulk telemetry $file"
+        else
+            log_warning "Skipping AMD bulk telemetry $file"
+        fi
+    done
+    log_summary "AMD bulk telemetry: collected ${#files[@]} AINIC(s)"
+}
+
+collect_amd_bulk_telemetry
