@@ -3,6 +3,19 @@
 MAX_RETRIES=5
 RETRY_COUNT=0
 SUCCESS=0
+USB_BUS=""
+
+for dev in 1e6a1000.usb 12061000.usb; do
+    if [ -d "/sys/bus/platform/devices/$dev" ]; then
+        USB_BUS="$dev"
+        break
+    fi
+done
+
+if [ -z "$USB_BUS" ]; then
+    echo "Error: Cannot find EHCI0 USB controller." >&2
+    exit 1
+fi
 
 check_usb_devices() {
     genesys_hub=$(grep -il "05e3" /sys/bus/usb/devices/*/idVendor 2>/dev/null | wc -l)
@@ -43,10 +56,10 @@ while [ "$RETRY_COUNT" -lt "$MAX_RETRIES" ]; do
         RETRY_COUNT=$((RETRY_COUNT + 1))
         echo "USB enumeration incomplete or missing. Attempt $RETRY_COUNT of $MAX_RETRIES. Triggering $USB_BUS rebind..."
 
-        echo 1e6a1000.usb > /sys/bus/platform/drivers/ehci-platform/unbind
+        echo "$USB_BUS" > /sys/bus/platform/drivers/ehci-platform/unbind
         sleep 2
 
-        echo 1e6a1000.usb > /sys/bus/platform/drivers/ehci-platform/bind
+        echo "$USB_BUS" > /sys/bus/platform/drivers/ehci-platform/bind
 
         sleep 5
     fi

@@ -1,7 +1,19 @@
 #!/bin/bash
 
-INTERFACE=$(basename /sys/bus/platform/devices/1e690000.ethernet/net/eth*)
-INDEX=$(cat /sys/bus/platform/devices/1e690000.ethernet/net/eth*/ifindex)
+INTERFACE=""
+INDEX=""
+for netdev in /sys/class/net/*; do
+    if [ -e "$netdev/device/of_node/use-ncsi" ]; then
+        INTERFACE=$(basename "$netdev")
+        INDEX=$(cat "$netdev/ifindex")
+        break
+    fi
+done
+
+if [ -z "$INTERFACE" ] || [ -z "$INDEX" ]; then
+    echo "Error: No NCSI network interface found." >&2
+    exit 1
+fi
 MAX_RETRIES=5
 RETRY_COUNT=0
 WAIT_TIME=15
