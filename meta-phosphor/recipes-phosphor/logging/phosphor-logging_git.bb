@@ -20,7 +20,7 @@ DEPENDS += " \
     systemd \
     virtual/phosphor-logging-callouts \
     "
-SRCREV = "508a09f120857b76896c50df00a38d5d71f30190"
+SRCREV = "c8dccda4d39ad5438cbb4ea4beccb755ada93cfe"
 PACKAGECONFIG ??= ""
 PACKAGECONFIG[openpower-pels] = " \
         -Dopenpower-pel-extension=enabled, \
