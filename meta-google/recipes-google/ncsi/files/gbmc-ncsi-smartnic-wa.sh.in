@@ -28,7 +28,7 @@ if ! grep -qxF '@NCSI_IF@' /run/gbmc-br-dhcp-intfs 2>/dev/null; then
     /run/gbmc-br-dhcp-intfs || true
 fi
 if systemctl is-active --quiet gbmc-br-dhcp@gbmcbr; then
-  systemctl reset-failed gbmc-br-dhcp@@NCSI_IF@
+  systemctl reset-failed gbmc-br-dhcp@@NCSI_IF@ 2>/dev/null || true
   systemctl restart --no-block gbmc-br-dhcp@@NCSI_IF@
 fi
 
