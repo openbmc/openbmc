@@ -128,10 +128,20 @@ gadget_start() {
         echo "${DEV_MAC_ADDR}" >"${func_dir}"/dev_addr || return
     fi
 
-    ln -s "${func_dir}" "${config_dir}" || return
+    # On kernel 5.12+, ifname must be set before linking into the config
+    # and requires a %d pattern; only write it when that pattern will
+    # resolve to IFACE_NAME directly (no lower indices missing).
+    if [[ $IFACE_NAME =~ ^(.*[^0-9])(0|[1-9][0-9]*)$ ]]; then
+        local pfx="${BASH_REMATCH[1]}" idx="${BASH_REMATCH[2]}" i=0
+        while (( i < 10#$idx )) && [[ -e /sys/class/net/${pfx}${i} ]]; do
+            (( ++i ))
+        done
+        if (( i == 10#$idx )) && [[ ! -e /sys/class/net/${IFACE_NAME} ]]; then
+            echo "${pfx}%d" >"${func_dir}"/ifname 2>/dev/null || true
+        fi
+    fi
 
-    # This only works on kernel 5.12+, we have to ignore failures for now
-    echo "$IFACE_NAME" >"${func_dir}"/ifname || true
+    ln -s "${func_dir}" "${config_dir}" || return
 
     echo "${BIND_DEVICE}" >"${gadget_dir}"/UDC || return
     # Try to reconfigure a few times in case we race with systemd-networkd
