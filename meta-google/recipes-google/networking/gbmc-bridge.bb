@@ -17,6 +17,7 @@ SRC_URI += " \
   file://+-bmc-gbmcbrusb.network \
   file://50-gbmc-br.rules.in \
   file://gbmc-br-ula.sh \
+  file://gbmc-br-ula-test.sh \
   file://gbmc-br-from-ra.sh \
   file://gbmc-br-withdrawn.sh \
   file://gbmc-br-hostname.sh \
@@ -167,6 +168,7 @@ ethernet_bridge_install() {
 do_compile() {
   SYSROOT="${STAGING_DIR_HOST}" bash ${UNPACKDIR}/gbmc-br-gw-src-test.sh || exit
   SYSROOT="${STAGING_DIR_HOST}" bash ${UNPACKDIR}/gbmc-br-dhcrelay-test.sh || exit
+  SYSROOT="${STAGING_DIR_HOST}" bash ${UNPACKDIR}/gbmc-br-ula-test.sh || exit
 }
 
 do_install() {

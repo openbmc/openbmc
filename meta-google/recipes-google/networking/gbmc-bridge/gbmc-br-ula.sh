@@ -38,6 +38,44 @@ GBMC_BR_ULA_SFX_OURS=4
 # otherwise the two keep overwriting each other with differently formatted
 # addresses, and the ULA from gbmc-mac-config gets treated as ours.
 GBMC_BR_ULA_CONFS=(/run/systemd/network/{00,}-bmc-gbmcbr.network.d/61-ula-ip-monitor.conf)
+# Overridable root prefix for reading other gbmcbr networkd configs (testing)
+GBMC_BR_ULA_CONF_ROOT=
+
+# Collects normalized ULAs already configured in other gbmcbr networkd files
+# (such as 60-ula.conf written by gbmc-mac-config or -bmc-gbmcbr.network),
+# so we do not duplicate them in 61-ula-ip-monitor.conf if we observe the
+# link-local address before networkd finishes applying those configs.
+gbmc_br_ula_collect_static() {
+  # shellcheck disable=SC2178
+  local -n _static_ulas="$1"
+  local root="${GBMC_BR_ULA_CONF_ROOT-}"
+  local nullglob_was_set=0
+  shopt -q nullglob && nullglob_was_set=1
+  shopt -s nullglob
+  local files=(
+    "$root"/usr/lib/systemd/network/-bmc-gbmcbr.network
+    "$root"/etc/systemd/network/{00,}-bmc-gbmcbr.network
+    "$root"/etc/systemd/network/{00,}-bmc-gbmcbr.network.d/*.conf
+    "$root"/run/systemd/network/{00,}-bmc-gbmcbr.network.d/*.conf
+  )
+  (( nullglob_was_set )) || shopt -u nullglob
+  local file line addr
+  local pfx_bytes=()
+  for file in "${files[@]}"; do
+    [[ -f $file ]] || continue
+    [[ ${file##*/} == 61-ula-ip-monitor.conf ]] && continue
+    while read -r line; do
+      [[ $line == Address=* ]] || continue
+      addr="${line#Address=}"
+      addr="${addr%/*}"
+      pfx_bytes=()
+      ip_to_bytes pfx_bytes "$addr" || continue
+      gbmc_br_ula_is_ula pfx_bytes || continue
+      addr="$(ip_bytes_to_str pfx_bytes)"
+      _static_ulas["$addr"]=1
+    done <"$file"
+  done
+}
 
 # Writes the networkd config for the given addresses, only reloading networkd
 # when the set of addresses actually changes.
@@ -92,6 +130,8 @@ gbmc_br_ula_is_ula() {
 }
 
 gbmc_br_ula_update() {
+  local -A static_ulas=()
+  gbmc_br_ula_collect_static static_ulas
   local -a addrs=()
   local addr
   for addr in "${!gbmc_br_ulas[@]}"; do
@@ -102,7 +142,9 @@ gbmc_br_ula_update() {
       # This is either a new suffix or our ULA went missing.
       echo "Adding ULA: $addr" >&2
       ip addr replace "$addr"/64 dev gbmcbr nodad
-      (( val |= GBMC_BR_ULA_SFX_OURS ))
+      if [[ -z ${static_ulas["$addr"]+1} ]]; then
+        (( val |= GBMC_BR_ULA_SFX_OURS ))
+      fi
     elif (( present == GBMC_BR_ULA_SFX_HAS_ULA )); then
       # We have a ULA without a link local, so we should no longer have this ULA
       echo "Removing ULA: $addr" >&2
@@ -112,6 +154,9 @@ gbmc_br_ula_update() {
       # Cleanup the map if we no longer have any addresses for the suffix
       unset 'gbmc_br_ulas[$addr]'
       continue
+    fi
+    if [[ -n ${static_ulas["$addr"]+1} ]]; then
+      (( val &= ~GBMC_BR_ULA_SFX_OURS ))
     fi
     gbmc_br_ulas["$addr"]=$val
     if (( (val & GBMC_BR_ULA_SFX_OURS) != 0 )); then
