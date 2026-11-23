@@ -32,8 +32,14 @@ PACKAGECONFIG[redundant-bmc] = " \
         -Dredundant-bmc=true, \
         -Dredundant-bmc=false \
         "
+PACKAGECONFIG[cereal-persist] = " \
+        -Dcereal-persist=true, \
+        -Dcereal-persist=false \
+        "
 
-PACKAGECONFIG:append = " ${@bb.utils.contains('MACHINE_FEATURES', 'redundant-bmc', 'redundant-bmc', '', d)}"
+PACKAGECONFIG:append = " \
+        ${@bb.utils.contains('MACHINE_FEATURES', 'redundant-bmc', 'redundant-bmc cereal-persist', '', d)} \
+        "
 
 PV = "1.0+git${SRCPV}"
 PR = "r1"

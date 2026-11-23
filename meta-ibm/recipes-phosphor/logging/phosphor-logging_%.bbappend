@@ -1,4 +1,4 @@
-PACKAGECONFIG:append:ibm-enterprise = " openpower-pels"
+PACKAGECONFIG:append:ibm-enterprise = " openpower-pels cereal-persist"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/${BPN}:"
 
