@@ -3,18 +3,21 @@
 # Variables aren't actually unused, but are indirectly dereferenced.
 # shellcheck disable=SC2034
 
-#Fan I2C Bus & Address
-# LPDB: main source MAX31790 at 0x2B/0x2F, 2nd source NCT7363 at 0x23
-# RPDB: main source MAX31790 at 0x2B,      2nd source NCT7363 at 0x21
+# Fan I2C Bus & Address
+# LPDB: main source MAX31790 at 0x2B/0x2F, 2nd source NCT7363 at 0x20
+# RPDB: main source MAX31790 at 0x2B,      2nd source NCT7363 at 0x20
 LPDB_BUS=33
 LPDB_MAX31790_ADDR1=0x2B
 LPDB_MAX31790_ADDR2=0x2F
-LPDB_NCT7363_ADDR=0x23
+LPDB_NCT7363_ADDR=0x20
 RPDB_BUS=32
 RPDB_MAX31790_ADDR=0x2B
-RPDB_NCT7363_ADDR=0x21
+RPDB_NCT7363_ADDR=0x20
 
 # MAX31790 Register Settings
+MAX31790_WDT_REG=0x00   # Global Configuration Register
+MAX31790_WDT_MASK=0x07  # Watchdog timeout bits [2:1], WD status bit 0
+MAX31790_WDT_CFG=0x02   # Watchdog timeout 01b (5 sec), clear bit 0
 FREQ=0xBB           # PWM frequency: 25kHz
 # Fan config per channel (registers 0x02~0x07):
 #   0x08 = PWM mode, TACH input enabled
@@ -27,19 +30,26 @@ DYNAMICS=0x6C       # Dynamics register: default ramp rate
 PWM=0xE6            # Initial PWM duty cycle: ~90%
 
 # NCT7363 Register Settings
+# Pin function / PWM / FANIN config comes from DTS and is applied by driver probe.
+NCT7363_DRIVER_PATH="/sys/bus/i2c/drivers/nct7363"
 NCT7363_PWM_DUTY_REG_BASE=0x90  # PWM duty cycle base register; ch N at 0x90 + N*2
-
-# NCT7363 PWM Channel Mapping (LPDB): channels 0,3,6,9,12
+NCT7363_WDT_REG=0x2A            # Watchdog Timer Configuration Register
+NCT7363_WDT_MASK=0x0C           # WDT_CFG bits [3:2]
+NCT7363_WDT_CFG=0x04            # WDT_CFG=01b (7.5 sec)
+# NCT7363 PWM channels in use
 LPDB_NCT7363_PWM_CHANNELS=(0 3 6 9 12)
-
-# NCT7363 PWM Channel Mapping (RPDB): channels 0,6,9,12
 RPDB_NCT7363_PWM_CHANNELS=(0 6 9 12)
 
+# EntityManager inventory
 SERVICE="xyz.openbmc_project.EntityManager"
 PDBL_OBJECT_PATH="/xyz/openbmc_project/inventory/system/board/PDB_L"
 PDBR_OBJECT_PATH="/xyz/openbmc_project/inventory/system/board/PDB_R"
 ASSET_INTERFACE="xyz.openbmc_project.Inventory.Decorator.Asset"
 MAX_RETRY=30
+
+# Controllers to reduce WDT timeout on, after all PDBs are configured ("bus addr")
+MAX31790_WDT_LIST=()
+NCT7363_WDT_LIST=()
 
 # configure_max31790_controller bus addr configs_array
 #   Configure a MAX31790 fan controller and register it with the kernel driver.
@@ -49,6 +59,8 @@ configure_max31790_controller() {
     local bus=$1
     local addr=$2
     local -n configs=$3
+    local i
+    local reg
 
     echo "Configuring MAX31790 controller at bus $bus addr $addr..."
 
@@ -76,6 +88,7 @@ configure_max31790_controller() {
     sleep 1
 
     echo max31790 "$addr" > "/sys/bus/i2c/devices/i2c-${bus}/new_device"
+    MAX31790_WDT_LIST+=("$bus $addr")
 }
 
 # is_2nd_source bus second_addr main_addr
@@ -103,8 +116,28 @@ is_2nd_source() {
     return 1
 }
 
+# rebind_nct7363_driver bus addr
+#   Rebind the nct7363 driver so probe re-applies the DTS pin/PWM/FANIN config.
+rebind_nct7363_driver() {
+    local bus=$1
+    local addr=$2
+    local dev
+
+    dev=$(printf "%d-%04x" "$bus" "$addr")
+
+    if [ ! -e "/sys/bus/i2c/devices/${dev}" ]; then
+        echo "NCT7363 device ${dev} not found, skip rebind."
+        return 1
+    fi
+
+    if [ -e "${NCT7363_DRIVER_PATH}/${dev}" ]; then
+        echo "$dev" > "${NCT7363_DRIVER_PATH}/unbind"
+    fi
+    echo "$dev" > "${NCT7363_DRIVER_PATH}/bind"
+}
+
 # configure_nct7363_controller bus addr pwm_channels_array
-#   Set initial PWM duty cycle (~90%) for each NCT7363 PWM channel.
+#   Rebind the NCT7363 driver and set initial PWM duty (~90%) for each channel.
 configure_nct7363_controller() {
     local bus=$1
     local addr=$2
@@ -114,11 +147,15 @@ configure_nct7363_controller() {
 
     echo "Configuring NCT7363 controller at bus $bus addr $addr..."
 
+    rebind_nct7363_driver "$bus" "$addr"
+
     for channel in "${pwm_channels[@]}"; do
         duty_reg=$(printf "0x%02X" \
             $((NCT7363_PWM_DUTY_REG_BASE + (channel * 2))))
         i2cset -f -y "$bus" "$addr" "$duty_reg" "$PWM"
     done
+
+    NCT7363_WDT_LIST+=("$bus $addr")
 }
 
 # check_pdb_ready object_path pdb_name
@@ -154,23 +191,22 @@ process_lpdb() {
         configure_nct7363_controller \
             "$LPDB_BUS" "$LPDB_NCT7363_ADDR" \
             LPDB_NCT7363_PWM_CHANNELS
-        return
-    fi
-
-    if busctl get-property "$SERVICE" "$PDBL_OBJECT_PATH" "$ASSET_INTERFACE" Model 2>/dev/null | grep -q "EVT1"; then
-        is_evt1=1
-    fi
-
-    if [ "$is_evt1" -eq 1 ]; then
-        echo "LPDB EVT1 detected."
-        configure_max31790_controller \
-            "$LPDB_BUS" "$LPDB_MAX31790_ADDR1" CONFIG_LPDB1_EVT1
     else
-        echo "LPDB EVT2 or later detected."
-        configure_max31790_controller \
-            "$LPDB_BUS" "$LPDB_MAX31790_ADDR1" CONFIG_LPDB1
+        if busctl get-property "$SERVICE" "$PDBL_OBJECT_PATH" "$ASSET_INTERFACE" Model 2>/dev/null | grep -q "EVT1"; then
+            is_evt1=1
+        fi
+
+        if [ "$is_evt1" -eq 1 ]; then
+            echo "LPDB EVT1 detected."
+            configure_max31790_controller \
+                "$LPDB_BUS" "$LPDB_MAX31790_ADDR1" CONFIG_LPDB1_EVT1
+        else
+            echo "LPDB EVT2 or later detected."
+            configure_max31790_controller \
+                "$LPDB_BUS" "$LPDB_MAX31790_ADDR1" CONFIG_LPDB1
+        fi
+        configure_max31790_controller "$LPDB_BUS" "$LPDB_MAX31790_ADDR2" CONFIG_LPDB2
     fi
-    configure_max31790_controller "$LPDB_BUS" "$LPDB_MAX31790_ADDR2" CONFIG_LPDB2
 }
 
 process_rpdb() {
@@ -184,10 +220,32 @@ process_rpdb() {
         configure_nct7363_controller \
             "$RPDB_BUS" "$RPDB_NCT7363_ADDR" \
             RPDB_NCT7363_PWM_CHANNELS
-        return
+    else
+        configure_max31790_controller "$RPDB_BUS" "$RPDB_MAX31790_ADDR" CONFIG_RPDB1
     fi
+}
 
-    configure_max31790_controller "$RPDB_BUS" "$RPDB_MAX31790_ADDR" CONFIG_RPDB1
+# reduce_fan_wdt_timeout
+#   WDT is enabled by HW default; reduce its timeout on all configured
+#   controllers. Only the timeout bits are modified (read-modify-write).
+#   Done last, after all PDBs are configured, right before fansensor starts
+#   polling.
+reduce_fan_wdt_timeout() {
+    local dev
+    local bus
+    local addr
+
+    for dev in "${MAX31790_WDT_LIST[@]}"; do
+        read -r bus addr <<< "$dev"
+        i2cset -f -y -m "$MAX31790_WDT_MASK" \
+            "$bus" "$addr" "$MAX31790_WDT_REG" "$MAX31790_WDT_CFG"
+    done
+
+    for dev in "${NCT7363_WDT_LIST[@]}"; do
+        read -r bus addr <<< "$dev"
+        i2cset -f -y -m "$NCT7363_WDT_MASK" \
+            "$bus" "$addr" "$NCT7363_WDT_REG" "$NCT7363_WDT_CFG"
+    done
 }
 
 echo "Applying FAN config initialization for LPDB..."
@@ -195,5 +253,8 @@ process_lpdb
 
 echo "Applying FAN config initialization for RPDB..."
 process_rpdb
+
+echo "Reducing fan controller WDT timeout..."
+reduce_fan_wdt_timeout
 
 exit 0
