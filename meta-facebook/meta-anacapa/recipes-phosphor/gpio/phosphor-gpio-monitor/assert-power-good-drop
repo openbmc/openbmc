@@ -13,6 +13,19 @@ if [ "$currentstate" == "xyz.openbmc_project.State.Host.HostState.TransitioningT
     exit 0
 fi
 
+# A requested power-off owns the host state. Its power-off unit can finish in
+# the same second as the power good drop, and then this script would set the
+# state back to TransitioningToOff after the state manager set it to Off.
+transition=$(busctl get-property \
+    xyz.openbmc_project.State.Host0 \
+    /xyz/openbmc_project/state/host0 \
+    xyz.openbmc_project.State.Host \
+    RequestedHostTransition | awk '{print $2}' | tr -d '"')
+
+if [ "$transition" == "xyz.openbmc_project.State.Host.Transition.Off" ]; then
+    exit 0
+fi
+
 if is_service_busy host-graceful-poweroff@0.service; then
     exit 0
 fi
