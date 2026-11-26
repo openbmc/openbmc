@@ -5,8 +5,9 @@ PACKAGECONFIG:append = " mmc_layout"
 EXTRA_OEMESON:append = " \
     -Dactive-bmc-max-allowed=2 \
     -Dmedia-dir='/media' \
-    -Doptional-images='image-hostfw' \
 "
+
+PSM_OPTIONAL_IMAGES:append = " image-hostfw"
 
 RDEPENDS:phosphor-software-manager-updater-mmc += " \
     parted \

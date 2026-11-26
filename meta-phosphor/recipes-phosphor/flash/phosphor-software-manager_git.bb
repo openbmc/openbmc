@@ -73,6 +73,9 @@ inherit ${@bb.utils.contains('DISTRO_FEATURES', 'phosphor-mmc', 'phosphor-softwa
 
 EXTRA_OEMESON:append = " -Dtests=disabled"
 
+PSM_OPTIONAL_IMAGES ??= ""
+EXTRA_OEMESON:append = " -Doptional-images=${@','.join(d.getVar('PSM_OPTIONAL_IMAGES').split())}"
+
 do_install:append() {
     install -d ${D}/usr/local
 }
