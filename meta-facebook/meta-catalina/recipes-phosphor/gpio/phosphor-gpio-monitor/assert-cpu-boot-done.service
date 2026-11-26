@@ -1,5 +1,7 @@
 [Unit]
 Description=Assert CPU_BOOT_DONE
+Wants=mapper-wait@-xyz-openbmc_project-state-host0.service
+After=mapper-wait@-xyz-openbmc_project-state-host0.service
 
 [Service]
 Type=oneshot

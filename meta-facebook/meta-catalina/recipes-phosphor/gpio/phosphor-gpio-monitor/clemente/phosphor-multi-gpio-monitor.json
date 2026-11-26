@@ -5,7 +5,9 @@
         "EventMon": "BOTH",
         "Targets": {
             "RISING": ["assert-cpu-boot-done.service"],
-            "FALLING": ["deassert-cpu-boot-done.service"]
+            "FALLING": ["deassert-cpu-boot-done.service"],
+            "INIT_HIGH": ["assert-cpu-boot-done.service"],
+            "INIT_LOW": ["deassert-cpu-boot-done.service"]
         },
         "Continue": true
     },

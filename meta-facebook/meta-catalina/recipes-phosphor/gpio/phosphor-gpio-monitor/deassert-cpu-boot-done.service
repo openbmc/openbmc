@@ -1,8 +1,10 @@
 [Unit]
-Description=Assert CPU_BOOT_DONE
+Description=Deassert CPU_BOOT_DONE
+Wants=mapper-wait@-xyz-openbmc_project-state-host0.service
+After=mapper-wait@-xyz-openbmc_project-state-host0.service
 
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/phosphor-gpio-monitor/platform-gpio-monitor CPU_BOOT_DONE deassert
 
-SyslogIdentifier=assert-cpu-boot-done
+SyslogIdentifier=deassert-cpu-boot-done
