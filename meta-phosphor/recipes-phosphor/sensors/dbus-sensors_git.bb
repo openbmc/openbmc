@@ -11,7 +11,7 @@ DEPENDS = " \
     phosphor-logging \
     sdbusplus \
     "
-SRCREV = "5763740811b4a6ce874f1065c4090a7ca96d9f38"
+SRCREV = "4c1cd3ace23107ff3f0f8b553062d04081081a64"
 PACKAGECONFIG ??= " \
     adcsensor \
     exitairtempsensor \
