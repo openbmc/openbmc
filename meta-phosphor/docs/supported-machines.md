@@ -35,6 +35,7 @@ covered by [Jenkins](https://jenkins.openbmc.org/job/ci-openbmc/) CI testing.
   * fvp
 * facebook
   * anacapa
+  * baliisland
   * bletchley
   * bletchley15
   * catalina
