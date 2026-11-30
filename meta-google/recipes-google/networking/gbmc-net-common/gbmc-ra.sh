@@ -189,6 +189,7 @@ expire_time="$GBMC_RA_EXPIRE"
 # rs intervals
 rs_intervals="$GBMC_RA_RS_INTERVAL"
 declare -gA rtrs=()
+declare -gA rtr_pfx_dl=()
 
 gbmc_ra_step() {
   local -a data prev_data args t_pfx_b
@@ -272,11 +273,17 @@ gbmc_ra_step() {
 
       dl=$((expire_time + SECONDS))
       # Preserve previously advertised prefix/FQDN from this router across
-      # interim RAs that omit PIO/DNSSL without a 0-lifetime withdrawal.
+      # interim RAs that omit PIO/DNSSL without a 0-lifetime withdrawal, until
+      # the prefix itself expires.
       # shellcheck disable=SC2206
       prev_data=(${rtrs["$rtr"]-})
-      if [[ -z $pfx && $withdrawn_old_pfx -eq 0 && -n ${prev_data[2]-} ]]; then
+      if [[ -n $pfx ]]; then
+        rtr_pfx_dl["$rtr"]="$dl"
+      elif (( withdrawn_old_pfx == 0 && ${rtr_pfx_dl["$rtr"]-0} > SECONDS )) &&
+           [[ -n ${prev_data[2]-} ]]; then
         pfx="${prev_data[2]}"
+      else
+        unset "rtr_pfx_dl[$rtr]"
       fi
       fqdn=
       if [[ -n $host && -n $hextet && -n $domain ]]; then
@@ -289,15 +296,21 @@ gbmc_ra_step() {
       rtrs["$rtr"]="$mac $dl $pfx $fqdn"
       # We have some notoriously noisy lab environments with many routers being broadcast
       # We always prefer "fe80::1" in prod and labs for routing, so prefer that gateway.
-      # We also want to take the first router we find to speed up acquisition on boot.
-      if [[ "$rtr" = "fe80::1" || "$old_rtr" = "invalid" || "$rtr" = "$old_rtr" ]]; then
+      # We also want to take the first router we find to speed up acquisition on boot,
+      # and prefer a router advertising a prefix over a non-fe80::1 router without one.
+      if [[ "$rtr" = "fe80::1" || "$old_rtr" = "invalid" || "$rtr" = "$old_rtr" ||
+            ( "$old_rtr" != "fe80::1" && -z "$old_pfx" && -n "$pfx" ) ]]; then
         if [[ -n $pfx && $pfx != "$old_pfx" ]]; then
           echo "Got PFX $pfx from $rtr on $RA_IF" >&2
           if update_pfx "$pfx"; then
             old_pfx="$pfx"
           fi
-        elif [[ -z $pfx && $withdrawn_old_pfx -eq 1 && -n $old_pfx ]]; then
-          echo "Withdrawn PFX $old_pfx from $rtr on $RA_IF" >&2
+        elif [[ -z $pfx && -n $old_pfx ]]; then
+          if (( withdrawn_old_pfx == 1 )); then
+            echo "Withdrawn PFX $old_pfx from $rtr on $RA_IF" >&2
+          else
+            echo "Expired PFX $old_pfx from $rtr on $RA_IF" >&2
+          fi
           if update_pfx ""; then
             old_pfx=""
           fi
@@ -328,7 +341,7 @@ gbmc_ra_step() {
     data=(${rtrs["$rtr"]})
     dl=${data[1]}
     if (( dl <= SECONDS )); then
-      unset "rtrs[$rtr]"
+      unset "rtrs[$rtr]" "rtr_pfx_dl[$rtr]"
     fi
   done
   # Consider changing the gateway if the old one doesn't send RAs for the entire period
@@ -344,11 +357,14 @@ gbmc_ra_step() {
       dl=${data[1]}
       pfx=${data[2]-}
       fqdn=${data[3]-}
+      if (( ${rtr_pfx_dl["$rtr"]-0} <= SECONDS )); then
+        pfx=
+      fi
       if [[ -n $pfx ]]; then
         if [[ $pfx != "$old_pfx" ]] && update_pfx "$pfx"; then
           old_pfx="$pfx"
         fi
-      else
+      elif [[ -n $old_pfx ]] && update_pfx ""; then
         old_pfx=""
       fi
       if update_rtr "$rtr" "$mac"; then
@@ -368,11 +384,13 @@ gbmc_ra_step() {
     done
     # no other route exsits, removing the route
     if [[ "$found" = "false" ]]; then
-      if update_rtr "$old_rtr" "$old_mac" "remove"; then
+      if [[ -n $old_pfx ]] && update_pfx ""; then
+        old_pfx=""
+      fi
+      if [[ -z $old_pfx ]] && update_rtr "$old_rtr" "$old_mac" "remove"; then
         old_rtr=invalid
         old_mac=invalid
         old_rt=invalid
-        old_pfx=""
         old_fqdn=""
       fi
     fi

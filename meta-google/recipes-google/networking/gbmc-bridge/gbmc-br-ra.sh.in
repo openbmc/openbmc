@@ -28,8 +28,8 @@ update_fqdn() {
 update_pfx() {
   local pfx="$1"
   (( IP_OFFSET == 0 )) && return
-  gbmc_br_set_ip "$pfx" || return
-  echo "IP $pfx set on $RA_IF" >&2
+  gbmc_br_set_runtime_ip gbmcbr-ra "$pfx" || return
+  echo "IP ${pfx:-cleared} set on $RA_IF" >&2
 }
 
 RA_IF=gbmcbr
@@ -38,6 +38,9 @@ IP_OFFSET=@IP_OFFSET@
 # Default routes and per-gateway policy routing tables on gbmcbr are managed
 # by gbmc-br-from-ra.sh and gbmc-br-gw-src.sh.
 ROUTE_METRIC=
+if (( IP_OFFSET != 0 )) && [[ -e "$GBMC_BR_RUNTIME_IPS_DIR/gbmcbr-ra" ]]; then
+  gbmc_br_set_runtime_ip gbmcbr-ra '' || true
+fi
 
 gbmc_net_gateway_conf_write "$RA_IF" 10-gateway.conf ''
 gbmc_net_gateway_conf_write "$RA_IF" 10-gateway-dyn.conf ''

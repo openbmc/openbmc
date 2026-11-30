@@ -207,4 +207,126 @@ testEmptyPioAndWithdrawal() {
   unset -f update_rtr update_pfx update_fqdn gbmc_ra_rdisc6 sleep ip gbmc_net_route_table_for_intf
 }
 
+testPfxExpire() {
+  local rtr_calls=0 pfx_calls=0 last_pfx=unset pfx_rc=0
+  local ra_pfx=fd01:2:3:4:fd00::/80
+  ra_with_pfx() { emit_ra fe80::a aa:bb:cc:dd:ee:01 "$ra_pfx" ''; }
+  ra_without_pfx() { emit_ra fe80::a aa:bb:cc:dd:ee:01 '' ''; }
+  ra_none() { :; }
+  mock_callbacks() {
+    update_rtr() { (( ++rtr_calls )); return 0; }
+    update_pfx() { (( ++pfx_calls )); last_pfx="$1"; return "$pfx_rc"; }
+    update_fqdn() { return 0; }
+  }
+
+  # 1. Primary BMC advertisement coming and going resets the GBMC_RA_EXPIRE
+  #    deadline without churning the address, and expires it together with the
+  #    router once gone for GBMC_RA_EXPIRE (180s)
+  SECONDS=0
+  reload_ra_sh
+  mock_callbacks
+  gbmc_ra_rdisc6() { ra_with_pfx; }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 1
+  expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
+  expect_streq "$old_rtr" "fe80::a"
+  # Gone briefly (< 180s), then comes back: stays up without calling update_pfx
+  SECONDS=90
+  gbmc_ra_rdisc6() { ra_none; }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 1
+  expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
+  expect_streq "$old_rtr" "fe80::a"
+  SECONDS=120
+  gbmc_ra_rdisc6() { ra_with_pfx; }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 1
+  expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
+  # Gone again: survives past original 180s until 120 + 180 = 300s, then drops
+  SECONDS=200
+  gbmc_ra_rdisc6() { ra_none; }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 1
+  expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
+  SECONDS=299
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 1
+  expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
+  SECONDS=300
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 2
+  expect_streq "$last_pfx" ""
+  expect_streq "$old_pfx" ""
+  expect_streq "$old_rtr" "invalid"
+  # Primary BMC coming back after expiry configures the address again
+  SECONDS=320
+  gbmc_ra_rdisc6() { ra_with_pfx; }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 3
+  expect_streq "$last_pfx" "fd01:2:3:4:fd01::"
+  expect_streq "$old_rtr" "fe80::a"
+
+  # 2. Router still sending RAs but omitting the PIO keeps the prefix until
+  #    GBMC_RA_EXPIRE, then expires it while keeping the router
+  SECONDS=410
+  gbmc_ra_rdisc6() { ra_without_pfx; }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 3
+  expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
+  SECONDS=499
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 3
+  expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
+  SECONDS=500
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 4
+  expect_streq "$last_pfx" ""
+  expect_streq "$old_pfx" ""
+  expect_streq "$old_rtr" "fe80::a"
+  # Advertising the PIO again configures it back
+  SECONDS=520
+  gbmc_ra_rdisc6() { ra_with_pfx; }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 5
+  expect_streq "$last_pfx" "fd01:2:3:4:fd01::"
+
+  # 3. Failing over to a secondary router without a prefix drops old_pfx, and
+  #    the primary returning with a prefix takes over and restores it
+  SECONDS=600
+  gbmc_ra_rdisc6() { emit_ra fe80::b aa:bb:cc:dd:ee:02 '' ''; }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 5
+  expect_streq "$old_rtr" "fe80::a"
+  SECONDS=700
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 6
+  expect_streq "$last_pfx" ""
+  expect_streq "$old_pfx" ""
+  expect_streq "$old_rtr" "fe80::b"
+  SECONDS=710
+  gbmc_ra_rdisc6() { ra_with_pfx; }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 7
+  expect_streq "$last_pfx" "fd01:2:3:4:fd01::"
+  expect_streq "$old_rtr" "fe80::a"
+
+  # 4. Transient update_pfx "" failure on router expiry retries cleanly
+  SECONDS=890
+  pfx_rc=1
+  gbmc_ra_rdisc6() { ra_none; }
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 8
+  expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
+  expect_streq "$old_rtr" "fe80::a"
+  pfx_rc=0
+  gbmc_ra_step
+  expect_numeq "$pfx_calls" 9
+  expect_streq "$last_pfx" ""
+  expect_streq "$old_pfx" ""
+  expect_streq "$old_rtr" "invalid"
+
+  unset -f update_rtr update_pfx update_fqdn gbmc_ra_rdisc6 sleep ip gbmc_net_route_table_for_intf
+  unset -f ra_with_pfx ra_without_pfx ra_none mock_callbacks
+}
+
 main

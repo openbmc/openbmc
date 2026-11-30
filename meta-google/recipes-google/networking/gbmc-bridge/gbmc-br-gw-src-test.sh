@@ -721,4 +721,81 @@ test_runtime_ip_dedup_and_prune() {
   [ ! -e "$dir/45-withdrawn-IPv6RoutePrefix-2001:db8:1:2:fd01::_80.conf" ] || fail
 }
 
+test_ra_learned_ip_not_advertised() {
+  reset_state
+  local dir="$NETD/00-bmc-gbmcbr.network.d"
+  local wd_pfx="$dir/45-withdrawn-IPv6Prefix-2001:db8:1:2:fd00::_80.conf"
+  local wd_rt="$dir/45-withdrawn-IPv6RoutePrefix-2001:db8:1:2:fd02::_80.conf"
+  local c=''
+
+  # An address learned from another BMC's RA is runtime-only (never persisted),
+  # keeps its own /80 route and the local routes for the stateless prefix, and
+  # doesn't advertise that prefix
+  gbmc_br_set_runtime_ip gbmcbr-ra 2001:db8:1:2:fd02:: || fail
+  [ ! -e "$TEST_DIR/var/gbmc-br-ip" ] || fail
+  [ ! -e "$TEST_DIR/var/gbmc-br-ip-ra" ] || fail
+  [ ! -e "$RUN/gbmc-br-ip" ] || fail
+  IFS= read -r -d '' c <"$dir/50-ip-gbmcbr-ra.conf" || true
+  [[ $c == *'Address=2001:db8:1:2:fd02::/128'* ]] || fail
+  [[ $c == *'Route=2001:db8:1:2:fd02::/80'* ]] || fail
+  [[ $c == *'Destination=2001:db8:1:2:fd00::/80'* ]] || fail
+  [[ $c == *'Type=unreachable'* ]] || fail
+  [[ $c != *'[IPv6Prefix]'* ]] || fail
+  [ ! -e "$wd_pfx" ] || fail
+
+  # Another slot that originates an address in the same prefix advertises it
+  gbmc_br_set_runtime_ip ncsi-ra 2001:db8:1:2:fd01:: || fail
+  IFS= read -r -d '' c <"$dir/50-ip-ncsi-ra.conf" || true
+  [[ $c == *'Prefix=2001:db8:1:2:fd00::/80'* ]] || fail
+  [[ $c != *'Type=unreachable'* ]] || fail
+  # and stops without withdrawing it, the BMC we learned it from still does
+  gbmc_br_set_runtime_ip ncsi-ra || fail
+  [ ! -e "$dir/50-ip-ncsi-ra.conf" ] || fail
+  [ ! -e "$wd_pfx" ] || fail
+
+  # The same address set by an originated slot (DHCP/static) advertises the
+  # prefix and deduplicates gbmcbr-ra; clearing static falls back to gbmcbr-ra
+  # without withdrawing the prefix
+  gbmc_br_set_ip 2001:db8:1:2:fd02:: || fail
+  IFS= read -r -d '' c <"$dir/50-ip-static.conf" || true
+  [[ $c == *'Prefix=2001:db8:1:2:fd00::/80'* ]] || fail
+  [ ! -e "$dir/50-ip-gbmcbr-ra.conf" ] || fail
+  gbmc_br_set_ip '' || fail
+  [ ! -e "$dir/50-ip-static.conf" ] || fail
+  IFS= read -r -d '' c <"$dir/50-ip-gbmcbr-ra.conf" || true
+  [[ $c != *'[IPv6Prefix]'* ]] || fail
+  [ ! -e "$wd_pfx" ] || fail
+
+  # While gbmcbr-ra holds the /128, gbmc-br-from-ra keeps the self-emitted
+  # SLAAC address even after the peer RA route expires, and prunes it once
+  # gbmcbr-ra expires and deletes the /128
+  local slaac=2001:db8:1:2:fd00:aabb:ccdd:eeff
+  local ra_conf="$dir/65-ra-addrs.conf"
+  change=link action=add intf=gbmcbr mac=aa:bb:cc:dd:ee:ff
+  gbmc_br_from_ra_hook
+  change=init
+  gbmc_br_from_ra_hook
+  change=addr action=add intf=gbmcbr scope=global fam=inet6 flags='' ip=2001:db8:1:2:fd02::
+  gbmc_br_from_ra_hook
+  change=defer
+  gbmc_br_from_ra_hook
+  IFS= read -r -d '' c <"$ra_conf" || true
+  [[ $c == *"Address=$slaac/80"* ]] || fail
+
+  # Dropping gbmcbr-ra withdraws only our own /80 route (never the prefix), and
+  # deleting the /128 prunes the self-emitted SLAAC address
+  ip_calls=()
+  gbmc_br_set_runtime_ip gbmcbr-ra '' || fail
+  [ ! -e "$dir/50-ip-gbmcbr-ra.conf" ] || fail
+  [ -e "$wd_rt" ] || fail
+  [ ! -e "$wd_pfx" ] || fail
+  change=addr action=del intf=gbmcbr scope=global fam=inet6 flags='' ip=2001:db8:1:2:fd02::
+  gbmc_br_from_ra_hook
+  change=defer
+  gbmc_br_from_ra_hook
+  IFS= read -r -d '' c <"$ra_conf" || true
+  [[ $c != *"Address=$slaac/80"* ]] || fail
+  [[ ${ip_calls[*]} == *"addr del $slaac/80 dev gbmcbr"* ]] || fail
+}
+
 main

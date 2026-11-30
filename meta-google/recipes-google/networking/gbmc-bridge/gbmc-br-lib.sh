@@ -292,6 +292,10 @@ _gbmc_br_reconcile_runtime_ips() {
 
   local -A seen_pfx=()
   local -A seen_stateless=()
+  # Stateless prefixes we advertise, and the ones we only hold an RA-learned
+  # address in
+  local -A adv_stateless=()
+  local -A held_stateless=()
   local -A wanted_confs=()
   for sname in "${slots[@]}"; do
     local pfx=
@@ -326,6 +330,25 @@ DuplicateAddressDetection=none
 Route=$pfx/80
 LifetimeSec=$GBMC_BR_RA_LIFETIME
 EOF
+    # Only the BMC an address originates from advertises its on-link prefix.
+    # One we learned from another BMC's RA on gbmcbr (the gbmcbr-ra slot) is
+    # that BMC's to advertise.
+    local originated=1
+    if [[ $sname == gbmcbr-ra ]]; then
+      originated=
+      held_stateless["$stateless_pfx/80"]=1
+    fi
+    if [[ -n $originated && -z ${adv_stateless["$stateless_pfx/80"]-} ]]; then
+      adv_stateless["$stateless_pfx/80"]=1
+      local pcontents
+      read -r -d '' pcontents <<EOF || true
+[IPv6Prefix]
+Prefix=$stateless_pfx/80
+PreferredLifetimeSec=$GBMC_BR_RA_LIFETIME
+ValidLifetimeSec=$GBMC_BR_RA_LIFETIME
+EOF
+      contents+=$'\n'"$pcontents"
+    fi
     if [[ -z ${seen_stateless["$stateless_pfx/$stateless_size"]-} ]]; then
       seen_stateless["$stateless_pfx/$stateless_size"]=1
       local scontents
@@ -334,10 +357,6 @@ EOF
       # covering the rest of the allocation swallows traffic to them, and they
       # are only reachable while they also hold a statically assigned address.
       read -r -d '' scontents <<EOF || true
-[IPv6Prefix]
-Prefix=$stateless_pfx/80
-PreferredLifetimeSec=$GBMC_BR_RA_LIFETIME
-ValidLifetimeSec=$GBMC_BR_RA_LIFETIME
 [Route]
 Destination=$stateless_pfx/80
 Metric=$GBMC_ROUTE_METRIC_ONLINK
@@ -363,7 +382,20 @@ EOF
     echo "Removing runtime gbmcbr IP drop-in: ${file##*/}" >&2
     gbmc_net_networkd_write_dropin gbmcbr "${file##*/}" '' || true
   done
-  gbmc_br_ra_withdraw_stale "${old_ra[@]}"
+  # A prefix we stop advertising while still holding an RA-learned address in
+  # it belongs to the BMC we learned it from. Withdrawing it with a zero
+  # lifetime would take it away from everyone who learned it from that BMC.
+  local -a stale_ra=()
+  local entry
+  for entry in "${old_ra[@]}"; do
+    if [[ $entry == 'IPv6Prefix '* && -z ${adv_stateless["${entry#* }"]-} &&
+          -n ${held_stateless["${entry#* }"]-} ]]; then
+      gbmc_br_ra_unwithdraw IPv6Prefix "${entry#* }"
+      continue
+    fi
+    stale_ra+=("$entry")
+  done
+  gbmc_br_ra_withdraw_stale "${stale_ra[@]}"
 }
 
 gbmc_br_set_runtime_ip() {
