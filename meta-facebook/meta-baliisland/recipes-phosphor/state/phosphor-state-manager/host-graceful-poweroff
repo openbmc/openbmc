@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# shellcheck source=meta-facebook/meta-baliisland/recipes-phosphor/state/phosphor-state-manager/power-cmd
+source /usr/libexec/phosphor-state-manager/power-cmd
+
+if ! host_graceful_power_off; then
+    exit 1
+fi
+
+exit 0
