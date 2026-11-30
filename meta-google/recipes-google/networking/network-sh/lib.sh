@@ -169,20 +169,21 @@ ip_bytes_to_str() {
     printf '%d.%d.%d.%d\n' "${bytes[@]}"
   elif (( "${#bytes[@]}" == 16 )); then
     # Track the starting position of the longest run of 0 hextets (2 bytes)
-    local longest_i=0
-    # Track the size of the longest run of 0 hextets
-    local longest_s=0
+    local longest_i=16
+    # Track the size of the longest run of 0 hextets (must be > 2 bytes,
+    # i.e. at least 2 consecutive zero hextets, per RFC 5952 section 4.2.2)
+    local longest_s=2
     # The index of the first 0 byte in the current run of zeros
     local first_zero=0
     local i
-    # Find the location of the longest run of zero hextets, preferring same
-    # size runs later in the address.
+    # Find the location of the longest run of zero hextets, preferring the
+    # first run on ties per RFC 5952 section 4.2.3.
     for (( i=0; i<=16; i+=2 )); do
       # Terminate the run of zeros if we are at the end of the array or
       # have a non-zero hextet
       if (( i == 16 || bytes[i] != 0 || bytes[$((i+1))] != 0 )); then
         local s=$((i - first_zero))
-        if (( s >= longest_s )); then
+        if (( s > longest_s )); then
           longest_i=$first_zero
           longest_s=$s
         fi

@@ -147,7 +147,19 @@ test_ip6_bytes_str() {
   expect_streq "$str" 'fd01::1:0:0:1'
   in=(0xfd 1 0 0 0 0 0 1 0 1 0 0 0 0 0 1)
   str="$(ip_bytes_to_str in)" || fail
-  expect_streq "$str" 'fd01:0:0:1:1::1'
+  expect_streq "$str" 'fd01::1:1:0:0:1'
+  in=(0xfd 1 0 0 0 0 0 1 0 0 0 0 0 0 0 1)
+  str="$(ip_bytes_to_str in)" || fail
+  expect_streq "$str" 'fd01:0:0:1::1'
+  in=(0x20 1 0x0d 0xb8 0 0 0 1 0xfd 0 0xaa 0xbb 0xcc 0xdd 0xee 0xff)
+  str="$(ip_bytes_to_str in)" || fail
+  expect_streq "$str" '2001:db8:0:1:fd00:aabb:ccdd:eeff'
+  in=(0 0 0 1 0 1 0 1 0 1 0 1 0 1 0 1)
+  str="$(ip_bytes_to_str in)" || fail
+  expect_streq "$str" '0:1:1:1:1:1:1:1'
+  in=(0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 0)
+  str="$(ip_bytes_to_str in)" || fail
+  expect_streq "$str" '1:1:1:1:1:1:1:0'
   # shellcheck disable=SC2034
   in=(0 1 0 1 0xdd 0xdd 0 1 0 1 0 1 0 1 0 1)
   str="$(ip_bytes_to_str in)" || fail
@@ -185,6 +197,8 @@ test_ip_pfx_concat() {
   expect_streq "$str" 'fd01:eeee:aaaa:cccc:a:1234:5678:90af/64'
   str="$(ip_pfx_concat 'fd01::fd00:0:0:0/80' '::1')" || fail
   expect_streq "$str" 'fd01::fd00:0:0:1/80'
+  str="$(ip_pfx_concat '2001:db8:0:1:fd00::/80' '::aabb:ccdd:eeff')" || fail
+  expect_streq "$str" '2001:db8:0:1:fd00:aabb:ccdd:eeff/80'
 
   str="$(ip_pfx_concat '10.0.0.0/24' '0.0.0.1')" || fail
   expect_streq "$str" '10.0.0.1/24'
@@ -223,6 +237,8 @@ test_ip_same_pfx() {
 test_normalize_ip() {
   ip="$(normalize_ip 'fd01:1::0:0:1')" || fail
   expect_streq "$ip" 'fd01:1::1'
+  ip="$(normalize_ip '2001:db8::1:fd00:aabb:ccdd:eeff')" || fail
+  expect_streq "$ip" '2001:db8:0:1:fd00:aabb:ccdd:eeff'
 }
 
 main
