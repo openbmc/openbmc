@@ -23,9 +23,9 @@ UBOOT_FIT_TEE = "1"
 SERIAL_CONSOLES ?= "115200;ttyS12"
 
 # For runqemu
-QB_SYSTEM_NAME = "qemu-system-aarch64"
-QB_MACHINE = "-machine ast2700a1-evb"
-QB_MEM = "-m 1G"
+QB_SYSTEM_NAME ?= "qemu-system-aarch64"
+QB_MACHINE ?= "-machine ast2700-evb"
+QB_MEM ?= "-m 1G"
 
 # bootloader fitimage
 UBOOT_FIT_UBOOT_ENTRYPOINT ?= "0x80000000"
