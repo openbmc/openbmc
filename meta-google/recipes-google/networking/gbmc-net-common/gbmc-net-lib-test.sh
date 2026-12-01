@@ -64,7 +64,10 @@ testCrossProcessServiceReloadCoalesce() {
     local count
     count=$(<"$run_count_file")
     echo $(( count + 1 )) > "$run_count_file"
-    sleep 0.1
+    local tries=0
+    while [[ ! -e $test_dir/go ]] && (( ++tries <= 500 )); do
+      sleep 0.02
+    done
     return 0
   }
 
@@ -75,6 +78,16 @@ testCrossProcessServiceReloadCoalesce() {
   local pid2=$!
   _gbmc_net_service_reload "testsvc" dummy_action &
   local pid3=$!
+
+  local state_dir="$TEST_RELOAD_DIR/testsvc"
+  local tries=0 cur_gen=0
+  while (( ++tries <= 500 )); do
+    cur_gen=0
+    read -r cur_gen <"$state_dir/req_gen" 2>/dev/null || true
+    [[ $cur_gen =~ ^[0-9]+$ ]] && (( cur_gen >= 3 )) && break
+    sleep 0.02
+  done
+  touch "$test_dir/go"
 
   wait "$pid1"
   wait "$pid2"
@@ -127,9 +140,14 @@ testReloadAsync() {
 
 testCrossProcessServiceReloadStatus() {
   rm -rf "$TEST_RELOAD_DIR"
+  local test_dir
+  test_dir="$(mktemp -d)"
 
   dummy_fail_action() {
-    sleep 0.1
+    local tries=0
+    while [[ ! -e $test_dir/go ]] && (( ++tries <= 500 )); do
+      sleep 0.02
+    done
     return 42
   }
 
@@ -137,6 +155,16 @@ testCrossProcessServiceReloadStatus() {
   local pid1=$!
   _gbmc_net_service_reload "testsvc" dummy_fail_action &
   local pid2=$!
+
+  local state_dir="$TEST_RELOAD_DIR/testsvc"
+  local tries=0 cur_gen=0
+  while (( ++tries <= 500 )); do
+    cur_gen=0
+    read -r cur_gen <"$state_dir/req_gen" 2>/dev/null || true
+    [[ $cur_gen =~ ^[0-9]+$ ]] && (( cur_gen >= 2 )) && break
+    sleep 0.02
+  done
+  touch "$test_dir/go"
 
   local rc1=0 rc2=0
   wait "$pid1" || rc1=$?
@@ -148,7 +176,6 @@ testCrossProcessServiceReloadStatus() {
   fi
 
   # A coalesced waiter reports failure if no usable status was recorded
-  local state_dir="$TEST_RELOAD_DIR/testsvc"
   echo $(( $(<"$state_dir/req_gen") + 5 )) >"$state_dir/done_gen"
   rm -f "$state_dir/status"
   local miss_rc=0
@@ -158,7 +185,7 @@ testCrossProcessServiceReloadStatus() {
     fail
   fi
 
-  rm -rf "$TEST_RELOAD_DIR"
+  rm -rf "$test_dir" "$TEST_RELOAD_DIR"
 }
 
 testCrossProcessServiceReloadBatch() {
@@ -184,7 +211,11 @@ testCrossProcessServiceReloadBatch() {
   local pid1=$!
   _gbmc_net_service_reload "testsvc" record_action eth1 &
   local pid2=$!
-  sleep 0.2
+  local tries=0
+  while [[ ! -e $state_dir/pending/eth0 || ! -e $state_dir/pending/eth1 ]]; do
+    (( ++tries <= 500 )) || fail
+    sleep 0.02
+  done
 
   flock -u "$hold_fd"
   exec {hold_fd}>&-
