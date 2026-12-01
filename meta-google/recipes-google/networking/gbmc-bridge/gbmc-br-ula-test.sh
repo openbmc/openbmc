@@ -90,9 +90,9 @@ testDynamicUlaWrittenToMonitorConf() {
   expect_numeq "$defer_pending" 1
   flush_defer
   expect_numeq "${#ip_calls[@]}" 1
-  expect_streq "${ip_calls[0]}" "addr replace fdb5:481:10ce::1234:56ff:fe78:9abc/64 dev gbmcbr nodad"
+  expect_streq "${ip_calls[0]}" "addr replace fdb5:481:10ce:0:1234:56ff:fe78:9abc/64 dev gbmcbr nodad"
   [ -f "${GBMC_BR_ULA_CONFS[1]}" ] || fail
-  grep -q "Address=fdb5:481:10ce::1234:56ff:fe78:9abc/64" "${GBMC_BR_ULA_CONFS[1]}" || fail
+  grep -q "Address=fdb5:481:10ce:0:1234:56ff:fe78:9abc/64" "${GBMC_BR_ULA_CONFS[1]}" || fail
   expect_numeq "${#reload_calls[@]}" 1
 }
 
@@ -111,7 +111,7 @@ EOF
   addr_event add fe80::42a4:4aff:fe09:2264
   flush_defer
   expect_numeq "${#ip_calls[@]}" 1
-  expect_streq "${ip_calls[0]}" "addr replace fdb5:481:10ce::42a4:4aff:fe09:2264/64 dev gbmcbr nodad"
+  expect_streq "${ip_calls[0]}" "addr replace fdb5:481:10ce:0:42a4:4aff:fe09:2264/64 dev gbmcbr nodad"
   [ ! -e "${GBMC_BR_ULA_CONFS[0]}" ] || fail
   [ ! -e "${GBMC_BR_ULA_CONFS[1]}" ] || fail
   expect_numeq "${#reload_calls[@]}" 0
@@ -123,7 +123,7 @@ testTransitionFromRandomMacToStatic60UlaCleansMonitorConf() {
   addr_event add fe80::a0d5:9dff:fe6c:6fff
   flush_defer
   [ -f "${GBMC_BR_ULA_CONFS[1]}" ] || fail
-  addr_event add fdb5:481:10ce::a0d5:9dff:fe6c:6fff
+  addr_event add fdb5:481:10ce:0:a0d5:9dff:fe6c:6fff
 
   # Then gbmc-mac-config writes 60-ula.conf and changes MAC on gbmcbr
   cat >"$TEST_DIR/root/run/systemd/network/-bmc-gbmcbr.network.d/60-ula.conf" <<'EOF'
