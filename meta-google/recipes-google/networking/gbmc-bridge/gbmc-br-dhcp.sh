@@ -133,6 +133,13 @@ if [ "$1" = bound ]; then
     update_netboot_status "dhcp" "skip ip/fqdn settings" "SUCCESS"
   fi
 
+  # Capture whether initramfs left an rwfs-purged marker before hooks run, as
+  # 53-clear-purge-rwfs.sh removes it before later hooks and IP persistence.
+  if [ -e "/run/initramfs/rwfs-purged" ]; then
+    # shellcheck disable=SC2034
+    GBMC_RWFS_PURGE_SEEN=1
+  fi
+
   if ! gbmc_br_run_hooks GBMC_BR_DHCP_HOOKS; then
     update_netboot_status "netboot" "DHCP hooks failed" "FAIL"
     exit 1
@@ -144,8 +151,10 @@ if [ "$1" = bound ]; then
     exit 1
   fi
 
-  # Persist primary IP to RWFS now that netboot hooks and purge have completed
-  if gbmc_rwfs_purge_done && [[ -n "${ipv6s[0]-}" ]]; then
+  # Persist primary IP to RWFS now that netboot hooks and purge have completed.
+  # Images without a purge hook always persist once hooks succeed.
+  if [[ -n "${ipv6s[0]-}" ]] &&
+     { ! declare -F gbmc_purge_rwfs_hook &>/dev/null || gbmc_rwfs_purge_done; }; then
     gbmc_net_unmask_and_write /var/google/gbmc-br-ip "${ipv6s[0]}" || true
   fi
 

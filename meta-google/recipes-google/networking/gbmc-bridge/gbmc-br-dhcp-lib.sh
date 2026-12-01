@@ -40,6 +40,11 @@ gbmc_fetch_trip_id() {
   return 0
 }
 
+# Remember whether /run/initramfs/rwfs-purged was observed in this process so
+# callers after 53-clear-purge-rwfs.sh removes it still see a no-trip-ID purge
+# as done.
+GBMC_RWFS_PURGE_SEEN=""
+
 # Returns 0 if RWFS has been purged for the current netboot trip ID, 1 otherwise.
 gbmc_rwfs_purge_done() {
   gbmc_fetch_trip_id || true
@@ -61,7 +66,11 @@ gbmc_rwfs_purge_done() {
     return 1
   fi
 
-  [ -e "/run/initramfs/rwfs-purged" ]
+  if [ -e "/run/initramfs/rwfs-purged" ]; then
+    GBMC_RWFS_PURGE_SEEN=1
+    return 0
+  fi
+  [ -n "${GBMC_RWFS_PURGE_SEEN-}" ]
 }
 
 gbmc_br_dhcp_lib_init=1

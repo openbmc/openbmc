@@ -37,6 +37,7 @@ SRC_URI += " \
   file://gbmc-br-dhcp-term.sh \
   file://gbmc-br-dhcp-term.service \
   file://gbmc-br-dhcp-lib.sh \
+  file://gbmc-br-dhcp-lib-test.sh \
   file://gbmc-br-lib.sh \
   file://gbmc-br-load-ip.service \
   file://gbmc-start-dhcp.sh \
@@ -169,6 +170,7 @@ do_compile() {
   SYSROOT="${STAGING_DIR_HOST}" bash ${UNPACKDIR}/gbmc-br-gw-src-test.sh || exit
   SYSROOT="${STAGING_DIR_HOST}" bash ${UNPACKDIR}/gbmc-br-dhcrelay-test.sh || exit
   SYSROOT="${STAGING_DIR_HOST}" bash ${UNPACKDIR}/gbmc-br-ula-test.sh || exit
+  SYSROOT="${STAGING_DIR_HOST}" bash ${UNPACKDIR}/gbmc-br-dhcp-lib-test.sh || exit
 }
 
 do_install() {
