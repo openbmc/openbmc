@@ -180,6 +180,12 @@ gbmc_ra_rdisc6() {
   exec script -q -c "rdisc6 $*" /dev/null 2>/dev/null
 }
 
+gbmc_ra_now() {
+  local -n _gbmc_ra_now_out="$1"
+  # shellcheck disable=SC2034
+  _gbmc_ra_now_out=$SECONDS
+}
+
 # mininum retry time
 min_w="$GBMC_RA_MIN_RETRY"
 # rdisc time
@@ -195,14 +201,15 @@ gbmc_ra_step() {
   local -a data prev_data args t_pfx_b
   local next_rs line lifetime=-1 mac='' hextet='' pfx='' host='' domain=''
   local prev_pfx='' prev_hextet='' last_pio='' withdrawn_old_pfx=0
-  local t_pfx t_pfx_len t_str t_hextet rtr dl fqdn rt found timeout
+  local t_pfx t_pfx_len t_str t_hextet rtr dl fqdn rt found timeout now
   # shellcheck disable=SC2206
   data=(${rtrs["${old_rtr}"]-})
+  gbmc_ra_now now
   next_rs=
   if [ -z "${data[1]-}" ]; then
-    next_rs=$(( min_w + SECONDS ))
+    next_rs=$(( min_w + now ))
   else
-    next_rs=$(( rs_intervals + SECONDS ))
+    next_rs=$(( rs_intervals + now ))
   fi
   args=(-m "$RA_IF" -w $(( r_timeout * 1000 )) -r 1)
   while read -r line; do
@@ -271,7 +278,8 @@ gbmc_ra_step() {
         continue
       fi
 
-      dl=$((expire_time + SECONDS))
+      gbmc_ra_now now
+      dl=$((expire_time + now))
       # Preserve previously advertised prefix/FQDN from this router across
       # interim RAs that omit PIO/DNSSL without a 0-lifetime withdrawal, until
       # the prefix itself expires.
@@ -279,7 +287,7 @@ gbmc_ra_step() {
       prev_data=(${rtrs["$rtr"]-})
       if [[ -n $pfx ]]; then
         rtr_pfx_dl["$rtr"]="$dl"
-      elif (( withdrawn_old_pfx == 0 && ${rtr_pfx_dl["$rtr"]-0} > SECONDS )) &&
+      elif (( withdrawn_old_pfx == 0 && ${rtr_pfx_dl["$rtr"]-0} > now )) &&
            [[ -n ${prev_data[2]-} ]]; then
         pfx="${prev_data[2]}"
       else
@@ -336,11 +344,12 @@ gbmc_ra_step() {
     fi
   done < <(gbmc_ra_rdisc6 "${args[@]}")
   # Purge any expired routers
+  gbmc_ra_now now
   for rtr in "${!rtrs[@]}"; do
     # shellcheck disable=SC2206
     data=(${rtrs["$rtr"]})
     dl=${data[1]}
-    if (( dl <= SECONDS )); then
+    if (( dl <= now )); then
       unset "rtrs[$rtr]" "rtr_pfx_dl[$rtr]"
     fi
   done
@@ -357,7 +366,7 @@ gbmc_ra_step() {
       dl=${data[1]}
       pfx=${data[2]-}
       fqdn=${data[3]-}
-      if (( ${rtr_pfx_dl["$rtr"]-0} <= SECONDS )); then
+      if (( ${rtr_pfx_dl["$rtr"]-0} <= now )); then
         pfx=
       fi
       if [[ -n $pfx ]]; then
@@ -397,7 +406,8 @@ gbmc_ra_step() {
   fi
 
   # If rdisc6 exits early we still want to wait for the deadline before retrying
-  (( timeout = next_rs - SECONDS ))
+  gbmc_ra_now now
+  (( timeout = next_rs - now ))
   sleep $(( timeout < 0 ? 0 : timeout ))
 }
 

@@ -55,11 +55,13 @@ reload_ra_sh() {
   IP_OFFSET=1
   ROUTE_METRIC=700
   GBMC_RA_NO_LOOP=1
+  mock_now=0
   sleep() { :; }
   ip() { :; }
   gbmc_net_route_table_for_intf() { echo 1005; }
   # shellcheck source=/dev/null
   source "$TEST_DIR/gbmc-ra.sh"
+  gbmc_ra_now() { local -n _mock_now_out="$1"; _mock_now_out=$mock_now; }
 }
 
 testRaRetriesFailedCallbacks() {
@@ -119,7 +121,7 @@ testRaRetriesFailedCallbacks() {
   expect_numeq "$pfx_calls" 3
   expect_numeq "$fqdn_calls" 3
 
-  unset -f update_rtr update_pfx update_fqdn gbmc_ra_rdisc6 sleep ip gbmc_net_route_table_for_intf
+  unset -f update_rtr update_pfx update_fqdn gbmc_ra_rdisc6 gbmc_ra_now sleep ip gbmc_net_route_table_for_intf
 }
 
 testDefaultUpdateFqdnPropagatesFailure() {
@@ -139,7 +141,7 @@ testDefaultUpdateFqdnPropagatesFailure() {
   expect_err 0 default_update_fqdn "bmc-nfd01.prod.google.com"
   expect_numeq "$set_calls" 2
 
-  unset -f hostnamectl sleep ip gbmc_net_route_table_for_intf
+  unset -f hostnamectl gbmc_ra_now sleep ip gbmc_net_route_table_for_intf
 }
 
 testEmptyPioAndWithdrawal() {
@@ -204,7 +206,7 @@ testEmptyPioAndWithdrawal() {
   expect_streq "$last_pfx" ""
   expect_streq "$old_pfx" ""
 
-  unset -f update_rtr update_pfx update_fqdn gbmc_ra_rdisc6 sleep ip gbmc_net_route_table_for_intf
+  unset -f update_rtr update_pfx update_fqdn gbmc_ra_rdisc6 gbmc_ra_now sleep ip gbmc_net_route_table_for_intf
 }
 
 testPfxExpire() {
@@ -222,8 +224,8 @@ testPfxExpire() {
   # 1. Primary BMC advertisement coming and going resets the GBMC_RA_EXPIRE
   #    deadline without churning the address, and expires it together with the
   #    router once gone for GBMC_RA_EXPIRE (180s)
-  SECONDS=0
   reload_ra_sh
+  mock_now=0
   mock_callbacks
   gbmc_ra_rdisc6() { ra_with_pfx; }
   gbmc_ra_step
@@ -231,35 +233,35 @@ testPfxExpire() {
   expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
   expect_streq "$old_rtr" "fe80::a"
   # Gone briefly (< 180s), then comes back: stays up without calling update_pfx
-  SECONDS=90
+  mock_now=90
   gbmc_ra_rdisc6() { ra_none; }
   gbmc_ra_step
   expect_numeq "$pfx_calls" 1
   expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
   expect_streq "$old_rtr" "fe80::a"
-  SECONDS=120
+  mock_now=120
   gbmc_ra_rdisc6() { ra_with_pfx; }
   gbmc_ra_step
   expect_numeq "$pfx_calls" 1
   expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
   # Gone again: survives past original 180s until 120 + 180 = 300s, then drops
-  SECONDS=200
+  mock_now=200
   gbmc_ra_rdisc6() { ra_none; }
   gbmc_ra_step
   expect_numeq "$pfx_calls" 1
   expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
-  SECONDS=299
+  mock_now=295
   gbmc_ra_step
   expect_numeq "$pfx_calls" 1
   expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
-  SECONDS=300
+  mock_now=305
   gbmc_ra_step
   expect_numeq "$pfx_calls" 2
   expect_streq "$last_pfx" ""
   expect_streq "$old_pfx" ""
   expect_streq "$old_rtr" "invalid"
   # Primary BMC coming back after expiry configures the address again
-  SECONDS=320
+  mock_now=320
   gbmc_ra_rdisc6() { ra_with_pfx; }
   gbmc_ra_step
   expect_numeq "$pfx_calls" 3
@@ -268,23 +270,23 @@ testPfxExpire() {
 
   # 2. Router still sending RAs but omitting the PIO keeps the prefix until
   #    GBMC_RA_EXPIRE, then expires it while keeping the router
-  SECONDS=410
+  mock_now=410
   gbmc_ra_rdisc6() { ra_without_pfx; }
   gbmc_ra_step
   expect_numeq "$pfx_calls" 3
   expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
-  SECONDS=499
+  mock_now=495
   gbmc_ra_step
   expect_numeq "$pfx_calls" 3
   expect_streq "$old_pfx" "fd01:2:3:4:fd01::"
-  SECONDS=500
+  mock_now=505
   gbmc_ra_step
   expect_numeq "$pfx_calls" 4
   expect_streq "$last_pfx" ""
   expect_streq "$old_pfx" ""
   expect_streq "$old_rtr" "fe80::a"
   # Advertising the PIO again configures it back
-  SECONDS=520
+  mock_now=520
   gbmc_ra_rdisc6() { ra_with_pfx; }
   gbmc_ra_step
   expect_numeq "$pfx_calls" 5
@@ -292,18 +294,18 @@ testPfxExpire() {
 
   # 3. Failing over to a secondary router without a prefix drops old_pfx, and
   #    the primary returning with a prefix takes over and restores it
-  SECONDS=600
+  mock_now=600
   gbmc_ra_rdisc6() { emit_ra fe80::b aa:bb:cc:dd:ee:02 '' ''; }
   gbmc_ra_step
   expect_numeq "$pfx_calls" 5
   expect_streq "$old_rtr" "fe80::a"
-  SECONDS=700
+  mock_now=705
   gbmc_ra_step
   expect_numeq "$pfx_calls" 6
   expect_streq "$last_pfx" ""
   expect_streq "$old_pfx" ""
   expect_streq "$old_rtr" "fe80::b"
-  SECONDS=710
+  mock_now=710
   gbmc_ra_rdisc6() { ra_with_pfx; }
   gbmc_ra_step
   expect_numeq "$pfx_calls" 7
@@ -311,7 +313,7 @@ testPfxExpire() {
   expect_streq "$old_rtr" "fe80::a"
 
   # 4. Transient update_pfx "" failure on router expiry retries cleanly
-  SECONDS=890
+  mock_now=895
   pfx_rc=1
   gbmc_ra_rdisc6() { ra_none; }
   gbmc_ra_step
@@ -325,7 +327,7 @@ testPfxExpire() {
   expect_streq "$old_pfx" ""
   expect_streq "$old_rtr" "invalid"
 
-  unset -f update_rtr update_pfx update_fqdn gbmc_ra_rdisc6 sleep ip gbmc_net_route_table_for_intf
+  unset -f update_rtr update_pfx update_fqdn gbmc_ra_rdisc6 gbmc_ra_now sleep ip gbmc_net_route_table_for_intf
   unset -f ra_with_pfx ra_without_pfx ra_none mock_callbacks
 }
 
