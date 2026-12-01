@@ -573,6 +573,8 @@ testReloadCoalesceInit() {
 
 testLoop() {
   mock_setup
+  local test_dir
+  test_dir="$(mktemp -d)"
   # The real check, on the stream below
   gbmc_ip_monitor_input_pending() { read -r -t 0; }
   systemd-notify() { hook_calls+=(ready); }
@@ -580,36 +582,63 @@ testLoop() {
     hook_record
     [[ $change == init ]] && gbmc_ip_monitor_timer after-init 0
     [[ $change == link ]] && gbmc_ip_monitor_idle drained 5
+    [[ $change == timer && $timer == drained ]] && touch "$test_dir/drained"
     return 0
   }
   GBMC_IP_MONITOR_HOOKS=(hook_loop)
   gbmc_ip_monitor_init_done=
   gbmc_net_reload_queue_start
   timer=
-  gbmc_ip_monitor_loop < <(printf '%s\n' \
-    '[LINK]2: eth0: <UP> mtu 1500 state UP' \
-    '    link/ether aa:aa:aa:aa:aa:aa brd ff:ff:ff:ff:ff:ff' \
-    '[LINK]3: eth1: <UP> mtu 1500 state UP' \
-    '    link/ether aa:aa:aa:aa:aa:ab brd ff:ff:ff:ff:ff:ff' \
-    '[INIT]'; sleep 0.5)
+  gbmc_ip_monitor_loop < <(
+    printf '%s\n' \
+      '[LINK]2: eth0: <UP> mtu 1500 state UP' \
+      '    link/ether aa:aa:aa:aa:aa:aa brd ff:ff:ff:ff:ff:ff' \
+      '[LINK]3: eth1: <UP> mtu 1500 state UP' \
+      '    link/ether aa:aa:aa:aa:aa:ab brd ff:ff:ff:ff:ff:ff' \
+      '[INIT]'
+    local tries=0
+    while [[ ! -e $test_dir/drained ]] && (( ++tries <= 500 )); do
+      sleep 0.02
+    done
+  )
   # The idle request waits for the whole burst
   expect_streq "${hook_calls[*]}" 'link link init ready timer:after-init timer:drained'
 
   # A read timeout mid-line at a space boundary must not strip the space
-  local seen_routes=()
+  local seen_routes=() saw_timeout=0
   hook_partial() {
     [[ $change == route ]] && seen_routes+=("$route")
+    if [[ $change == timer && $timer == partial-test ]]; then
+      saw_timeout=1
+      touch "$test_dir/timed_out"
+    fi
   }
   GBMC_IP_MONITOR_HOOKS=(hook_partial)
-  gbmc_ip_monitor_timer partial-test 0
+  local uptime_calls=0
+  gbmc_ip_monitor_uptime_cs() {
+    local -n out="$1"
+    # First two calls (run_due + timeout before the first read) keep the timer
+    # pending at 0.05s; once read times out, advance past its deadline.
+    if (( ++uptime_calls >= 3 )); then
+      mock_cs=10005
+    fi
+    # shellcheck disable=SC2034
+    out=$mock_cs
+  }
+  GBMC_IP_MONITOR_TIMERS=([partial-test]=10005)
   gbmc_ip_monitor_loop < <(
     printf '[ROUTE]2002:a05:6469:4046:fd02::/80 via '
-    sleep 0.1
+    local tries=0
+    while [[ ! -e $test_dir/timed_out ]] && (( ++tries <= 500 )); do
+      sleep 0.02
+    done
     printf 'fe80::1 dev gbmcbr proto ra metric 1056\n'
   )
+  expect_numeq "$saw_timeout" 1
   expect_streq "${seen_routes[*]}" \
     '2002:a05:6469:4046:fd02::/80 via fe80::1 dev gbmcbr proto ra metric 1056'
 
+  rm -rf "$test_dir"
   unset -f systemd-notify
   mock_restore
 }
