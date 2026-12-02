@@ -131,7 +131,7 @@ host_reset_permitted()
 gpio_pulse()
 (
     local gpio=${1:-} assert=${2:-} duration=${3:-}
-    local deassert release_required=0 hold_complete=0
+    local deassert release_required=0 hold_complete=0 source_name
     local -a writer
 
     if [[ $# != 3 || -z $gpio || ! $assert =~ ^[01]$ ||
@@ -141,6 +141,14 @@ gpio_pulse()
     fi
     deassert=$((1 - assert))
     writer=(set_gpio "$gpio")
+    case "$gpio" in
+        "$PHX_EXT_WARMRESET") source_name=warm ;;
+        "$PHX_USER_RESET") source_name=por ;;
+        *) source_name= ;;
+    esac
+    if [[ -n $source_name && -x /usr/libexec/sol-uart-auto-switcher/sol-uart-reset ]]; then
+        writer=(/usr/libexec/sol-uart-auto-switcher/sol-uart-reset set "$source_name")
+    fi
 
     # Invoked indirectly by the EXIT trap below.
     # shellcheck disable=SC2329
@@ -165,7 +173,7 @@ gpio_pulse()
     trap 'exit 130' INT
     trap 'exit 143' TERM
 
-    # A failed write can still have changed the output; always attempt release.
+    # The output may change even if its notification wrapper fails afterward.
     release_required=1
     "${writer[@]}" "$assert" || exit 1
     # Start the hold after the assert operation has returned successfully.

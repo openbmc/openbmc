@@ -78,6 +78,13 @@ trigger_external_warm_reset() (
 handle_all_power_ok() {
     local rc=0
 
+    # Forward power-good events to the UART policy before handling PMBus muxes.
+    if [ -x /usr/bin/sol-uart-auto-switcherctl ]; then
+        if ! /usr/bin/sol-uart-auto-switcherctl power-event "$Event"; then
+            echo "WARNING: SOL UART Power-good handling failed; continuing PMBus handling" >&2
+        fi
+    fi
+
     case "$Event" in
         RISING|INIT_HIGH)
             set_gpio PMBUS_MUX_SEL_C0 0 || rc=1
@@ -123,7 +130,16 @@ case "$GPIO_NET" in
         echo "Rainier SoC post complete $GPIO_NET"
         ;;
     FM_BIOS_POST_CMPLT)
-        echo "Rainier BIOS post complete $GPIO_NET"
+        case "$Event" in
+            RISING|INIT_HIGH) echo "Rainier BIOS post complete $GPIO_NET ($Event)" ;;
+            FALLING|INIT_LOW) echo "Rainier BIOS post incomplete $GPIO_NET ($Event)" ;;
+            *) echo "Error: unsupported BIOS-complete event: $Event" >&2; exit 2 ;;
+        esac
+        if [ -x /usr/bin/sol-uart-auto-switcherctl ]; then
+            if ! /usr/bin/sol-uart-auto-switcherctl bios-event "$Event"; then
+                echo "WARNING: SOL UART BIOS-complete handling failed" >&2
+            fi
+        fi
         ;;
     wALL_POWER_OK_1)
         handle_all_power_ok

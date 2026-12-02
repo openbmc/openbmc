@@ -6,6 +6,11 @@ set -euo pipefail
 
 select_uart_mux()
 {
+    # Delegate route initialization when the policy controller is installed.
+    if [ -x /usr/bin/sol-uart-auto-switcherctl ]; then
+        /usr/bin/sol-uart-auto-switcherctl bootstrap
+        return
+    fi
     local uart_value="0"
 
     if [ -r /var/lib/uart_mux_value ]; then
@@ -177,13 +182,29 @@ set_gpio FM_TPM_MUX6_SEL 0
 
 # Set RST_SOC_PORESET_N_BMC to high before setting SOC_BMC_READY_CPLD
 # high.
-set_gpio RST_SOC_PORESET_N_BMC 1
+if [ -x /usr/libexec/sol-uart-auto-switcher/sol-uart-reset ]; then
+    # Deassert warm/POR reset and initialize their runtime control state.
+    /usr/libexec/sol-uart-auto-switcher/sol-uart-reset set warm 0
+    /usr/libexec/sol-uart-auto-switcher/sol-uart-reset set por 1
+else
+    set_gpio RST_SOC_PORESET_N_BMC 1
+fi
+
+if [ -x /usr/bin/sol-uart-auto-switcherctl ]; then
+    # Prepare the selected UART policy before releasing the host readiness gate.
+    # Continue platform initialization if UART routing fails.
+    if ! select_uart_mux; then
+        echo "ERROR: SOL UART policy apply failed; continuing platform initialization" >&2
+    fi
+fi
 set_gpio SOC_BMC_READY_CPLD 1
 
 # Release USB Hub out of reset
 set_gpio RST_USB_HUB_R_N 1
 
-select_uart_mux
+if [ ! -x /usr/bin/sol-uart-auto-switcherctl ]; then
+    select_uart_mux
+fi
 
 echo "Rainier Initialization Completed Successfully"
 

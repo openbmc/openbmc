@@ -37,8 +37,13 @@
     {
         "Name": "FM_BIOS_POST_CMPLT",
         "LineName": "FM_BIOS_POST_CMPLT",
-        "EventMon": "RISING",
-        "Target": "rainier-gpio-handler@FM_BIOS_POST_CMPLT:RISING.service",
+        "EventMon": "BOTH",
+        "Targets": {
+            "RISING": ["rainier-gpio-handler@FM_BIOS_POST_CMPLT:RISING.service"],
+            "FALLING": ["rainier-gpio-handler@FM_BIOS_POST_CMPLT:FALLING.service"],
+            "INIT_HIGH": ["rainier-gpio-handler@FM_BIOS_POST_CMPLT:INIT_HIGH.service"],
+            "INIT_LOW": ["rainier-gpio-handler@FM_BIOS_POST_CMPLT:INIT_LOW.service"]
+        },
         "Continue": true
     },
     {
