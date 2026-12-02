@@ -560,12 +560,27 @@ test_slaac_vs_non_slaac_pref() {
   # Pending deleted RA SLAAC addresses are ignored before [ADDR] Deleted arrives
   reset_state
   write_gw_conf front0 10-gateway-dyn.conf "$dyn"
+  mkdir -p "$RUN/ncsi-ips"
+  echo 2001:db8:0:9:fd01:: >"$RUN/ncsi-ips/ncsi0"
+  gbmc_br_gw_src_routes=(["$route"]=1)
+  gbmc_br_gw_src_ips=(["$slaac"]=15 [2001:db8:0:9:fd01::]=9)
+  gbmc_br_from_ra_del_addrs=(["$slaac"]=1)
+  mock_route_get=(
+    ["$slaac"]="2000:: from $slaac via fe80::1 dev front0 metric 800"
+    [2001:db8:0:9:fd01::]='2000:: from 2001:db8:0:9:fd01:: via fe80::2 dev ncsi0 metric 900')
+  gbmc_br_gw_src_update
+  expect_keys gbmc_br_gw_src_disabled "$route"
+
+  # And when it is the only address on gbmcbr, it is ignored without disabling the route
+  reset_state
+  write_gw_conf front0 10-gateway-dyn.conf "$dyn"
   gbmc_br_gw_src_routes=(["$route"]=1)
   gbmc_br_gw_src_ips=(["$slaac"]=15)
   gbmc_br_from_ra_del_addrs=(["$slaac"]=1)
   mock_route_get=(["$slaac"]="2000:: from $slaac via fe80::1 dev front0 metric 800")
   gbmc_br_gw_src_update
-  expect_keys gbmc_br_gw_src_disabled "$route"
+  expect_keys gbmc_br_gw_src_disabled
+  expect_streq "${ip_calls[*]}" ''
 
   # Bridge tray source selection also prefers non-SLAAC over SLAAC, with fallback
   reset_state
@@ -796,6 +811,95 @@ test_ra_learned_ip_not_advertised() {
   IFS= read -r -d '' c <"$ra_conf" || true
   [[ $c != *"Address=$slaac/80"* ]] || fail
   [[ ${ip_calls[*]} == *"addr del $slaac/80 dev gbmcbr"* ]] || fail
+}
+
+test_no_public_ip_keeps_default_routes() {
+  local front_dyn=$'[Route]\nGateway=fe80::1\nGatewayOnLink=true\nMetric=800\n'
+  local ncsi_dyn=$'[Route]\nGateway=fe80::2\nGatewayOnLink=true\nMetric=900\n'
+  local front_rt='default via fe80::1 dev front0 metric 800 onlink pref medium'
+  local front_ra='default via fe80::3 dev front0 metric 1024 pref medium'
+  local ncsi_rt='default via fe80::2 dev ncsi0 metric 900 onlink pref medium'
+  local ncsi_ip='2001:db8:0:1:fd01::'
+  local cur=
+
+  # Without any public IP on gbmcbr, keep both gbmc-ra and proto ra default routes
+  reset_state
+  write_gw_conf front0 10-gateway-dyn.conf "$front_dyn"
+  write_gw_conf ncsi0 10-gateway-dyn.conf "$ncsi_dyn"
+  gbmc_br_gw_src_routes=(["$front_rt"]=1 ["$front_ra"]=1 ["$ncsi_rt"]=1)
+  gbmc_br_gw_src_update
+  expect_keys gbmc_br_gw_src_disabled
+  expect_keys gbmc_br_gw_src_routes "$front_rt" "$front_ra" "$ncsi_rt"
+  expect_streq "${ip_calls[*]}" ''
+  expect_numeq "$mock_reloads" 0
+
+  # Once gbmcbr gets an NCSI public IP, unaddressed front0 routes are disabled
+  mkdir -p "$RUN/ncsi-ips"
+  echo "$ncsi_ip" >"$RUN/ncsi-ips/ncsi0"
+  gbmc_br_gw_src_ips=(["$ncsi_ip"]=9)
+  mock_route_get=(["$ncsi_ip"]="2000:: from $ncsi_ip via fe80::2 dev ncsi0 metric 900")
+  mkdir -p "$RUN"
+  echo "$ncsi_ip" >"$RUN/gbmc-br-ip"
+  gbmc_br_gw_src_update
+  expect_keys gbmc_br_gw_src_disabled "$front_rt" "$front_ra"
+  [[ ${ip_calls[*]} == *"route del $front_rt"* ]] || fail
+  [[ ${ip_calls[*]} == *"route del $front_ra"* ]] || fail
+  [[ ${ip_calls[*]} == *"route change $ncsi_rt src $ncsi_ip proto static"* ]] || fail
+  expect_streq "${gbmc_br_gw_src_conf["ncsi0 700"]-}" "fe80::2 $ncsi_ip"
+  [ -e "$RUN/gbmc-net-route-src/ncsi0/900" ] || fail
+
+  # Removing the last public IP restores configured disabled routes without src,
+  # drops unconfigured disabled routes, and clears primary route + PreferredSource
+  ip_calls=()
+  gbmc_br_gw_src_routes=(
+    ["$front_rt"]=1
+    ["$front_ra"]=1
+    ["default via fe80::2 dev ncsi0 src $ncsi_ip metric 900 onlink pref medium"]=1)
+  change=addr action=del intf=gbmcbr scope=global fam=inet6 flags='' ip="$ncsi_ip"
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_update
+  expect_keys gbmc_br_gw_src_disabled
+  expect_keys gbmc_br_gw_src_routes "$ncsi_rt"
+  expect_keys gbmc_br_gw_src_conf
+  [[ ${ip_calls[*]} == *"route replace $front_rt proto static"* ]] || fail
+  [[ ${ip_calls[*]} != *"route replace $front_ra"* ]] || fail
+  [[ ${ip_calls[*]} != *"route del $ncsi_rt"* ]] || fail
+  [[ ${ip_calls[*]} == *"-6 route del default via fe80::2 dev ncsi0 metric 700"* ]] || fail
+  [ ! -e "$RUN/gbmc-net-route-src/ncsi0/900" ] || fail
+  IFS= read -r -d '' cur <"$NETD/-bmc-ncsi0.network.d/10-gateway-dyn.conf" || true
+  expect_streq "$cur" "$ncsi_dyn"
+
+  # A disabled route whose drop-in was removed is not restored when last IP goes away
+  reset_state
+  gbmc_br_gw_src_routes=(["$front_rt"]=1)
+  gbmc_br_gw_src_disabled=(["$front_rt"]=1)
+  gbmc_br_gw_src_update
+  expect_keys gbmc_br_gw_src_disabled
+  expect_keys gbmc_br_gw_src_routes
+  expect_streq "${ip_calls[*]}" ''
+
+  # When the last IP is pending deletion and a route still carries src, strip src
+  # and clear primary route / PreferredSource without deleting the route
+  reset_state
+  local slaac='2001:db8:1:2:fd00:1122:3344:5566'
+  write_gw_conf front0 10-gateway-dyn.conf "${front_dyn}PreferredSource=$slaac"$'\n'
+  mkdir -p "$RUN/gbmc-net-route-src/front0"
+  printf 'fe80::1 %s\n' "$slaac" >"$RUN/gbmc-net-route-src/front0/800"
+  gbmc_br_gw_src_conf=(["front0 700"]="fe80::1 $slaac")
+  gbmc_br_gw_src_routes=(
+    ["default via fe80::1 dev front0 src $slaac metric 800 onlink pref medium"]=1)
+  gbmc_br_gw_src_ips=(["$slaac"]=15)
+  gbmc_br_from_ra_del_addrs=(["$slaac"]=1)
+  gbmc_br_gw_src_update
+  expect_keys gbmc_br_gw_src_disabled
+  expect_keys gbmc_br_gw_src_routes
+  expect_keys gbmc_br_gw_src_conf
+  [[ ${ip_calls[*]} == *"route change $front_rt proto static"* ]] || fail
+  [[ ${ip_calls[*]} != *"route del $front_rt"* ]] || fail
+  [[ ${ip_calls[*]} == *"-6 route del default via fe80::1 dev front0 metric 700"* ]] || fail
+  [ ! -e "$RUN/gbmc-net-route-src/front0/800" ] || fail
+  IFS= read -r -d '' cur <"$NETD/-bmc-front0.network.d/10-gateway-dyn.conf" || true
+  expect_streq "$cur" "$front_dyn"
 }
 
 main

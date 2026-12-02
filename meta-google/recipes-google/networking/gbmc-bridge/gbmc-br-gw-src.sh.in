@@ -24,10 +24,11 @@ source /usr/share/gbmc-br-lib.sh || exit
 
 declare -A gbmc_br_gw_src_ips=()
 declare -A gbmc_br_gw_src_routes=()
-# Main table default routes (without src) we removed because none of our
-# addresses can source traffic through them. Without a source the kernel picks
-# whatever address it likes, e.g. a NIC address out of the front panel, so
-# they are only put back once there is a source for them.
+# Main table default routes (without src) we removed because gbmcbr has public
+# addresses, none of which can source traffic through them. Without a source
+# the kernel picks whatever address it likes, e.g. a NIC address out of the
+# front panel, so they are only put back once there is a source for them or
+# gbmcbr has no public addresses left.
 declare -A gbmc_br_gw_src_disabled=()
 gbmc_br_gw_defgw=
 # The NCSI interface, empty if there isn't one
@@ -634,8 +635,10 @@ gbmc_br_gw_src_update() {
   done
   # {dev}-{ip} -> {metric}
   local -A dev_ip_to_metric=()
+  local has_public_ip=
   for ip in "${!gbmc_br_gw_src_ips[@]}"; do
     [[ -z ${gbmc_br_from_ra_del_addrs["$ip"]-} ]] || continue
+    has_public_ip=1
     local rt
     gbmc_br_gw_src_rt_get rt "$ip"
     if [[ -n $dis_metric ]] && ! [[ "$rt" =~ ' metric '([0-9]+) &&
@@ -744,11 +747,34 @@ gbmc_br_gw_src_update() {
       base_route="${route/ src $cur_src / }"
     fi
     if (( new_len >= 16 )); then
+      if [[ -z $has_public_ip ]]; then
+        if [[ -n ${gbmc_br_gw_src_disabled["$base_route"]-} ]]; then
+          unset 'gbmc_br_gw_src_disabled[$base_route]'
+          unset 'gbmc_br_gw_src_routes[$route]'
+          # Only bring back a route networkd still configures, not one through
+          # a router we no longer use
+          gbmc_br_gw_src_save "$base_route" '' || continue
+          echo "gBMC Bridge Enabling GW without a source: $base_route" >&2
+          # shellcheck disable=SC2086
+          ip route replace $base_route proto static || true
+        elif [[ -n $cur_src ]]; then
+          local proto=
+          gbmc_br_gw_src_save "$base_route" '' && proto='proto static'
+          echo "gBMC Bridge Removing GW source [$cur_src]: $route" >&2
+          gbmc_br_config_primary_ip "$route" "del"
+          # shellcheck disable=SC2086
+          ip route change $base_route $proto && unset 'gbmc_br_gw_src_routes[$route]'
+        else
+          gbmc_br_config_primary_ip "$base_route" "del"
+          gbmc_br_gw_src_save "$base_route" '' || true
+        fi
+        continue
+      fi
       [[ -n ${gbmc_br_gw_src_disabled["$base_route"]-} ]] && continue
       echo "gBMC Bridge Disabling GW without a source: $route" >&2
       # A source picked before, e.g. before the policy rules were in place,
       # is no longer valid for this route
-      [[ -z $cur_src ]] || gbmc_br_config_primary_ip "$route" "del"
+      gbmc_br_config_primary_ip "$base_route" "del"
       gbmc_br_gw_src_save "$base_route" '' || true
       unset 'gbmc_br_gw_src_routes[$route]'
       gbmc_br_gw_src_routes["$base_route"]=1
