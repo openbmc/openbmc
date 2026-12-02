@@ -106,4 +106,31 @@ testNoTripIdPreservedFromPreHookSeenFlag() {
   gbmc_rwfs_purge_done || fail
 }
 
+testDhcpRunHooksAllSucceed() {
+  reset_dhcp_lib
+  local calls=()
+  hook_one() { calls+=("one:$*"); }
+  hook_two() { calls+=("two:$*"); }
+  local hooks=(hook_one hook_two)
+  gbmc_br_dhcp_run_hooks hooks arg1 arg2 || fail
+  expect_streq "${calls[*]}" "one:arg1 arg2 two:arg1 arg2"
+}
+
+testDhcpRunHooksStopsOnFailure() {
+  reset_dhcp_lib
+  local calls=()
+  hook_first() { calls+=("first"); }
+  hook_fail() { calls+=("fail"); return 42; }
+  hook_after() { calls+=("after"); }
+  local hooks=(hook_first hook_fail hook_after)
+  expect_err 42 gbmc_br_dhcp_run_hooks hooks
+  expect_streq "${calls[*]}" "first fail"
+}
+
+testDhcpRunHooksEmpty() {
+  reset_dhcp_lib
+  local hooks=()
+  gbmc_br_dhcp_run_hooks hooks || fail
+}
+
 main

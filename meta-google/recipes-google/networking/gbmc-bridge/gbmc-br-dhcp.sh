@@ -140,7 +140,7 @@ if [ "$1" = bound ]; then
     GBMC_RWFS_PURGE_SEEN=1
   fi
 
-  if ! gbmc_br_run_hooks GBMC_BR_DHCP_HOOKS; then
+  if ! gbmc_br_dhcp_run_hooks GBMC_BR_DHCP_HOOKS; then
     update_netboot_status "netboot" "DHCP hooks failed" "FAIL"
     exit 1
   fi

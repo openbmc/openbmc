@@ -73,4 +73,14 @@ gbmc_rwfs_purge_done() {
   [ -n "${GBMC_RWFS_PURGE_SEEN-}" ]
 }
 
+# Run DHCP hooks in order and stop on the first failure.
+gbmc_br_dhcp_run_hooks() {
+  local -n hookvar="$1"
+  shift
+  local hook
+  for hook in "${hookvar[@]}"; do
+    "$hook" "$@" || return
+  done
+}
+
 gbmc_br_dhcp_lib_init=1
