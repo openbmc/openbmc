@@ -14,6 +14,12 @@ if [ $ret -ne 0 ]; then
         log_msg="$log_msg, tray leak detect is not normal"
     fi
     echo "$log_msg"
+    # A fast failure (e.g. RMC power disabled, leak detected, PDB power good
+    # not asserted) makes the host auto reboot cycle every ~7s. Make every
+    # failure take at least 10s so that the restarts of host-poweron and
+    # host-force-poweroff stay within the default start limit (2 starts per
+    # 30s) and host stop does not fail.
+    sleep $(( SECONDS < 10 ? 10 - SECONDS : 0 ))
     exit 1
 fi
 
