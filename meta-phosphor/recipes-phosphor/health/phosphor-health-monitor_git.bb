@@ -8,7 +8,7 @@ DEPENDS += "phosphor-dbus-interfaces"
 DEPENDS += "sdeventplus"
 DEPENDS += "phosphor-logging"
 DEPENDS += "nlohmann-json"
-SRCREV = "697a567cae5d91501b45c97ca9fd1521b9f5aaef"
+SRCREV = "aaecec60771c7b00649b91b0f1eb258636bda226"
 PV = "0.1+git${SRCPV}"
 PR = "r1"
 
