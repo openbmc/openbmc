@@ -1,0 +1,91 @@
+#!/bin/bash
+# shellcheck source=meta-facebook/meta-yosemite5/recipes-yosemite5/plat-tool/files/yosemite5-common-functions
+source /usr/libexec/yosemite5-common-functions
+
+TIMEOUT=60
+INTERVAL=2
+
+GPIO_SVC="xyz.openbmc_project.gpiopresence"
+GPIO_ROOT="/xyz/openbmc_project/GPIODeviceDetected"
+PRESENCE_IFACE="xyz.openbmc_project.Inventory.Source.DevicePresence"
+
+expired() {
+    [ "$SECONDS" -ge "$TIMEOUT" ]
+}
+
+get_fru_property() {
+    busctl get-property --timeout=2s "$FRU_SVC" "$FRU_ROOT/$1" "$FRU_SVC" \
+        "$2" 2>/dev/null | sed -n 's/^s "\(.*\)"$/\1/p'
+}
+
+get_required_paths() {
+    local eb eb_stage mb product
+
+    mb=$(find_fru_name "Motherboard" 2>/dev/null) || return 1
+    product=$(get_fru_property "$mb" PRODUCT_PRODUCT_NAME)
+
+    case "$product" in
+        "")
+            return 1
+            ;;
+        "Yosemite V5 T22"*)
+            echo "MB_E1S0"
+            ;;
+        "Yosemite V5 EVT"*)
+            echo "MB_E1S0"
+            ;;
+        "Yosemite V5 "*)
+            echo "MB_E1S1"
+            ;;
+        *)
+            echo "unknown motherboard product name '$product'" >&2
+            ;;
+    esac
+
+    # DVT E1.S expansion board doesn't expose GPIODeviceDetected
+    if eb=$(find_fru_name "E1_S_x4_Expansion_Board" 2>/dev/null); then
+        eb_stage=$(get_fru_property "$eb" PRODUCT_VERSION)
+        [ -n "$eb_stage" ] || return 1
+        if [ "$eb_stage" != "DVT" ]; then
+            echo "E1S_EB_E1S2"
+            echo "E1S_EB_E1S3"
+        fi
+    fi
+}
+
+path_detected() {
+    busctl get-property --timeout=2s "$GPIO_SVC" "$GPIO_ROOT/$1" \
+        "$PRESENCE_IFACE" Name >/dev/null 2>&1
+}
+
+until required=$(get_required_paths); do
+    if expired; then
+        echo "timeout after ${SECONDS}s, cannot determine expected E1.S paths"
+        exit 0
+    fi
+    sleep "$INTERVAL"
+done
+
+mapfile -t pending <<<"$required"
+echo "Expect ${pending[*]} present"
+
+while [ -n "${pending[*]}" ]; do
+    left=()
+    for name in "${pending[@]}"; do
+        if ! path_detected "$name"; then
+            left+=("$name")
+        fi
+    done
+    pending=("${left[@]}")
+
+    [ -n "${pending[*]}" ] || break
+
+    if expired; then
+        echo "timeout after ${SECONDS}s, pending ${pending[*]}"
+        exit 0
+    fi
+    sleep "$INTERVAL"
+done
+
+echo "All expected E1.S paths are ready after ${SECONDS}s"
+exit 0
