@@ -347,6 +347,15 @@ T22_init(){
     i2cset -yf 70 0x35 0x0b 0x02
 
     hsc_init(){
+        declare -A HSC_CONFIG_MAP_TI=(
+            ["6:0x42"]="0x57:0x00AD:w 0x58:0x008E:w 0x5D:0x0078:w 0xE6:0x2E:b"
+            ["6:0x43"]="0x57:0x00AD:w 0x58:0x008E:w 0x5D:0x0078:w 0xE6:0x2E:b"
+            ["6:0x44"]="0x57:0x00AD:w 0x58:0x008E:w 0x5D:0x0078:w 0xE6:0x2E:b"
+            ["6:0x45"]="0x57:0x00AD:w 0x58:0x008E:w 0x5D:0x007A:w 0xE6:0x2E:b"
+            ["6:0x48"]="0x57:0x00AD:w 0x58:0x008E:w 0x5D:0x0078:w 0xE6:0x2E:b"
+            ["8:0x47"]="0x57:0x00AD:w 0x58:0x008E:w 0x5D:0x0077:w 0xE6:0x2E:b"
+        )
+
         local bus=$1
         local addr=$2
 
@@ -368,6 +377,51 @@ T22_init(){
             cfg=$(( (alert_mask | (1 << 1)) & 0xFFFF ))
             i2cset -yf "$bus" "$addr" 0xF8 0xA2
             i2cset -yf "$bus" "$addr" 0xDB "$cfg" w
+
+            local init_pass init_reg init_value value_size init_retry_max=3 read_value
+            local config_key="${bus}:${addr}"
+            local config_val=${HSC_CONFIG_MAP_TI[${config_key}]}
+
+            for entry in ${config_val}; do
+                init_pass=0
+                IFS=: read -r init_reg init_value value_size <<< "${entry}"
+
+                for (( retry = 1; retry <= init_retry_max; retry++ )); do
+                    # Write register
+                    i2cset -yf "${bus}" "${addr}" "${init_reg}" "${init_value}" "${value_size}"
+                    ret=${?}
+
+                    if [ ${ret} -ne 0 ]; then
+                        logger -t "yosemite5-early-sys-init" \
+                            "Failed to write ${value_size} ${bus}-${addr}@${init_reg}, value=${init_value}, ret=${ret}, retry=${retry}/${init_retry_max}"
+                    else
+                        # Read back register
+                        read_value=$(i2cget -yf "${bus}" "${addr}" "${init_reg}" "${value_size}" 2>/dev/null)
+                        ret=${?}
+
+                        if [ ${ret} -ne 0 ]; then
+                            logger -t "yosemite5-early-sys-init" \
+                                "Failed to read ${value_size} ${bus}-${addr}@${init_reg}, ret=${ret}, retry=${retry}/${init_retry_max}"
+                        elif [ $((read_value)) -eq $((init_value)) ]; then
+                            init_pass=1
+                            break
+                        else
+                            logger -t "yosemite5-early-sys-init" \
+                                "Failed to verify ${value_size} ${bus}-${addr}@${init_reg}, Expected: ${init_value}, Read: ${read_value}, retry=${retry}/${init_retry_max}"
+                        fi
+                    fi
+
+                    if [ ${retry} -lt ${init_retry_max} ]; then
+                        sleep 0.1
+                    fi
+                done
+
+                if [ ${init_pass} -ne 1 ]; then
+                    logger -t "yosemite5-early-sys-init" \
+                        "ERROR: Failed to configure ${bus}-${addr}@${init_reg} after ${init_retry_max} attempts"
+                fi
+            done
+
             i2cset -yf "$bus" "$addr" 0x03 || echo "Failed to clear faults"
         else
             echo "Unknown manufacturer ID: $mfr_id for address $addr"
