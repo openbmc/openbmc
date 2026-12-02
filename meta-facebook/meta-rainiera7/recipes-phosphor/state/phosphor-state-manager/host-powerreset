@@ -1,9 +1,28 @@
 #!/bin/bash
 
 # shellcheck source=meta-facebook/meta-rainiera7/recipes-phosphor/state/phosphor-state-manager/power-cmd
-source /usr/libexec/phosphor-state-manager/power-cmd
+source /usr/libexec/phosphor-state-manager/power-cmd || exit 1
 
-# reset
-echo "Starting reset"
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-power_reset
+if [[ ${1:-} != 0 ]]; then
+    echo "Unsupported host instance: ${1:-missing}" >&2
+    exit 2
+fi
+
+host_reset_permitted || exit 1
+for unit in rainier-gpio-handler@SOC_RESETREQ:RISING.service \
+            rainier-gpio-handler@SOC_ERROR_N_CPLD:FALLING.service; do
+    if is_service_busy "$unit"; then
+        echo "An external warm reset is already in progress" >&2
+        exit 1
+    fi
+done
+
+echo "Starting user warm reset through PORESET_n"
+user_power_reset || exit 1
+if [[ $(get_gpio "$ALL_POWER_GOOD") != 1 ]]; then
+    echo "Host power was lost during reset; suppressing restart" >&2
+    exit 1
+fi

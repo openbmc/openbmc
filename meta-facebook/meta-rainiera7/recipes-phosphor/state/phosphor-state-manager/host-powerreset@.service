@@ -1,13 +1,16 @@
 [Unit]
-Description=Host Power Reset: %i
-Wants=obmc-host-stop@%i.target
-Wants=obmc-host-stopped@%i.target
+Description=Host User Warm Reset (PORESET_n): %i
+Requires=obmc-host-stop@%i.target
+Requires=obmc-host-stopped@%i.target
 After=obmc-host-stop@%i.target
 After=obmc-host-stopped@%i.target
 Before=phosphor-reboot-host@%i.service
+OnSuccess=phosphor-reboot-host@%i.service
 
 [Service]
 Type=oneshot
+TimeoutStartSec=60s
+TimeoutStopSec=30s
 ExecStart=/usr/libexec/phosphor-state-manager/host-powerreset %i
 
 [Install]

@@ -20,6 +20,14 @@ if is_service_busy host-powerreset@0.service; then
     exit 0
 fi
 
+# SoC/error resets run in the existing GPIO handler, not the User reset unit.
+for unit in rainier-gpio-handler@SOC_RESETREQ:RISING.service \
+            rainier-gpio-handler@SOC_ERROR_N_CPLD:FALLING.service; do
+    if is_service_busy "$unit"; then
+        exit 0
+    fi
+done
+
 # Sync power status to "On" for abnormal power-on scenarios.
 if [ "$(power_status)" == "on" ]; then
     transition=$(busctl get-property \

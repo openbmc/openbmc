@@ -5,6 +5,8 @@ source /usr/libexec/fb-common-functions
 ALL_POWER_GOOD="wALL_POWER_OK"
 POWER_BUTTON="SYS_BMC_PWRBTN_R_N"
 PHX_EXT_WARMRESET="RST_SOC_EXTWARMRESET_CPLD"
+PHX_USER_RESET="RST_SOC_PORESET_N_BMC"
+USER_RESET_PULSE_SEC=1
 WARMRESET_PULSE_SEC=1
 PWRBTN_HOLD_SEC=5
 PWRBTN_PULSE_SEC=1
@@ -14,9 +16,13 @@ POWERON_TIMEOUT_SEC=10
 
 is_service_busy() {
     local output active sub
-    output=$(systemctl show -p ActiveState,SubState --value "$1")
+    output=$(systemctl show -p ActiveState,SubState --value "$1") || return 0
     { read -r active; read -r sub; } <<< "$output"
-    [ "$active" != "inactive" ] && [ "$sub" != "exited" ]
+    case "$active" in
+        inactive|failed) return 1 ;;
+        active) [ "$sub" != "exited" ] ;;
+        *) return 0 ;;
+    esac
 }
 
 unbind_bios_flash()
@@ -92,11 +98,91 @@ power_on()
     return 0
 }
 
-# Host reset is the same as an ARM warm reset
+# Direct GPIO-origin resets do not enter RequestedHostTransition.
+# Require the same BMC-ready and firmware-update conditions before proceeding.
+host_reset_permitted()
+{
+    local bmc_state blockers
+
+    bmc_state=$(busctl get-property xyz.openbmc_project.State.BMC \
+        /xyz/openbmc_project/state/bmc0 xyz.openbmc_project.State.BMC \
+        CurrentBMCState) || return 1
+    if [[ $bmc_state != 's "xyz.openbmc_project.State.BMC.BMCState.Ready"' ]]; then
+        echo "BMC is not ready for host reset" >&2
+        return 1
+    fi
+
+    blockers=$(busctl call xyz.openbmc_project.ObjectMapper \
+        /xyz/openbmc_project/object_mapper xyz.openbmc_project.ObjectMapper \
+        GetSubTreePaths sias / 0 1 \
+        xyz.openbmc_project.Software.ActivationBlocksTransition) || return 1
+    if [[ $blockers != 'as 0' ]]; then
+        echo "Firmware activation blocks host reset" >&2
+        return 1
+    fi
+
+    if [[ $(get_gpio "$ALL_POWER_GOOD") != 1 ]]; then
+        echo "Host reset requires power-good high" >&2
+        return 1
+    fi
+}
+
+# Pulse a GPIO and release the same output on failure or cancellation.
+gpio_pulse()
+(
+    local gpio=${1:-} assert=${2:-} duration=${3:-}
+    local deassert release_required=0 hold_complete=0
+    local -a writer
+
+    if [[ $# != 3 || -z $gpio || ! $assert =~ ^[01]$ ||
+          ! $duration =~ ^[1-9][0-9]?$ ]] || (( duration > 30 )); then
+        echo "Invalid GPIO pulse arguments" >&2
+        exit 2
+    fi
+    deassert=$((1 - assert))
+    writer=(set_gpio "$gpio")
+
+    # Invoked indirectly by the EXIT trap below.
+    # shellcheck disable=SC2329
+    cleanup_gpio_pulse()
+    {
+        local rc=$?
+        trap - EXIT
+        trap '' INT TERM
+        if (( release_required )); then
+            # An interrupted wait must not shorten the minimum asserted time.
+            if (( ! hold_complete )); then
+                sleep "$duration" || rc=1
+            fi
+            if ! "${writer[@]}" "$deassert"; then
+                echo "Failed to release GPIO $gpio" >&2
+                rc=1
+            fi
+        fi
+        exit "$rc"
+    }
+    trap cleanup_gpio_pulse EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+
+    # A failed write can still have changed the output; always attempt release.
+    release_required=1
+    "${writer[@]}" "$assert" || exit 1
+    # Start the hold after the assert operation has returned successfully.
+    sleep "$duration" || exit 1
+    hold_complete=1
+    "${writer[@]}" "$deassert" || exit 1
+    release_required=0
+)
+
+# SoC-requested and error-recovery resets preserve the external reset domain.
 power_reset()
 {
-    set_gpio "$PHX_EXT_WARMRESET" 1 || return 1
-    sleep "$WARMRESET_PULSE_SEC"
-    set_gpio "$PHX_EXT_WARMRESET" 0 || return 1
-    return 0
+    gpio_pulse "$PHX_EXT_WARMRESET" 1 "$WARMRESET_PULSE_SEC"
+}
+
+# User reset initializes the SoC without cycling host DC power.
+user_power_reset()
+{
+    gpio_pulse "$PHX_USER_RESET" 0 "$USER_RESET_PULSE_SEC"
 }

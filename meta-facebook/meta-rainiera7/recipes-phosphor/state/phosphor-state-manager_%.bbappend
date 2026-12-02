@@ -47,7 +47,9 @@ HOST_DEFAULT_TARGETS:append = " \
     obmc-host-force-warm-reboot@{}.target.requires/host-powerreset@{}.service \
 "
 
+# A forced User reboot is queued only after the POR service succeeds.
 HOST_DEFAULT_TARGETS:remove = " \
+    obmc-host-force-warm-reboot@{}.target.requires/phosphor-reboot-host@{}.service \
     obmc-host-warm-reboot@{}.target.requires/xyz.openbmc_project.Ipmi.Internal.SoftPowerOff.service \
     obmc-host-warm-reboot@{}.target.requires/obmc-host-force-warm-reboot@{}.target \
     obmc-host-graceful-quiesce@{}.target.wants/pldmSoftPowerOff.service \

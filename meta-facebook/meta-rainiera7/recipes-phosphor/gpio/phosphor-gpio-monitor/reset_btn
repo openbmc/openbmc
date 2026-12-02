@@ -1,11 +1,13 @@
 #!/bin/bash
-# shellcheck source=meta-facebook/recipes-fb/obmc_functions/files/fb-common-functions
-source /usr/libexec/fb-common-functions
+# Forward reset-button edges to the platform GPIO handler.
 
-input="$1"
-
-if [ "$input" == "RISING" ] ; then
-    set_gpio RST_SOC_PORESET_N_BMC 1
-elif [ "$input" == "FALLING" ] ; then
-    set_gpio RST_SOC_PORESET_N_BMC 0
-fi
+case "${1:-}" in
+    FALLING|RISING)
+        exec /usr/libexec/phosphor-gpio-monitor/rainier-gpio-handler \
+            "ID_RST_BTN_BMC_R_N:$1"
+        ;;
+    *)
+        echo "Error: expected FALLING or RISING" >&2
+        exit 2
+        ;;
+esac
