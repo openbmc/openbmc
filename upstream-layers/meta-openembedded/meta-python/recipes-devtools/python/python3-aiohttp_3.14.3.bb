@@ -6,6 +6,14 @@ LIC_FILES_CHKSUM = "file://LICENSE.txt;md5=b5e9e27554f71f0f132919037cb967b2"
 
 SRC_URI[sha256sum] = "9491196535a88924a60afd5b5f434b5b203b6cc616250878dbdb223a8f7844bc"
 
+SRC_URI += "file://CVE-2026-111063.patch \
+            file://CVE-2026-111065.patch \
+            file://CVE-2026-111066.patch \
+            file://CVE-2026-111748.patch \
+            file://CVE-2026-111749.patch \
+            file://CVE-2026-111750.patch \
+"
+
 CVE_PRODUCT = "aiohttp:aiohttp"
 CVE_STATUS_GROUPS = "CVE_AIOHTTP_FIX_3_13_4"
 CVE_AIOHTTP_FIX_3_13_4[status] = "fixed-version: fixed in 3.13.4"
