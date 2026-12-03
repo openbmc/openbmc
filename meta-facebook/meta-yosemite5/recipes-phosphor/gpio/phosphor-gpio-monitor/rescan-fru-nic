@@ -1,0 +1,18 @@
+#!/bin/bash
+nic="$1"
+
+if [ "$nic" == "NIC_SLOT1" ]; then
+    bus=4
+elif [ "$nic" == "NIC_SLOT2" ]; then
+    bus=10
+else
+    echo "Unknown NIC slot: $nic, skip rescan"
+    exit 1
+fi
+
+echo "Rescan ${nic} FRU on bus $bus"
+if ! busctl call xyz.openbmc_project.FruDevice /xyz/openbmc_project/FruDevice \
+    xyz.openbmc_project.FruDeviceManager ReScanBus q "$bus"; then
+    echo "Failed to rescan ${nic} FRU on bus $bus"
+    exit 1
+fi

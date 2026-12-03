@@ -35,6 +35,8 @@ SRC_URI += "file://phosphor-multi-gpio-monitor.json \
             file://fault-led \
             file://hotplug-ac-cycle@.service \
             file://hotplug-ac-cycle \
+            file://rescan-fru-nic \
+            file://rescan-fru-nic-remove@.service \
             file://uart-select-led@.service \
             file://set-uart-select-led \
             file://button-event-logger \
@@ -70,6 +72,7 @@ SYSTEMD_SERVICE:${PN} += " \
     fault-led-assert@.service \
     fault-led-deassert@.service \
     hotplug-ac-cycle@.service \
+    rescan-fru-nic-remove@.service \
     uart-select-led@.service \
     button-event-logger@.service \
     drive-fault-led-assert@.service \
@@ -102,6 +105,7 @@ do_install:append() {
     install -m 0755 ${UNPACKDIR}/power-rail-event-logger ${D}${libexecdir}/${BPN}/
     install -m 0755 ${UNPACKDIR}/fault-led ${D}${libexecdir}/${BPN}/
     install -m 0755 ${UNPACKDIR}/hotplug-ac-cycle ${D}${libexecdir}/${BPN}/
+    install -m 0755 ${UNPACKDIR}/rescan-fru-nic ${D}${libexecdir}/${BPN}/
     install -m 0755 ${UNPACKDIR}/set-uart-select-led ${D}${libexecdir}/${BPN}/
     install -m 0755 ${UNPACKDIR}/button-event-logger ${D}${libexecdir}/${BPN}/
     install -m 0755 ${UNPACKDIR}/drive-fault-led ${D}${libexecdir}/${BPN}/

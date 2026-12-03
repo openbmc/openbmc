@@ -493,9 +493,10 @@
     {
         "Name": "NIC_PRSNT_N",
         "LineName": "NIC_PRSNT_N",
-        "EventMon": "RISING",
+        "EventMon": "BOTH",
         "Targets": {
-            "RISING": ["hotplug-ac-cycle@FALLING.service"]
+            "RISING": ["hotplug-ac-cycle@FALLING.service"],
+            "FALLING": ["rescan-fru-nic-remove@NIC_SLOT1.service"]
         },
         "Continue": true,
         "ActiveLow": true
@@ -503,9 +504,10 @@
     {
         "Name": "PRSNT_MCIO0A_E1S1_N",
         "LineName": "PRSNT_MCIO0A_E1S1_N",
-        "EventMon": "RISING",
+        "EventMon": "BOTH",
         "Targets": {
-            "RISING": ["hotplug-ac-cycle@FALLING-PRSNT_MCIO0A_E1S1_N.service"]
+            "RISING": ["hotplug-ac-cycle@FALLING-PRSNT_MCIO0A_E1S1_N.service"],
+            "FALLING": ["rescan-fru-nic-remove@NIC_SLOT2.service"]
         },
         "Continue": true,
         "ActiveLow": true
