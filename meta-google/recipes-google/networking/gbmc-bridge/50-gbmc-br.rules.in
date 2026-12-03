@@ -1,6 +1,8 @@
 table bridge filter {
   chain gbmc_br_prerouting {
-    type filter hook prerouting priority 0;
+    # Run before NF_BR_PRI_BRNF (0) so @nh,7,1 tagging happens before
+    # br_netfilter can invoke nf_conntrack and mark CHECKSUM_COMPLETE.
+    type filter hook prerouting priority -200;
     iifname == {@INT_IFS@} ether type ip6 @nh,7,1 set 1
     iifname != gbmcbr accept
     # Sometimes our links are over NCSI and we don't want to broadcast
@@ -29,7 +31,10 @@ table inet filter {
     type filter hook input priority 0; policy drop;
     iifname != gbmcbr accept
     mark 0xff drop
-    meta nfproto ipv6 @nh,7,1 1 @nh,7,1 set 0 accept
+    # Do not rewrite @nh,7,1 here: nft_payload_set_eval() does not update or
+    # unset skb->ip_summed == CHECKSUM_COMPLETE after nf_conntrack in
+    # prerouting, which corrupts deferred UDPv6 checksums (> 76B).
+    meta nfproto ipv6 @nh,7,1 1 accept
     ct state established accept
     jump gbmc_br_int_input
     jump gbmc_br_pub_input
