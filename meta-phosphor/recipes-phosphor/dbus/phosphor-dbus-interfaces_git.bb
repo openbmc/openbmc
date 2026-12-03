@@ -7,7 +7,7 @@ DEPENDS += " \
         sdbusplus \
         systemd \
         "
-SRCREV = "ba0d5ba0eda186646755768aee266ba0bcb98ae2"
+SRCREV = "5cc7243e425df565fb04dc3b3a22f6f90b6ff3dc"
 PV = "1.0+git${SRCPV}"
 PR = "r1"
 
