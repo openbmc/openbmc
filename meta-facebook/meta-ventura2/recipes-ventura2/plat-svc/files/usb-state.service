@@ -1,7 +1,6 @@
 [Unit]
 Description=Ventura2 USB state
 After=basic.target
-Before=marvell-switch-init.service
 Before=platform_init.service
 
 [Service]

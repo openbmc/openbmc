@@ -11,8 +11,6 @@ RDEPENDS:${PN} += "bash"
 RDEPENDS:${PN} += "jq"
 
 SRC_URI += " \
-    file://marvell-switch-init.service \
-    file://marvell-switch-init \
     file://marvell-switch-poe-init.service \
     file://marvell-switch-poe-init \
     file://sgpio-state-init \
@@ -33,7 +31,6 @@ SRC_URI += " \
 
 SYSTEMD_PACKAGES = "${PN}"
 SYSTEMD_SERVICE:${PN}:append = " \
-    marvell-switch-init.service \
     marvell-switch-poe-init.service \
     sgpio-state-init.service \
     valve-dac-init@.service \
@@ -48,7 +45,6 @@ FILES:${PN} += "${systemd_system_unitdir}/*"
 do_install() {
     LIBEXECDIR_PN="${D}${libexecdir}/${BPN}"
     install -d ${LIBEXECDIR_PN}
-    install -m 0755 ${UNPACKDIR}/marvell-switch-init ${LIBEXECDIR_PN}
     install -m 0755 ${UNPACKDIR}/marvell-switch-poe-init ${LIBEXECDIR_PN}
     install -m 0755 ${UNPACKDIR}/sgpio-state-init ${LIBEXECDIR_PN}
     install -m 0755 ${UNPACKDIR}/valve-dac-init ${LIBEXECDIR_PN}
@@ -62,7 +58,6 @@ do_install() {
     install -m 0755 ${UNPACKDIR}/ventura2-early-sys-init ${LIBEXECDIR_PN}
 
     install -d ${D}${systemd_system_unitdir}
-    install -m 0644 ${UNPACKDIR}/marvell-switch-init.service ${D}${systemd_system_unitdir}
     install -m 0644 ${UNPACKDIR}/marvell-switch-poe-init.service ${D}${systemd_system_unitdir}
     install -m 0644 ${UNPACKDIR}/sgpio-state-init.service ${D}${systemd_system_unitdir}
     install -m 0644 ${UNPACKDIR}/valve-dac-init@.service ${D}${systemd_system_unitdir}

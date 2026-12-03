@@ -2,8 +2,8 @@
 Description=Marvell Switch PoE Power Initialization
 Requires=dev-ttyPOE.device
 After=dev-ttyPOE.device
-Requires=marvell-switch-init.service
-After=marvell-switch-init.service
+Requires=platform_init.service
+After=platform_init.service
 
 [Service]
 Type=oneshot
