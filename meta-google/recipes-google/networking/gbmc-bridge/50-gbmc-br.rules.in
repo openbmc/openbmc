@@ -15,21 +15,36 @@ table bridge filter {
   }
 }
 
+# Every base chain a packet crosses costs about as much as a few dozen rules,
+# so the rules files share one base chain per hook instead of each bringing
+# its own:
+#   gbmc_in   input, has one "iifname X jump X_input" rule per interface
+#   gbmc_fwd  forward, has one "iifname X jump X_forward" rule per interface
+#   gbmc_out  output, runs before conntrack
+# Every file declares the shared chains it uses with the exact same hook and
+# priority and only adds its own rules to them, so the files don't depend on
+# each other or on their load order. An interface nobody adds a jump for is
+# not filtered, same as before.
+#
+# The per interface chains used to be base chains with "policy drop". They
+# are regular chains now and other files (some written at runtime) still add
+# rules to them by name, so a chain that doesn't end in a verdict is called
+# through X_policy, which drops whatever falls off its end.
 table inet filter {
-  chain gbmc_br_output {
-    type filter hook output priority 0;
+  chain gbmc_out {
+    type filter hook output priority raw; policy accept;
     oifname == {gbmcbr,gbmcdhcp} meta nfproto ipv6 @nh,7,1 set 1
   }
   # Routed traffic can't carry the tag onto or off the gbmcbr segment. Only
   # forwarded traffic is touched, local traffic on other links keeps its DSCP.
+  # This is not part of gbmc_fwd: an accept in a per interface chain ends
+  # gbmc_fwd, and the tag has to be cleared no matter who accepts the packet.
   chain gbmc_br_forward {
     type filter hook forward priority 0;
     iifname != {gbmcbr,gbmcdhcp} oifname == {gbmcbr,gbmcdhcp} meta nfproto ipv6 @nh,7,1 set 0
     iifname == {gbmcbr,gbmcdhcp} oifname != {gbmcbr,gbmcdhcp} meta nfproto ipv6 @nh,7,1 set 0
   }
   chain gbmc_br_input {
-    type filter hook input priority 0; policy drop;
-    iifname != gbmcbr accept
     mark 0xff drop
     # Do not rewrite @nh,7,1 here: nft_payload_set_eval() does not update or
     # unset skb->ip_summed == CHECKSUM_COMPLETE after nf_conntrack in
@@ -39,6 +54,10 @@ table inet filter {
     jump gbmc_br_int_input
     jump gbmc_br_pub_input
     reject
+  }
+  chain gbmc_in {
+    type filter hook input priority 0; policy accept;
+    iifname gbmcbr jump gbmc_br_input
   }
   set gbmc_br_int_addrs {
     type ipv6_addr;

@@ -42,22 +42,30 @@ gbmc_ncsi_dynamic_hook() {
 read -r -d '' contents <<EOF
 table inet filter {
     chain ${intf}_input {
-        type filter hook input priority 0; policy drop;
-        iifname != $intf accept
         ct state established accept
         udp dport 547 accept
         jump gbmc_br_pub_input
         reject
     }
+    chain gbmc_in {
+        type filter hook input priority 0; policy accept;
+        iifname $intf jump ${intf}_input
+    }
     chain gbmc_br_pub_input {
         ip6 nexthdr icmpv6 accept
     }
     chain ${intf}_forward {
-        type filter hook forward priority 0; policy drop;
-        iifname != $intf accept
         oifname != gbmcbr drop
         ip6 daddr fdb5:0481:10ce::/64 drop
         ip6 saddr fdb5:0481:10ce::/64 drop
+    }
+    chain ${intf}_forward_policy {
+        jump ${intf}_forward
+        drop
+    }
+    chain gbmc_fwd {
+        type filter hook forward priority 0; policy accept;
+        iifname $intf jump ${intf}_forward_policy
     }
 }
 EOF

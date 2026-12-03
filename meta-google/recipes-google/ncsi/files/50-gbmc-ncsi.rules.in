@@ -1,10 +1,19 @@
 table inet filter {
     chain ncsi_input {
-        type filter hook input priority 0; policy drop;
-        iifname != @NCSI_IF@ accept
+        # DHCP relay replies come back on the alternate port, hand them to
+        # the relay on its real port. Has to stay the first rule.
+        meta l4proto udp th dport 3967 udp dport set 547
         ct state established accept
         ip6 daddr ff00::/8 jump ncsi_brd_input
         ip6 daddr fe80::/64 jump ncsi_legacy_input
+    }
+    chain ncsi_input_policy {
+        jump ncsi_input
+        drop
+    }
+    chain gbmc_in {
+        type filter hook input priority 0; policy accept;
+        iifname @NCSI_IF@ jump ncsi_input_policy
     }
     chain ncsi_gbmc_br_pub_input {
         jump gbmc_br_pub_input
@@ -31,20 +40,25 @@ table inet filter {
         icmpv6 type nd-router-advert accept
     }
     chain ncsi_forward {
-        type filter hook forward priority 0; policy drop;
-        iifname != @NCSI_IF@ accept
         oifname != gbmcbr drop
         ip6 daddr fdb5:0481:10ce::/64 drop
         ip6 saddr fdb5:0481:10ce::/64 drop
     }
-}
-table inet raw {
-    chain ncsi_dhcrelay_output {
-        type filter hook output priority raw; policy accept;
-        oifname @NCSI_IF@ meta l4proto udp th sport 547 udp sport set 3967 notrack
+    chain ncsi_forward_policy {
+        jump ncsi_forward
+        drop
     }
-    chain ncsi_dhcrelay_input {
-        type filter hook input priority raw; policy accept;
-        iifname @NCSI_IF@ meta l4proto udp th dport 3967 udp dport set 547 notrack
+    chain gbmc_fwd {
+        type filter hook forward priority 0; policy accept;
+        iifname @NCSI_IF@ jump ncsi_forward_policy
+    }
+    # The DHCP relay sends from the alternate port. gbmc_out runs before
+    # conntrack, so notrack still applies.
+    chain ncsi_dhcrelay_output {
+        meta l4proto udp th sport 547 udp sport set 3967 notrack
+    }
+    chain gbmc_out {
+        type filter hook output priority raw; policy accept;
+        oifname @NCSI_IF@ jump ncsi_dhcrelay_output
     }
 }

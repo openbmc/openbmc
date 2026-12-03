@@ -46,9 +46,8 @@ EOF
 gbmc_net_write_if_changed "$contents" /run/nftables/40-gbmc-ncsi-smartnic.rules || true
 
 read -r -d '' contents <<EOF
-table inet raw {
+table inet filter {
   chain ncsi_dhcrelay_output {
-    type filter hook output priority raw; policy accept;
     return
   }
 }

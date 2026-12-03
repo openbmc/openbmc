@@ -1,21 +1,29 @@
 table inet filter {
     chain @IF@_input {
-        type filter hook input priority 0; policy drop;
-        iifname != @IF@ accept
         ct state established accept
         udp dport {68,547} accept
         ip protocol icmp accept
         jump gbmc_br_pub_input
         reject
     }
+    chain gbmc_in {
+        type filter hook input priority 0; policy accept;
+        iifname @IF@ jump @IF@_input
+    }
     chain gbmc_br_pub_input {
         ip6 nexthdr icmpv6 accept
     }
     chain @IF@_forward {
-        type filter hook forward priority 0; policy drop;
-        iifname != @IF@ accept
         oifname != gbmcbr drop
         ip6 daddr fdb5:0481:10ce::/64 drop
         ip6 saddr fdb5:0481:10ce::/64 drop
+    }
+    chain @IF@_forward_policy {
+        jump @IF@_forward
+        drop
+    }
+    chain gbmc_fwd {
+        type filter hook forward priority 0; policy accept;
+        iifname @IF@ jump @IF@_forward_policy
     }
 }
