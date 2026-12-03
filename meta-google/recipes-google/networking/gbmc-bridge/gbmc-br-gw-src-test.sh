@@ -521,13 +521,73 @@ test_br_update() {
     [2001:db8:1:3::76c0]=fe80::1
     [2001:db8:1:2::1]=fe80::2)
   gbmc_br_gw_src_br_update
-  expect_keys gbmc_br_gw_src_br_installed 1070 1080 1090 2080 2090 2001
+  expect_keys gbmc_br_gw_src_br_installed 1070 1080 1090 1101 2080 2090
   expect_streq "${gbmc_br_gw_src_br_installed[1070]}" 'fe80::1 2001:db8:1:2:fd02::'
   expect_streq "${gbmc_br_gw_src_br_installed[1080]}" 'fe80::1 2001:db8:1:2:fd02::'
   expect_streq "${gbmc_br_gw_src_br_installed[1090]}" 'fe80::1 2001:db8:1:3:fd02::'
+  expect_streq "${gbmc_br_gw_src_br_installed[1101]}" 'fe80::2 2001:db8:1:2:fd02::'
   expect_streq "${gbmc_br_gw_src_br_installed[2080]}" 'fe80::1 2001:db8:1:2:fd02::'
   expect_streq "${gbmc_br_gw_src_br_installed[2090]}" 'fe80::1 2001:db8:1:3:fd02::'
-  expect_streq "${gbmc_br_gw_src_br_installed[2001]}" 'fe80::2 2001:db8:1:2:fd02::'
+  expect_streq "$primary_ip_from_br" '2001:db8:1:2::2bc0'
+}
+
+test_br_legacy_failover() {
+  reset_state
+  # Legacy peer metric beats local cached fallbacks (1800) while losing to
+  # local live uplinks (700/800/900) and encoded live head routes (1070..1099).
+  (( GBMC_ROUTE_METRIC_TRAY_LEGACY > 1099 )) || fail
+  (( GBMC_ROUTE_METRIC_TRAY_LEGACY < GBMC_ROUTE_METRIC_FRONT_PANEL + GBMC_ROUTE_METRIC_FALLBACK_OFFSET )) || fail
+
+  gbmc_br_gw_src_ips=(
+    [2001:db8:1:2:fd02::]=10
+    [2001:db8:1:3:fd02::]=10)
+
+  # Legacy head fe80::1 advertises front /124; a second legacy peer fe80::2
+  # advertises its own /124 and an encoded peer fe80::3 advertises a cached
+  # fallback (2080).
+  change=route action=add
+  route='2001:db8:1:2::/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  route='2001:db8:1:2::1/124 via fe80::2 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  route='2001:db8:1:3::7080/124 via fe80::3 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_br_update
+  expect_keys gbmc_br_gw_src_br_installed 1100 1101 2082
+  expect_streq "${gbmc_br_gw_src_br_installed[1100]}" 'fe80::1 2001:db8:1:2:fd02::'
+  expect_streq "${gbmc_br_gw_src_br_installed[1101]}" 'fe80::2 2001:db8:1:2:fd02::'
+  expect_streq "$primary_ip_from_br" '2001:db8:1:2::'
+
+  # Even if the old legacy /124 is in its grace window, a new legacy /124 from
+  # the same gateway immediately supersedes it without touching fe80::2 or fe80::3.
+  change=route action=del
+  route='2001:db8:1:2::/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  expect_keys gbmc_br_gw_src_br_gone '2001:db8:1:2::'
+
+  change=route action=add
+  route='2001:db8:1:3:fd01::/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  expect_keys gbmc_br_gw_src_br_routes '2001:db8:1:3:fd01::' '2001:db8:1:2::1' '2001:db8:1:3::7080'
+  expect_keys gbmc_br_gw_src_br_gone
+  gbmc_br_gw_src_br_update
+  expect_keys gbmc_br_gw_src_br_installed 1100 1101 2082
+  expect_streq "${gbmc_br_gw_src_br_installed[1100]}" 'fe80::1 2001:db8:1:3:fd02::'
+  expect_streq "${gbmc_br_gw_src_br_installed[1101]}" 'fe80::2 2001:db8:1:2:fd02::'
+  expect_streq "$primary_ip_from_br" '2001:db8:1:3:fd01::'
+
+  # When the stale legacy /124 finally expires in the kernel, its del event is ignored.
+  change=route action=del
+  route='2001:db8:1:2::/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  expect_keys gbmc_br_gw_src_br_routes '2001:db8:1:3:fd01::' '2001:db8:1:2::1' '2001:db8:1:3::7080'
+  expect_keys gbmc_br_gw_src_br_gone
+
+  # Encoded live peer (1070) still wins primary_ip_from_br over legacy peers (1100).
+  change=route action=add
+  route='2001:db8:1:2::2bc0/124 via fe80::3 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_br_update
   expect_streq "$primary_ip_from_br" '2001:db8:1:2::2bc0'
 }
 

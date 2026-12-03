@@ -462,8 +462,10 @@ GBMC_INTF_RULE_END_PREF=$(( GBMC_BR_RA_RULE_PREF - 1 ))
 #   1070, 1080, 1090  The head's live uplinks. Below the tray's own cached
 #        routes (1800+) so a head with a live ToR beats a stale cache, above
 #        its own live uplinks (800, 900) so a tray with its own ToR uses it.
+#   1100 A head too old to encode the metric in its advertisement. Above
+#        encoded live head uplinks (1070..1099), below the tray's own cached
+#        routes (1800+) so failover through a legacy head still works.
 #   2080, 2090  The head's cached uplinks.
-#   2000 A head too old to encode the metric in its advertisement.
 #   2500 l2br RA routes once the head is advertising, well past every route
 #        through the head (up to 2099) so a tray never prefers l2br to it.
 #
@@ -488,7 +490,7 @@ GBMC_ROUTE_METRIC_FALLBACK_OFFSET=1000
 # shellcheck disable=SC2034
 GBMC_ROUTE_METRIC_PRIMARY_MAX=1536
 # shellcheck disable=SC2034
-GBMC_ROUTE_METRIC_TRAY_LEGACY=2000
+GBMC_ROUTE_METRIC_TRAY_LEGACY=1100
 # shellcheck disable=SC2034
 GBMC_ROUTE_METRIC_L2BR=$(( 2 * GBMC_ROUTE_METRIC_FALLBACK_OFFSET + 500 ))
 # shellcheck disable=SC2034

@@ -889,13 +889,12 @@ gbmc_br_gw_src_br_update() {
     gbmc_br_adv_metric metric "$pfx" || continue
     if (( metric == 0 )); then
       tray_metric="$GBMC_ROUTE_METRIC_TRAY_LEGACY"
-      metric=$(( tray_metric - GBMC_ROUTE_METRIC_FALLBACK_OFFSET ))
     else
       gbmc_br_tray_metric tray_metric "$metric" || continue
     fi
     (( tray_metric += gw_rank["$gw"] ))
-    if [[ -z $best_metric ]] || (( metric < best_metric )); then
-      best_metric="$metric"
+    if [[ -z $best_metric ]] || (( tray_metric < best_metric )); then
+      best_metric="$tray_metric"
       best_pfx="$pfx"
     fi
     local src
@@ -1128,6 +1127,22 @@ gbmc_br_gw_src_hook() {
       [[ $route =~ ' via '([^ ]+) ]] || return 0
       local gw="${BASH_REMATCH[1]}"
       gbmc_ip_monitor_grace_clear gbmc_br_gw_src_br_gone "$brpfx"
+      # Legacy heads only advertise one /124 at a time and overwrite it without
+      # withdrawing the old prefix, so a new legacy /124 from the same gateway
+      # supersedes any prior legacy /124 from it immediately.
+      local metric=
+      if gbmc_br_adv_metric metric "$brpfx" && (( metric == 0 )); then
+        local old_pfx old_metric
+        for old_pfx in "${!gbmc_br_gw_src_br_routes[@]}"; do
+          [[ $old_pfx != "$brpfx" && ${gbmc_br_gw_src_br_routes["$old_pfx"]} == "$gw" ]] ||
+            continue
+          if gbmc_br_adv_metric old_metric "$old_pfx" && (( old_metric == 0 )); then
+            gbmc_ip_monitor_grace_clear gbmc_br_gw_src_br_gone "$old_pfx"
+            unset 'gbmc_br_gw_src_br_routes[$old_pfx]'
+            gbmc_ip_monitor_defer
+          fi
+        done
+      fi
       if [[ ${gbmc_br_gw_src_br_routes["$brpfx"]-} != "$gw" ]]; then
         gbmc_br_gw_src_br_routes["$brpfx"]="$gw"
         gbmc_ip_monitor_defer
