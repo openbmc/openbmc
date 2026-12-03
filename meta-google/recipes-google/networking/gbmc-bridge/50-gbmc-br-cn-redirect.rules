@@ -1,4 +1,7 @@
 table bridge filter {
+    # Has to run before br_netfilter (priority 0), which is what calls
+    # gbmcbr_nat_input for bridged frames when bridge-nf-call-ip6tables is
+    # on, so this can't be folded into gbmc_br_prerouting.
     chain gbmcbr_mark {
         type filter hook prerouting priority -300;
         iifname == "cn0" mark set 1 return
@@ -16,9 +19,16 @@ table inet raw {
         mark 1 tcp dport 10166 tcp dport set 10167 notrack
         mark 2 tcp dport 10166 tcp dport set 10168 notrack
     }
+}
+
+table inet filter {
     chain gbmcbr_nat_output {
-        type filter hook output priority -300;
         tcp sport 10167 tcp sport set 10166 notrack
         tcp sport 10168 tcp sport set 10166 notrack
+    }
+    # Shared with the other rules files, see 50-gbmc-br.rules
+    chain gbmc_out {
+        type filter hook output priority raw; policy accept;
+        tcp sport 10167-10168 jump gbmcbr_nat_output
     }
 }
