@@ -7,7 +7,7 @@ DEPENDS += " \
         stdplus \
         systemd \
         "
-SRCREV = "857171a82d6cb3c098c99a94ecb043118963ecc9"
+SRCREV = "5935ac811cd53a93f0d0aa939f7192a44f3fb94d"
 PV = "0.1+git${SRCPV}"
 PR = "r1"
 
