@@ -5,7 +5,7 @@ LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=9e69ba356fa59848ffd865152a3ccc13"
 
 SRC_URI = "git://github.com/openbmc/fb-ipmi-oem;branch=master;protocol=https"
-SRCREV = "36007359932707dbaa6298e9472dd8269535ada0"
+SRCREV = "9b4ba6463d641d10842656b285585f257f3541dd"
 
 PV = "0.1+git${SRCPV}"
 
