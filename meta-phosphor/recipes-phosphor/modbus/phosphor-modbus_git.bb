@@ -9,7 +9,7 @@ DEPENDS = " \
     sdbusplus \
     "
 
-SRCREV = "6a0d73af63610d104b94e6f68c18acc0f2c6843c"
+SRCREV = "d1e8de3f02dc9d76f303a0b4a2521d599f5fa76c"
 
 PACKAGECONFIG ??= " \
     modbus-rtu \
