@@ -73,14 +73,27 @@ gbmc_rwfs_purge_done() {
   [ -n "${GBMC_RWFS_PURGE_SEEN-}" ]
 }
 
-# Run DHCP hooks in order and stop on the first failure.
+# Last non-zero return code seen by gbmc_br_dhcp_run_hooks. Checkpoint hooks
+# (such as powercycle or reboot) inspect this to exit early when an earlier
+# hook failed and no action is pending.
+GBMC_BR_DHCP_HOOK_RC=0
+
+# Run DHCP hooks in order, stashing any non-zero exit status in
+# GBMC_BR_DHCP_HOOK_RC and continuing. Checkpoint hooks may exit early or
+# trigger a pending action.
 gbmc_br_dhcp_run_hooks() {
   local -n hookvar="$1"
   shift
+  GBMC_BR_DHCP_HOOK_RC=0
   local hook
   for hook in "${hookvar[@]}"; do
-    "$hook" "$@" || return
+    local hook_rc=0
+    "$hook" "$@" || hook_rc=$?
+    if (( hook_rc != 0 )); then
+      GBMC_BR_DHCP_HOOK_RC=$hook_rc
+    fi
   done
+  return "$GBMC_BR_DHCP_HOOK_RC"
 }
 
 gbmc_br_dhcp_lib_init=1

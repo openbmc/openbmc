@@ -22,6 +22,11 @@ COORDINATED_POWERCYCLE=@COORDINATED_POWERCYCLE@
 
 gbmc_psu_hardreset_hook() {
   update_netboot_status "pwr_check" "Power cycle / reboot netboot hook starting" "START"
+  if [ -z "${gbmc_psu_hardreset_needed-}" ] && [ -z "${gbmc_reboot_needed-}" ] &&
+     (( ${GBMC_BR_DHCP_HOOK_RC:-0} != 0 )); then
+    update_netboot_status "pwr_check" "Earlier DHCP hook failed (rc=${GBMC_BR_DHCP_HOOK_RC}), aborting before reset" "FAIL"
+    exit "${GBMC_BR_DHCP_HOOK_RC}"
+  fi
   if [ -n "${gbmc_reboot_needed-}" ] && [ -n "${UPGRADE_REBOOT}" ] && [ "${UPGRADE_REBOOT}" != "0" ]; then
     update_netboot_status "pwr_check" "upgrade bmc reboot into powercycle" "ONGOING"
     gbmc_psu_hardreset_needed=1
@@ -38,11 +43,25 @@ gbmc_psu_hardreset_hook() {
   # Don't do coordinated powercycle for standard l2 dhcp
   # shellcheck disable=SC2154
   if [[ "${interface}" != "l2br" && "${COORDINATED_POWERCYCLE}" == "true" ]]; then
+    local msg="netboot powercycle"
+    if (( ${GBMC_BR_DHCP_HOOK_RC:-0} != 0 )); then
+      msg+=" (hook rc=${GBMC_BR_DHCP_HOOK_RC})"
+    fi
     update_netboot_status "pwr_req" "Requesting powercycle" "SUCCESS"
-    update-dhcp-status 'POWERCYCLE' "netboot powercycle" || return
+    local rc=0
+    update-dhcp-status 'POWERCYCLE' "$msg" || rc=$?
+    if (( rc != 0 )); then
+      update_netboot_status "pwr_req" "Failed to request powercycle" "FAIL"
+      exit "$rc"
+    fi
   else
     update_netboot_status "pwr_req" "Powercycling" "SUCCESS"
-    systemctl start gbmc-psu-hardreset.target || return
+    local rc=0
+    systemctl start gbmc-psu-hardreset.target || rc=$?
+    if (( rc != 0 )); then
+      update_netboot_status "pwr_req" "Failed to start powercycle" "FAIL"
+      exit "$rc"
+    fi
   fi
 
   # Ensure that we don't continue the DHCP process while waiting for the

@@ -28,6 +28,9 @@ GBMC_BR_LIB_SET_IP_HOOKS=()
 
 # A dict of netboot status to retain start of each state
 declare -A NETBOOT_STATUS_START=()
+NETBOOT_STATUS_STATE=
+NETBOOT_STATUS_CODE=
+NETBOOT_STATUS_FIRST_FAIL=
 
 update_netboot_status() {
   local state="$1"
@@ -36,9 +39,16 @@ update_netboot_status() {
   local retries="${4-}"
   local time
 
-  # Remembered so the exit trap can tell whether a failure was already reported
+  # Remembered so the exit trap can close netboot with FAIL and retain the
+  # root-cause failure in /run/dhcp_status.
+  # shellcheck disable=SC2034
+  NETBOOT_STATUS_STATE="$state"
   # shellcheck disable=SC2034
   NETBOOT_STATUS_CODE="$code"
+  if [[ "$code" == "FAIL" && -z "${NETBOOT_STATUS_FIRST_FAIL-}" ]]; then
+    # shellcheck disable=SC2034
+    NETBOOT_STATUS_FIRST_FAIL="${state}: ${message}"
+  fi
 
   if [[ "$code" == "START" ]]; then
     NETBOOT_STATUS_START["$state"]=$SECONDS

@@ -47,10 +47,15 @@ if [ "$1" = bound ]; then
     local ret=$?
     if (( ret != 0 )); then
       rm -f "$PID_FILE"
-      # Report against the umbrella state: the last state we touched may have
-      # already reported SUCCESS, and netboot is only closed out on success.
-      if [[ "${NETBOOT_STATUS_CODE-}" != "FAIL" ]]; then
-        update_netboot_status "netboot" "DHCP failed with exit code $ret" "FAIL"
+      # Always close out the umbrella netboot state on error exit unless
+      # netboot itself was the last state emitted with FAIL. Include the first
+      # recorded failure so /run/dhcp_status retains the root cause.
+      if [[ "${NETBOOT_STATUS_STATE-}" != "netboot" || "${NETBOOT_STATUS_CODE-}" != "FAIL" ]]; then
+        local msg="DHCP failed with exit code $ret"
+        if [[ -n "${NETBOOT_STATUS_FIRST_FAIL-}" ]]; then
+          msg+=" (${NETBOOT_STATUS_FIRST_FAIL//\"/})"
+        fi
+        update_netboot_status "netboot" "$msg" "FAIL"
       fi
     else
       touch /run/netboot_done
@@ -140,9 +145,10 @@ if [ "$1" = bound ]; then
     GBMC_RWFS_PURGE_SEEN=1
   fi
 
-  if ! gbmc_br_dhcp_run_hooks GBMC_BR_DHCP_HOOKS; then
-    update_netboot_status "netboot" "DHCP hooks failed" "FAIL"
-    exit 1
+  hook_rc=0
+  gbmc_br_dhcp_run_hooks GBMC_BR_DHCP_HOOKS || hook_rc=$?
+  if (( hook_rc != 0 )); then
+    exit "$hook_rc"
   fi
 
   # If any of our hooks had expectations we should fail here
