@@ -1,6 +1,6 @@
 KBRANCH ?= "dev-6.18"
 LINUX_VERSION ?= "6.18.66"
 
-SRCREV = "98ef795a5c6684ffe1a37ac1d4c95716a75f897f"
+SRCREV = "19a626f59d61058df19849843019582f7075b2c2"
 
 require linux-nuvoton.inc
