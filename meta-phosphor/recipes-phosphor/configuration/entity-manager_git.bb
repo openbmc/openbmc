@@ -14,7 +14,7 @@ DEPENDS = " \
     valijson \
     zlib \
 "
-SRCREV = "ef7efbe6367e75dc65de0555643f9ce678014ae9"
+SRCREV = "5e473f492fd07f3a2b58e12b52fb77ad5112f916"
 PACKAGECONFIG ??= "ipmi-fru gpio-presence"
 
 PACKAGECONFIG[dts-vpd] = "-Ddevicetree-vpd=true, -Ddevicetree-vpd=false"
