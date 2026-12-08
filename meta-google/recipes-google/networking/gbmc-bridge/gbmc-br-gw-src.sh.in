@@ -67,6 +67,12 @@ declare -A gbmc_br_gw_src_br_routes=()
 declare -A gbmc_br_gw_src_br_gone=()
 # Installed default route metric -> "<gateway> <source>", for trays
 declare -A gbmc_br_gw_src_br_installed=()
+# Legacy heads have no on-link route for the stateless /80 of their own
+# allocations, only an unreachable route covering them, so they drop replies
+# to our SLAAC address. Advertise a /128 RA route for each SLAAC source we
+# install through a legacy (unencoded) /124 so the head routes replies back.
+GBMC_BR_GW_SRC_SLAAC_CONF=75-gw-src-slaac.conf
+declare -A gbmc_br_gw_src_br_slaac_cur=()
 
 # Main table default routes we own, the primary route and the routes through
 # the BMCs on gbmcbr, "<intf> <metric>" -> "<gateway> <source>". They are
@@ -470,6 +476,20 @@ gbmc_br_gw_src_adv_load() {
 }
 gbmc_br_gw_src_adv_load
 
+# Picks up the legacy SLAAC /128 routes a previous instance advertised, so the
+# ones that are gone get withdrawn.
+gbmc_br_gw_src_br_slaac_load() {
+  local -a entries=()
+  gbmc_br_ra_conf_entries entries "$GBMC_BR_GW_SRC_SLAAC_CONF"
+  local entry
+  for entry in "${entries[@]}"; do
+    [[ $entry == 'IPv6RoutePrefix '*/128 ]] || continue
+    entry="${entry#* }"
+    gbmc_br_gw_src_br_slaac_cur["${entry%/128}"]=1
+  done
+}
+gbmc_br_gw_src_br_slaac_load
+
 gbmc_br_deprioritize_l2br() {
   # return success if no l2br
   [ -d "/sys/class/net/l2br" ] || return 0
@@ -844,7 +864,9 @@ gbmc_br_gw_src_br_src() {
       is_slaac=1
     fi
     local len="${gbmc_br_gw_src_ips["$ip"]}"
-    if (( is_slaac < best_slaac || (is_slaac == best_slaac && len < best_len) )); then
+    # Break ties by address so the choice doesn't depend on the map order
+    if (( is_slaac < best_slaac || (is_slaac == best_slaac && len < best_len) )) ||
+       { (( is_slaac == best_slaac && len == best_len )) && [[ $ip < $br_src_out ]]; }; then
       br_src_out="$ip"
       best_slaac="$is_slaac"
       best_len="$len"
@@ -867,6 +889,41 @@ gbmc_br_gw_src_br_forget() {
   gbmc_ip_monitor_defer
 }
 
+# Advertises a /128 RA route on gbmcbr for every SLAAC source currently used
+# through a legacy head, and withdraws any that are no longer needed.
+# Arguments:
+#   $@: Wanted SLAAC addresses
+gbmc_br_gw_src_br_slaac_update() {
+  local -A slaac_want=()
+  local ip
+  for ip in "$@"; do
+    slaac_want["$ip"]=1
+  done
+  for ip in "${!gbmc_br_gw_src_br_slaac_cur[@]}"; do
+    [[ -z ${slaac_want["$ip"]-} ]] || continue
+    unset 'gbmc_br_gw_src_br_slaac_cur[$ip]'
+    gbmc_br_ra_withdraw IPv6RoutePrefix "$ip/128"
+  done
+  for ip in "${!slaac_want[@]}"; do
+    [[ -z ${gbmc_br_gw_src_br_slaac_cur["$ip"]-} ]] || continue
+    gbmc_br_gw_src_br_slaac_cur["$ip"]=1
+    gbmc_br_ra_unwithdraw IPv6RoutePrefix "$ip/128"
+  done
+
+  local contents=
+  while read -r ip; do
+    [[ -n $ip ]] || continue
+    contents+="[IPv6RoutePrefix]"$'\n'"Route=$ip/128"$'\n'
+    contents+="LifetimeSec=$GBMC_BR_RA_LIFETIME"$'\n'
+  done < <(printf '%s\n' "${!slaac_want[@]}" | sort)
+
+  if gbmc_net_networkd_write_dropin gbmcbr "$GBMC_BR_GW_SRC_SLAAC_CONF" "$contents"; then
+    local adv_ips="${!slaac_want[*]}"
+    echo "gBMC Bridge advertising legacy SLAAC routes (${adv_ips:-none})" >&2
+  fi
+  return 0
+}
+
 # Installs a default route through the head for every route it advertises,
 # see gbmc_br_tray_metric(), and removes the ones no longer advertised.
 gbmc_br_gw_src_br_update() {
@@ -880,6 +937,7 @@ gbmc_br_gw_src_br_update() {
   done < <(printf '%s\n' "${gbmc_br_gw_src_br_routes[@]}" | sort -u)
 
   local -A want=()
+  local -A want_legacy_slaac=()
   local best_metric=
   local best_pfx=
   local pfx
@@ -900,6 +958,9 @@ gbmc_br_gw_src_br_update() {
     local src
     gbmc_br_gw_src_br_src src "$pfx" || continue
     want["$tray_metric"]="$gw $src"
+    if (( metric == 0 )) && gbmc_br_is_slaac "$src"; then
+      want_legacy_slaac["$tray_metric"]="$src"
+    fi
   done
 
   local metric
@@ -925,6 +986,13 @@ gbmc_br_gw_src_br_update() {
       gbmc_br_gw_src_conf_del gbmcbr "${data[0]}" "$metric" || true
     fi
   done
+
+  local -A want_slaac=()
+  for metric in "${!want_legacy_slaac[@]}"; do
+    [[ -n ${gbmc_br_gw_src_br_installed["$metric"]-} ]] || continue
+    want_slaac["${want_legacy_slaac["$metric"]}"]=1
+  done
+  gbmc_br_gw_src_br_slaac_update "${!want_slaac[@]}"
 
   # Follow a gateway moving to another policy routing table, see
   # gbmc_br_gw_table_hook()

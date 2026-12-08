@@ -140,6 +140,7 @@ reset_state() {
   gbmc_br_gw_src_adv_gone=()
   gbmc_br_gw_src_br_routes=()
   gbmc_br_gw_src_br_installed=()
+  gbmc_br_gw_src_br_slaac_cur=()
   gbmc_br_from_ra_init=
   gbmc_br_from_ra_mac=
   gbmc_br_from_ra_pfxs=()
@@ -589,6 +590,68 @@ test_br_legacy_failover() {
   gbmc_br_gw_src_hook
   gbmc_br_gw_src_br_update
   expect_streq "$primary_ip_from_br" '2001:db8:1:2::2bc0'
+}
+
+test_br_legacy_slaac_route() {
+  reset_state
+  local head_front='2001:db8:1:2::/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  local head_ncsi='2001:db8:1:3:fd01::/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  local slaac='2001:db8:1:2:fd00:1122:3344:5566'
+  local conf="$NETD/00-bmc-gbmcbr.network.d/75-gw-src-slaac.conf"
+  local conf_alt="$NETD/-bmc-gbmcbr.network.d/75-gw-src-slaac.conf"
+  local wd="$NETD/00-bmc-gbmcbr.network.d/45-withdrawn-IPv6RoutePrefix-${slaac}_128.conf"
+  local want_conf=$'[IPv6RoutePrefix]\nRoute='"$slaac"$'/128\nLifetimeSec=120\n'
+  local cur=
+
+  # A tray with only a SLAAC address in the legacy head's advertised /64 keeps
+  # using that SLAAC source and advertises a /128 RA route back to it.
+  gbmc_br_gw_src_ips=(
+    ["$slaac"]=15
+    [2001:db8:1:3:fd02::]=10)
+  change=route action=add route="$head_front"
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_br_update
+  expect_keys gbmc_br_gw_src_br_installed 1100
+  expect_streq "${gbmc_br_gw_src_br_installed[1100]}" "fe80::1 $slaac"
+  expect_keys gbmc_br_gw_src_br_slaac_cur "$slaac"
+  IFS= read -r -d '' cur <"$conf" || true
+  expect_streq "$cur" "$want_conf"
+  IFS= read -r -d '' cur <"$conf_alt" || true
+  expect_streq "$cur" "$want_conf"
+  [ ! -e "$wd" ] || fail
+
+  # Switching the legacy head to a prefix where we have a non-SLAAC address
+  # removes and withdraws the /128 RA route.
+  change=route action=add route="$head_ncsi"
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_br_update
+  expect_keys gbmc_br_gw_src_br_installed 1100
+  expect_streq "${gbmc_br_gw_src_br_installed[1100]}" 'fe80::1 2001:db8:1:3:fd02::'
+  expect_keys gbmc_br_gw_src_br_slaac_cur
+  [ ! -e "$conf" ] || fail
+  [ ! -e "$conf_alt" ] || fail
+  [ -e "$wd" ] || fail
+
+  # Switching back to the SLAAC prefix re-advertises /128 and clears withdrawal.
+  change=route action=add route="$head_front"
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_br_update
+  expect_keys gbmc_br_gw_src_br_slaac_cur "$slaac"
+  [ -e "$conf" ] || fail
+  [ ! -e "$wd" ] || fail
+
+  # A restart picks up the previously advertised /128 and withdraws it if the
+  # head has upgraded to encoded /124 routes.
+  gbmc_br_gw_src_br_slaac_cur=()
+  gbmc_br_gw_src_br_slaac_load
+  expect_keys gbmc_br_gw_src_br_slaac_cur "$slaac"
+  gbmc_br_gw_src_br_routes=([2001:db8:1:2::3200]=fe80::1)
+  gbmc_br_gw_src_br_update
+  expect_keys gbmc_br_gw_src_br_installed 1080
+  expect_streq "${gbmc_br_gw_src_br_installed[1080]}" "fe80::1 $slaac"
+  expect_keys gbmc_br_gw_src_br_slaac_cur
+  [ ! -e "$conf" ] || fail
+  [ -e "$wd" ] || fail
 }
 
 test_slaac_vs_non_slaac_pref() {
