@@ -29,6 +29,7 @@ inherit useradd
 inherit pkgconfig meson ptest
 
 PACKAGECONFIG ??= " \
+    host-serial-socket \
     http-zstd \
     kvm \
     mutual-tls-auth \
@@ -39,6 +40,7 @@ PACKAGECONFIG ??= " \
 "
 
 PACKAGECONFIG[dbus-rest] = "-Drest=enabled,-Drest=disabled"
+PACKAGECONFIG[host-serial-socket] = "-Dhost-serial-socket=enabled,-Dhost-serial-socket=disabled"
 PACKAGECONFIG[http-zstd] = "-Dhttp-zstd=enabled,-Dhttp-zstd=disabled,zstd"
 PACKAGECONFIG[insecure-redfish-expand] = "-Dinsecure-enable-redfish-query=enabled"
 PACKAGECONFIG[kvm] = "-Dkvm=enabled,-Dkvm=disabled"
@@ -53,6 +55,14 @@ PACKAGECONFIG[redfish-eventlog-managers] = "-Dredfish-eventlog-location=managers
 PACKAGECONFIG[redfish-host-logger] = "-Dredfish-host-logger=enabled,-Dredfish-host-logger=disabled"
 PACKAGECONFIG[redfish-oem-manager-fan-data] = "-Dredfish-oem-manager-fan-data=enabled,-Dredfish-oem-manager-fan-data=disabled"
 PACKAGECONFIG[vm-websocket] = "-Dvm-websocket=enabled,-Dvm-websocket=disabled,,jsnbd"
+
+# The KVM, virtual media and host serial console websockets are only consumed
+# by the WebUI.  Host consoles stay reachable through obmc-console-client.
+PACKAGECONFIG:remove:df-phosphor-no-webui = " \
+    host-serial-socket \
+    kvm \
+    vm-websocket \
+"
 
 MUTUAL_TLS_PARSING = "CommonName"
 
