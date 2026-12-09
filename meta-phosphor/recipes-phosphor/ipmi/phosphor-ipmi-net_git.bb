@@ -17,7 +17,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=e3fc50a88d0a364313df4b21ef20c29e"
 DEPENDS += "cli11"
 DEPENDS += "systemd"
 DEPENDS += "phosphor-ipmi-host"
-SRCREV = "fa45b0386f4dbfd8fe4453eed3b8d9ce38aa270d"
+SRCREV = "d3f046269098a2dda1098f6be50f6f296361053c"
 PV = "1.0+git${SRCPV}"
 PR = "r1"
 
