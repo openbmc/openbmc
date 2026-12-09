@@ -63,6 +63,12 @@ chassis-power-cycle-xdp711() {
     return 0
 }
 
+isolate-apml-alerts() {
+    # Isolate APML alerts to prevent false events during power cycles.
+    i2cset -fy 21 0x33 0x40 0x01
+    sleep 0.1
+}
+
 chassis-power-cycle()
 {
     if [ "$(i2cdetect -y -q 47 0x0f 0x0f | grep "00:" | awk '{print $2}')" != "--" ]; then
@@ -99,6 +105,7 @@ if [ "$ChassisNumber" == 0 ]
 then
   echo "Starting Chassis Power Cycle"
   move-uart-log
+  isolate-apml-alerts
   chassis-power-cycle
 elif [ "$ChassisNumber" == 1 ] || [ "$ChassisNumber" == 2 ] || 
     [ "$ChassisNumber" == 3 ] || [ "$ChassisNumber" == 4 ]
