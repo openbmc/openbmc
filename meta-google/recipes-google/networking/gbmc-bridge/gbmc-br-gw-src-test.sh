@@ -1025,4 +1025,91 @@ test_no_public_ip_keeps_default_routes() {
   expect_streq "$cur" "$front_dyn"
 }
 
+test_paired_route_del_add_keeps_primary() {
+  reset_state
+  local front_ip='2001:db8:1:2::'
+  local front_rt="default via fe80::1 dev front0 src $front_ip metric 800 onlink pref medium"
+  local front_conf="$NETD/-bmc-front0.network.d/75-gw-src.conf"
+  mkdir -p "$RUN"
+  echo "$front_ip" >"$RUN/gbmc-br-ip"
+  gbmc_br_gw_src_ips=(["$front_ip"]=7)
+  mock_route_get=(["$front_ip"]="2000:: from $front_ip via fe80::1 dev front0 metric 800")
+  gbmc_br_gw_src_routes=(["$front_rt"]=1)
+  gbmc_br_gw_defgw=1
+  local kernel_rt="default via fe80::1 dev front0 proto static src $front_ip metric 800 pref medium"
+  mock_defaults=("$kernel_rt")
+  gbmc_br_gw_src_update
+  [ -e "$front_conf" ] || fail
+
+  # networkd removes and re-adds the uplink route when it reconfigures the
+  # interface. The update can run between the two events, seconds apart when
+  # the events are backed up, while the kernel has long had the route back.
+  # That must not drop metric 700, its drop-in, or reload networkd.
+  local reloads_before="$mock_reloads"
+  ip_calls=()
+  change=route action=del route="$front_rt"
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_update
+  expect_streq "${gbmc_br_gw_src_conf["front0 700"]-}" "fe80::1 $front_ip"
+  change=route action=add route="$front_rt"
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_update
+  expect_numeq "$mock_reloads" "$reloads_before"
+  expect_streq "${ip_calls[*]}" ''
+  expect_streq "${gbmc_br_gw_src_conf["front0 700"]-}" "fe80::1 $front_ip"
+  [ -e "$front_conf" ] || fail
+
+  # Only a linkdown uplink route left in kernel: treated as gone
+  mock_defaults=("$kernel_rt linkdown")
+  ip_calls=()
+  change=route action=del route="$front_rt"
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_update
+  expect_keys gbmc_br_gw_src_conf
+  [ ! -e "$front_conf" ] || fail
+  [[ ${ip_calls[*]} == *"-6 route del default via fe80::1 dev front0 metric 700"* ]] || fail
+
+  # Re-install primary, then leave only the cached fallback route: really gone
+  mock_defaults=("$kernel_rt")
+  change=route action=add route="$front_rt"
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_update
+  expect_streq "${gbmc_br_gw_src_conf["front0 700"]-}" "fe80::1 $front_ip"
+
+  mock_defaults=("${kernel_rt/metric 800/metric 1800}")
+  ip_calls=()
+  change=route action=del route="$front_rt"
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_update
+  expect_keys gbmc_br_gw_src_conf
+  [ ! -e "$front_conf" ] || fail
+  [[ ${ip_calls[*]} == *"-6 route del default via fe80::1 dev front0 metric 700"* ]] || fail
+}
+
+test_primary_survives_update_before_own_route_event() {
+  reset_state
+  local front_ip='2001:db8:1:2::'
+  local front_rt='default via fe80::1 dev front0 metric 800 onlink pref medium'
+  local front_conf="$NETD/-bmc-front0.network.d/75-gw-src.conf"
+  mkdir -p "$RUN"
+  echo "$front_ip" >"$RUN/gbmc-br-ip"
+  gbmc_br_gw_src_ips=(["$front_ip"]=7)
+  mock_route_get=(["$front_ip"]="2000:: from $front_ip via fe80::1 dev front0 metric 800")
+  gbmc_br_gw_src_routes=(["$front_rt"]=1)
+  gbmc_br_gw_defgw=1
+  # What the kernel holds once the update below set the source
+  mock_defaults=("default via fe80::1 dev front0 proto static src $front_ip metric 800 pref medium")
+  # Setting the source drops the route until the event for the change is read
+  gbmc_br_gw_src_update
+  expect_keys gbmc_br_gw_src_routes
+  expect_streq "${gbmc_br_gw_src_conf["front0 700"]-}" "fe80::1 $front_ip"
+
+  # Another event gets its update in first
+  local reloads_before="$mock_reloads"
+  gbmc_br_gw_src_update
+  expect_numeq "$mock_reloads" "$reloads_before"
+  expect_streq "${gbmc_br_gw_src_conf["front0 700"]-}" "fe80::1 $front_ip"
+  [ -e "$front_conf" ] || fail
+}
+
 main

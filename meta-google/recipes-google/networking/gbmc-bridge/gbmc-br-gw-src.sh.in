@@ -839,7 +839,33 @@ gbmc_br_gw_src_update() {
   done
   # Add primary src ip for the GW, copied from the most preferred route
   # sourced from it. Several of them would replace each other otherwise.
-  [[ -z $primary_route ]] || gbmc_br_config_primary_ip "$primary_route" "replace"
+  if [[ -n $primary_route ]]; then
+    gbmc_br_config_primary_ip "$primary_route" "replace"
+  else
+    # Nothing to copy it from, so the primary route goes too, but only once
+    # the kernel agrees. The route events can trail the kernel by tens of
+    # seconds at boot, and networkd removes and re-adds an uplink route when
+    # its [Route] changes (e.g. when we set its source), so a route missing
+    # from gbmc_br_gw_src_routes is often already back.
+    local key data kroute
+    for key in "${!gbmc_br_gw_src_conf[@]}"; do
+      [[ $key == *" $GBMC_ROUTE_METRIC_PRIMARY" ]] || continue
+      read -ra data <<<"${gbmc_br_gw_src_conf["$key"]}"
+      local via="default via ${data[0]} dev ${key% *}"
+      local gone=1
+      while read -r kroute; do
+        [[ $kroute == "$via "* && " $kroute " != *' dead '* &&
+           " $kroute " != *' linkdown '* &&
+           $kroute =~ ' metric '([0-9]+) ]] || continue
+        if (( BASH_REMATCH[1] != GBMC_ROUTE_METRIC_PRIMARY &&
+              BASH_REMATCH[1] <= GBMC_ROUTE_METRIC_PRIMARY_MAX )); then
+          gone=
+          break
+        fi
+      done < <(ip -6 route show default 2>/dev/null)
+      [[ -z $gone ]] || gbmc_br_config_primary_ip "$via" "del"
+    done
+  fi
   gbmc_br_gw_src_adv_update
 }
 
@@ -1137,9 +1163,6 @@ gbmc_br_gw_src_hook() {
       gbmc_br_gw_src_update_later
       gbmc_br_set_router
     elif [[ $action == del && -n "${gbmc_br_gw_src_routes["$route"]}" ]]; then
-      if [[ $route =~ ' src '([^ ]+) ]]; then
-        gbmc_br_config_primary_ip "$route" "del"
-      fi
       unset 'gbmc_br_gw_src_routes[$route]'
       gbmc_br_gw_src_update_later
       gbmc_br_set_router
