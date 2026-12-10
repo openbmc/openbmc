@@ -747,6 +747,31 @@ testWriteIfChangedInterruptedReload() {
   [ ! -e "$nft_file" ] || fail
   mkdir -p "$TEST_RELOAD_DIR/nftables/running"
   mv "$TEST_RELOAD_DIR/nftables/dirty" "$TEST_RELOAD_DIR/nftables/running/.dirty"
+
+  # While a live reload runner holds the execution lock, an unchanged call must
+  # not queue a redundant reload.
+  local hold_pid
+  (
+    exec {hfd}>"$TEST_RELOAD_DIR/nftables/lock"
+    flock -x "$hfd"
+    : >"$test_dir/lock_held"
+    # The lock has to go away with the pid we kill
+    exec sleep 5
+  ) &
+  hold_pid=$!
+  while [ ! -e "$test_dir/lock_held" ]; do sleep 0.02; done
+  local stderr_before
+  stderr_before="$(readlink /proc/self/fd/2)"
+  rc=0
+  gbmc_net_rm_if_exists "$nft_file" || rc=$?
+  expect_numeq "$rc" 1
+  expect_numeq "$nft_runs" 2
+  # Probing the lock must leave our stderr alone
+  expect_streq "$(readlink /proc/self/fd/2)" "$stderr_before"
+  kill "$hold_pid" 2>/dev/null || true
+  wait "$hold_pid" 2>/dev/null || true
+
+  # Once the lock holder dies with running/.dirty orphaned, the next call recovers
   rc=0
   gbmc_net_rm_if_exists "$nft_file" || rc=$?
   expect_numeq "$rc" 1

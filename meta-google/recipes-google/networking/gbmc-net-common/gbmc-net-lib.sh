@@ -648,8 +648,19 @@ _gbmc_net_mark_dirty_for_path() {
 }
 
 _gbmc_net_service_is_dirty() {
-  [[ -e $GBMC_NET_RELOAD_DIR/$1/dirty ||
-     -e $GBMC_NET_RELOAD_DIR/$1/running/.dirty ]]
+  local dir="$GBMC_NET_RELOAD_DIR/$1"
+  [[ -e $dir/dirty ]] && return 0
+  [[ -e $dir/running/.dirty ]] || return 1
+  # A live reload runner holds the execution lock while running/.dirty exists,
+  # so only treat running/.dirty as orphaned when the lock is free and a dirty
+  # marker still exists once acquired.
+  local lfd rc=1
+  { exec {lfd}>"$dir/lock"; } 2>/dev/null || return 1
+  if flock -n "$lfd"; then
+    [[ -e $dir/running/.dirty || -e $dir/dirty ]] && rc=0
+  fi
+  exec {lfd}>&-
+  return "$rc"
 }
 
 # Triggers the reload for any networkd or nftables files among the paths,
