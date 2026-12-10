@@ -1,5 +1,6 @@
 [Unit]
 Description=%i GPIO Set Low
+After=platform_init.service
 
 [Service]
 Type=oneshot
