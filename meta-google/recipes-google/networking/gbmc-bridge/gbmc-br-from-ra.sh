@@ -63,8 +63,8 @@ GBMC_BR_FROM_RA_CONFS=(/run/systemd/network/{00,}-bmc-gbmcbr.network.d/65-ra-add
 # Finds the gateway on gbmcbr that advertised an on-link /80 prefix. A
 # ...:fd<xy>::/80 RA route matches the on-link ...:fd<x>0::/80 prefix of the
 # same /64, preferring the (sub)root BMC (y <= 1) over sibling trays. Without
-# one, it falls back to the gateway of a default route advertisement (/124)
-# in the same /64, see gbmc_br_gw_src_br_routes.
+# one, it falls back to the gateway of a default route advertisement (/124 or
+# /125) in the same /64, see gbmc_br_gw_src_br_routes.
 # Arguments:
 #   $1: Output variable for the gateway link-local address
 #   $2: On-link /80 prefix (with length)

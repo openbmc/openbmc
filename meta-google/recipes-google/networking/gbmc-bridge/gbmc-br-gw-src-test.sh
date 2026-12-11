@@ -59,7 +59,10 @@ declare -A mock_timers=()
 gbmc_ip_monitor_timer() {
   mock_timers["$1"]="$2"
 }
-gbmc_ip_monitor_defer() { :; }
+mock_defers=0
+gbmc_ip_monitor_defer() {
+  (( ++mock_defers ))
+}
 declare -A mock_idle=()
 gbmc_ip_monitor_idle() {
   mock_idle["$1"]="$2"
@@ -121,6 +124,9 @@ ip() {
     echo "${mock_route_get["$6"]}"
   elif [[ $* == '-6 route show default' ]]; then
     printf '%s\n' "${mock_defaults[@]}"
+  elif [[ $* == '-6 rule del '* ]]; then
+    ip_calls+=("$*")
+    return 1
   else
     ip_calls+=("$*")
   fi
@@ -132,6 +138,7 @@ reset_state() {
   rm -rf "${RUN:?}" "${TEST_DIR:?}/var" "${TEST_DIR:?}/etc"
   mkdir -p "$NETD"
   mock_reloads=0
+  mock_defers=0
   gbmc_br_gw_src_ips=()
   gbmc_br_gw_src_routes=()
   gbmc_br_gw_src_disabled=()
@@ -139,7 +146,10 @@ reset_state() {
   gbmc_br_gw_src_adv_cur=()
   gbmc_br_gw_src_adv_gone=()
   gbmc_br_gw_src_br_routes=()
+  # shellcheck disable=SC2034  # grace map, used by name
+  gbmc_br_gw_src_br_gone=()
   gbmc_br_gw_src_br_installed=()
+  gbmc_br_gw_src_br_rts=()
   gbmc_br_gw_src_br_slaac_cur=()
   gbmc_br_from_ra_init=
   gbmc_br_from_ra_mac=
@@ -201,7 +211,7 @@ test_tray_metric() {
     gbmc_br_tray_metric out "${metric%:*}" || fail
     expect_numeq "$out" "${metric#*:}"
   done
-  for metric in 0 1 70 705 1000 1050 2000 2080 abc ''; do
+  for metric in 0 "$GBMC_BR_ADV_LEGACY_MARK" 70 705 1000 1050 2000 2080 abc ''; do
     expect_err 1 gbmc_br_tray_metric out "$metric"
   done
 }
@@ -209,7 +219,7 @@ test_tray_metric() {
 test_adv_pfx_metric() {
   reset_state
   local pair want hex pfx metric
-  for pair in 700:2bc0 800:3200 900:3840 1800:7080 1900:76c0; do
+  for pair in "$GBMC_BR_ADV_LEGACY_MARK:10" 700:2bc0 800:3200 900:3840 1800:7080 1900:76c0; do
     want="${pair%:*}"
     hex="${pair#*:}"
     gbmc_br_adv_pfx pfx 2002:a05:66d0:476a:fd01::1 "$want" || fail
@@ -220,20 +230,20 @@ test_adv_pfx_metric() {
   # Full 12-bit range (0..4095) in the upper 12 bits of the last hextet
   gbmc_br_adv_pfx pfx 2002:a05:66d0:476a:fd01::1 0 || fail
   expect_streq "$pfx" '2002:a05:66d0:476a::'
+  gbmc_br_adv_metric metric "$pfx" || fail
+  expect_numeq "$metric" 0
   gbmc_br_adv_pfx pfx 2002:a05:66d0:476a:fd01::1 4095 || fail
   expect_streq "$pfx" '2002:a05:66d0:476a::fff0'
+  gbmc_br_adv_metric metric "$pfx" || fail
+  expect_numeq "$metric" 4095
   for metric in -1 4096 10000 abc ''; do
     expect_err 1 gbmc_br_adv_pfx pfx 2002:a05:66d0:476a:fd01::1 "$metric"
   done
-  # Heads predating the encoding or non-head metrics
-  for pfx in 2002:a05:66d0:476a:: 2002:a05:66d0:476a::1 \
-      2002:a05:66d0:476a:fd01::3200 2002:a05:66d0:476a::3201 \
-      2002:a05:66d0:476a::3e80 2002:a05:66d0:476a::8200; do
-    metric=x
-    gbmc_br_adv_metric metric "$pfx" || fail
-    expect_numeq "$metric" 0
+  # Non-zero bits outside the /64 and upper 12 bits of the last hextet fail
+  for pfx in 2002:a05:66d0:476a::1 2002:a05:66d0:476a:fd01::3200 \
+      2002:a05:66d0:476a::3201 z::; do
+    expect_err 1 gbmc_br_adv_metric metric "$pfx"
   done
-  expect_err 1 gbmc_br_adv_metric metric 'z::'
 }
 
 test_stale_key_replace() {
@@ -367,7 +377,7 @@ test_rt_cache() {
   local ev
   for ev in 'addr' \
       'route 2001:db8::/64 dev gbmcbr proto kernel metric 256 pref medium' \
-      'route 2001:db8::3200/124 via fe80::9 dev gbmcbr proto ra metric 1024' \
+      'route 2001:db8::3200/125 via fe80::9 dev gbmcbr proto ra metric 1024' \
       'route local 2001:db8::1 dev gbmcbr table local proto kernel metric 0'; do
     change="${ev%% *}"
     route="${ev#* }"
@@ -467,8 +477,10 @@ test_disabled_load() {
 test_adv_withdraw() {
   reset_state
   local conf="$NETD/00-bmc-gbmcbr.network.d/70-ip-hybrid-route.conf"
-  local wd="$NETD/00-bmc-gbmcbr.network.d/45-withdrawn-IPv6RoutePrefix-2001:db8:1:2::3200_124.conf"
-  local adv=$'[IPv6RoutePrefix]\nRoute=2001:db8:1:2::3200/124\nLifetimeSec=120\n'
+  local wd125="$NETD/00-bmc-gbmcbr.network.d/45-withdrawn-IPv6RoutePrefix-2001:db8:1:2::3200_125.conf"
+  local wd124="$NETD/00-bmc-gbmcbr.network.d/45-withdrawn-IPv6RoutePrefix-2001:db8:1:2::10_124.conf"
+  local adv=$'[IPv6RoutePrefix]\nRoute=2001:db8:1:2::10/124\nLifetimeSec=120\n'
+  adv+=$'[IPv6RoutePrefix]\nRoute=2001:db8:1:2::3200/125\nLifetimeSec=120\n'
   local up='default via fe80::1 dev front0 proto static src 2001:db8:1:2::1 metric 800 pref medium'
   gbmc_br_gw_src_ips=([2001:db8:1:2::1]=15)
   mock_defaults=("$up" 'default via fe80::9 dev gbmcbr proto static src 2001:db8:1:2::1 metric 1080 pref medium')
@@ -476,37 +488,41 @@ test_adv_withdraw() {
   local cur=
   IFS= read -r -d '' cur <"$conf"
   expect_streq "$cur" "$adv"
-  expect_keys gbmc_br_gw_src_adv_cur 2001:db8:1:2::3200
+  expect_keys gbmc_br_gw_src_adv_cur 2001:db8:1:2::3200/125 2001:db8:1:2::10/124
 
-  # A linkdown route is withdrawn right away
+  # A linkdown route is withdrawn right away along with its marked /124
   mock_defaults=("${up/ pref medium/ linkdown pref medium}")
   gbmc_br_gw_src_adv_update
   [ ! -e "$conf" ] || fail
-  [ -e "$wd" ] || fail
+  [ -e "$wd125" ] || fail
+  [ -e "$wd124" ] || fail
   expect_keys gbmc_br_gw_src_adv_cur
 
   # And advertised again once it is back
   mock_defaults=("$up")
   gbmc_br_gw_src_adv_update
-  [ ! -e "$wd" ] || fail
+  [ ! -e "$wd125" ] || fail
+  [ ! -e "$wd124" ] || fail
   [ -e "$conf" ] || fail
 
-  # A route that goes missing is kept for the grace period
+  # A route that goes missing is kept for the grace period along with its /124
   mock_defaults=()
   gbmc_br_gw_src_adv_update
   [ -e "$conf" ] || fail
-  [ ! -e "$wd" ] || fail
+  [ ! -e "$wd125" ] || fail
+  [ ! -e "$wd124" ] || fail
   expect_numeq "${mock_timers[gbmc-br-gw-src-adv]-}" "$GBMC_BR_RA_GRACE"
   MOCK_NOW=$(( MOCK_NOW + GBMC_BR_RA_GRACE ))
   gbmc_br_gw_src_adv_update
   [ ! -e "$conf" ] || fail
-  [ -e "$wd" ] || fail
+  [ -e "$wd125" ] || fail
+  [ -e "$wd124" ] || fail
 
-  # A restart picks up what the previous instance advertised
+  # A restart picks up what the previous instance advertised (both /125 and /124)
   gbmc_br_gw_src_adv_cur=()
   write_gw_conf gbmcbr 70-ip-hybrid-route.conf "$adv"
   gbmc_br_gw_src_adv_load
-  expect_keys gbmc_br_gw_src_adv_cur 2001:db8:1:2::3200
+  expect_keys gbmc_br_gw_src_adv_cur 2001:db8:1:2::3200/125 2001:db8:1:2::10/124
 }
 
 test_br_update() {
@@ -515,12 +531,12 @@ test_br_update() {
     [2001:db8:1:2:fd02::]=10
     [2001:db8:1:3:fd02::]=10)
   gbmc_br_gw_src_br_routes=(
-    [2001:db8:1:2::2bc0]=fe80::1
-    [2001:db8:1:2::3200]=fe80::1
-    [2001:db8:1:3::3840]=fe80::1
-    [2001:db8:1:2::7080]=fe80::1
-    [2001:db8:1:3::76c0]=fe80::1
-    [2001:db8:1:2::1]=fe80::2)
+    [2001:db8:1:2::2bc0/125]=fe80::1
+    [2001:db8:1:2::3200/125]=fe80::1
+    [2001:db8:1:3::3840/125]=fe80::1
+    [2001:db8:1:2::7080/125]=fe80::1
+    [2001:db8:1:3::76c0/125]=fe80::1
+    [2001:db8:1:2::1/124]=fe80::2)
   gbmc_br_gw_src_br_update
   expect_keys gbmc_br_gw_src_br_installed 1070 1080 1090 1101 2080 2090
   expect_streq "${gbmc_br_gw_src_br_installed[1070]}" 'fe80::1 2001:db8:1:2:fd02::'
@@ -545,13 +561,13 @@ test_br_legacy_failover() {
 
   # Legacy head fe80::1 advertises front /124; a second legacy peer fe80::2
   # advertises its own /124 and an encoded peer fe80::3 advertises a cached
-  # fallback (2080).
+  # fallback (/125 -> 2080).
   change=route action=add
   route='2001:db8:1:2::/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
   gbmc_br_gw_src_hook
   route='2001:db8:1:2::1/124 via fe80::2 dev gbmcbr proto ra metric 1024 pref medium'
   gbmc_br_gw_src_hook
-  route='2001:db8:1:3::7080/124 via fe80::3 dev gbmcbr proto ra metric 1024 pref medium'
+  route='2001:db8:1:3::7080/125 via fe80::3 dev gbmcbr proto ra metric 1024 pref medium'
   gbmc_br_gw_src_hook
   gbmc_br_gw_src_br_update
   expect_keys gbmc_br_gw_src_br_installed 1100 1101 2082
@@ -564,12 +580,12 @@ test_br_legacy_failover() {
   change=route action=del
   route='2001:db8:1:2::/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
   gbmc_br_gw_src_hook
-  expect_keys gbmc_br_gw_src_br_gone '2001:db8:1:2::'
+  expect_keys gbmc_br_gw_src_br_gone '2001:db8:1:2::/124'
 
   change=route action=add
   route='2001:db8:1:3:fd01::/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
   gbmc_br_gw_src_hook
-  expect_keys gbmc_br_gw_src_br_routes '2001:db8:1:3:fd01::' '2001:db8:1:2::1' '2001:db8:1:3::7080'
+  expect_keys gbmc_br_gw_src_br_routes '2001:db8:1:3:fd01::/124' '2001:db8:1:2::1/124' '2001:db8:1:3::7080/125'
   expect_keys gbmc_br_gw_src_br_gone
   gbmc_br_gw_src_br_update
   expect_keys gbmc_br_gw_src_br_installed 1100 1101 2082
@@ -581,12 +597,12 @@ test_br_legacy_failover() {
   change=route action=del
   route='2001:db8:1:2::/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
   gbmc_br_gw_src_hook
-  expect_keys gbmc_br_gw_src_br_routes '2001:db8:1:3:fd01::' '2001:db8:1:2::1' '2001:db8:1:3::7080'
+  expect_keys gbmc_br_gw_src_br_routes '2001:db8:1:3:fd01::/124' '2001:db8:1:2::1/124' '2001:db8:1:3::7080/125'
   expect_keys gbmc_br_gw_src_br_gone
 
   # Encoded live peer (1070) still wins primary_ip_from_br over legacy peers (1100).
   change=route action=add
-  route='2001:db8:1:2::2bc0/124 via fe80::3 dev gbmcbr proto ra metric 1024 pref medium'
+  route='2001:db8:1:2::2bc0/125 via fe80::3 dev gbmcbr proto ra metric 1024 pref medium'
   gbmc_br_gw_src_hook
   gbmc_br_gw_src_br_update
   expect_streq "$primary_ip_from_br" '2001:db8:1:2::2bc0'
@@ -641,11 +657,11 @@ test_br_legacy_slaac_route() {
   [ ! -e "$wd" ] || fail
 
   # A restart picks up the previously advertised /128 and withdraws it if the
-  # head has upgraded to encoded /124 routes.
+  # head has upgraded to encoded /125 routes.
   gbmc_br_gw_src_br_slaac_cur=()
   gbmc_br_gw_src_br_slaac_load
   expect_keys gbmc_br_gw_src_br_slaac_cur "$slaac"
-  gbmc_br_gw_src_br_routes=([2001:db8:1:2::3200]=fe80::1)
+  gbmc_br_gw_src_br_routes=([2001:db8:1:2::3200/125]=fe80::1)
   gbmc_br_gw_src_br_update
   expect_keys gbmc_br_gw_src_br_installed 1080
   expect_streq "${gbmc_br_gw_src_br_installed[1080]}" "fe80::1 $slaac"
@@ -1110,6 +1126,172 @@ test_primary_survives_update_before_own_route_event() {
   expect_numeq "$mock_reloads" "$reloads_before"
   expect_streq "${gbmc_br_gw_src_conf["front0 700"]-}" "fe80::1 $front_ip"
   [ -e "$front_conf" ] || fail
+}
+
+test_adv_125_and_marked_124() {
+  reset_state
+  local conf="$NETD/00-bmc-gbmcbr.network.d/70-ip-hybrid-route.conf"
+  local wd_front124="$NETD/00-bmc-gbmcbr.network.d/45-withdrawn-IPv6RoutePrefix-2001:db8:1:2::10_124.conf"
+  local wd_ncsi124="$NETD/00-bmc-gbmcbr.network.d/45-withdrawn-IPv6RoutePrefix-2001:db8:1:3::10_124.conf"
+  local pri='default via fe80::1 dev front0 proto static src 2001:db8:1:2:: metric 700 pref medium'
+  local front_live='default via fe80::1 dev front0 proto static src 2001:db8:1:2:: metric 800 pref medium'
+  local ncsi_live='default via fe80::2 dev ncsi0 proto static src 2001:db8:1:3:fd01:: metric 900 pref medium'
+  local front_fb='default via fe80::1 dev front0 proto static src 2001:db8:1:2:: metric 1800 pref medium'
+  local ncsi_fb='default via fe80::2 dev ncsi0 proto static src 2001:db8:1:3:fd01:: metric 1900 pref medium'
+  gbmc_br_gw_src_ips=([2001:db8:1:2::]=7 [2001:db8:1:3:fd01::]=9)
+
+  # Live front, live NCSI, primary and both fallbacks advertise five /125s
+  # and exactly one marked /124 for the lowest-metric route (front /64).
+  mock_defaults=("$pri" "$front_live" "$ncsi_live" "$front_fb" "$ncsi_fb")
+  gbmc_br_gw_src_adv_update
+  expect_keys gbmc_br_gw_src_adv_cur \
+    2001:db8:1:2::2bc0/125 2001:db8:1:2::3200/125 2001:db8:1:3::3840/125 \
+    2001:db8:1:2::7080/125 2001:db8:1:3::76c0/125 2001:db8:1:2::10/124
+  [ -e "$conf" ] || fail
+
+  # Front goes away transiently: within grace the /124 does not change.
+  local reloads_before="$mock_reloads"
+  mock_defaults=("$ncsi_live" "$front_fb" "$ncsi_fb")
+  gbmc_br_gw_src_adv_update
+  expect_numeq "$mock_reloads" "$reloads_before"
+  expect_keys gbmc_br_gw_src_adv_cur \
+    2001:db8:1:2::2bc0/125 2001:db8:1:2::3200/125 2001:db8:1:3::3840/125 \
+    2001:db8:1:2::7080/125 2001:db8:1:3::76c0/125 2001:db8:1:2::10/124
+  [ ! -e "$wd_front124" ] || fail
+
+  # After grace expires, the /124 moves to the NCSI /64 and the old /124 is
+  # withdrawn immediately in the same update.
+  MOCK_NOW=$(( MOCK_NOW + GBMC_BR_RA_GRACE ))
+  gbmc_br_gw_src_adv_update
+  expect_keys gbmc_br_gw_src_adv_cur \
+    2001:db8:1:3::3840/125 2001:db8:1:2::7080/125 2001:db8:1:3::76c0/125 \
+    2001:db8:1:3::10/124
+  [ -e "$wd_front124" ] || fail
+  [ ! -e "$wd_ncsi124" ] || fail
+
+  # Restore front, then mark front linkdown: /124 moves without waiting for grace.
+  mock_defaults=("$pri" "$front_live" "$ncsi_live" "$front_fb" "$ncsi_fb")
+  gbmc_br_gw_src_adv_update
+  [ ! -e "$wd_front124" ] || fail
+  [ -e "$wd_ncsi124" ] || fail
+  mock_defaults=(
+    "${pri/ pref medium/ linkdown pref medium}"
+    "${front_live/ pref medium/ linkdown pref medium}"
+    "$ncsi_live"
+    "${front_fb/ pref medium/ linkdown pref medium}"
+    "$ncsi_fb")
+  gbmc_br_gw_src_adv_update
+  expect_keys gbmc_br_gw_src_adv_cur \
+    2001:db8:1:3::3840/125 2001:db8:1:3::76c0/125 2001:db8:1:3::10/124
+  [ -e "$wd_front124" ] || fail
+  [ ! -e "$wd_ncsi124" ] || fail
+
+  # No live uplink: /124 follows the 1800 fallback and both fallback /125s stay advertised.
+  mock_defaults=("$front_fb" "$ncsi_fb")
+  MOCK_NOW=$(( MOCK_NOW + GBMC_BR_RA_GRACE ))
+  gbmc_br_gw_src_adv_update
+  MOCK_NOW=$(( MOCK_NOW + GBMC_BR_RA_GRACE ))
+  gbmc_br_gw_src_adv_update
+  expect_keys gbmc_br_gw_src_adv_cur \
+    2001:db8:1:2::7080/125 2001:db8:1:3::76c0/125 2001:db8:1:2::10/124
+  [ ! -e "$wd_front124" ] || fail
+  [ -e "$wd_ncsi124" ] || fail
+
+  # Restart with a previous instance's encoded /124s in the conf: they are
+  # withdrawn immediately and only the single marked /124 remains.
+  local old_conf=$'[IPv6RoutePrefix]\nRoute=2001:db8:1:2::3200/124\nLifetimeSec=120\n'
+  old_conf+=$'[IPv6RoutePrefix]\nRoute=2001:db8:1:3::76c0/124\nLifetimeSec=120\n'
+  gbmc_br_gw_src_adv_cur=()
+  gbmc_br_gw_src_adv_gone=()
+  write_gw_conf gbmcbr 70-ip-hybrid-route.conf "$old_conf"
+  gbmc_br_gw_src_adv_load
+  expect_keys gbmc_br_gw_src_adv_cur 2001:db8:1:2::3200/124 2001:db8:1:3::76c0/124
+  mock_defaults=("$front_live" "$ncsi_fb")
+  gbmc_br_gw_src_adv_update
+  expect_keys gbmc_br_gw_src_adv_cur \
+    2001:db8:1:2::3200/125 2001:db8:1:3::76c0/125 2001:db8:1:2::10/124
+  [ -e "$NETD/00-bmc-gbmcbr.network.d/45-withdrawn-IPv6RoutePrefix-2001:db8:1:2::3200_124.conf" ] || fail
+  [ -e "$NETD/00-bmc-gbmcbr.network.d/45-withdrawn-IPv6RoutePrefix-2001:db8:1:3::76c0_124.conf" ] || fail
+}
+
+test_br_marked_124_and_mixed_gateways() {
+  reset_state
+  local br_conf="$NETD/00-bmc-gbmcbr.network.d/$GBMC_BR_GW_SRC_CONF"
+  gbmc_br_gw_src_ips=(
+    [2001:db8:1:2:fd02::]=9
+    [2001:db8:1:3:fd02::]=9)
+  gbmc_br_gw_tables=([fe80::1]=3000 [fe80::2]=3001)
+  gbmc_br_table_gws=([3000]=fe80::1 [3001]=fe80::2)
+
+  # Marked /124 add and /123 route events are ignored: map stays empty, no deferral is requested.
+  change=route action=add
+  route='2001:db8:1:2::10/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  route='2001:db8:1:2::3200/123 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  expect_keys gbmc_br_gw_src_br_routes
+  expect_numeq "$mock_defers" 0
+
+  # Split order: deferral fires after marked /124 and before /125s arrive.
+  # No 1100 route, no gbmcbr drop-in write, no reload.
+  local reloads_before="$mock_reloads"
+  change=defer
+  gbmc_br_gw_src_hook
+  expect_keys gbmc_br_gw_src_br_installed
+  [ ! -e "$br_conf" ] || fail
+  expect_numeq "$mock_reloads" "$reloads_before"
+
+  # Then the /125s arrive (including NCSI fallback 1900 while front is live).
+  change=route action=add
+  route='2001:db8:1:2::2bc0/125 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  route='2001:db8:1:2::3200/125 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  route='2001:db8:1:2::7080/125 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  route='2001:db8:1:3::76c0/125 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  change=defer
+  gbmc_br_gw_src_hook
+  expect_keys gbmc_br_gw_src_br_installed 1070 1080 2080 2090
+  expect_streq "${gbmc_br_gw_src_br_installed[2090]}" 'fe80::1 2001:db8:1:3:fd02::'
+  # Tray keeps From=<ncsi /80> policy rule while head NCSI is fallback-only and front is live.
+  local cur=
+  IFS= read -r -d '' cur <"$br_conf" || true
+  [[ $cur == *'From=2001:db8:1:3:fd02::/80'* ]] || fail
+  [[ $cur == *'From=2001:db8:1:2:fd02::/80'* ]] || fail
+
+  # Same gateway downgraded to a legacy head sends an unmarked /124: stored as legacy.
+  change=route action=add
+  route='2001:db8:1:2::/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  expect_streq "${gbmc_br_gw_src_br_routes[2001:db8:1:2::/124]-}" fe80::1
+  gbmc_br_gw_src_br_update
+  expect_streq "${gbmc_br_gw_src_br_installed[1100]-}" 'fe80::1 2001:db8:1:2:fd02::'
+
+  # Mixed gateways: unmarked /124 from gateway A (fe80::1) gets 1100 and
+  # /125s from gateway B (fe80::2) get 1071..2091 (rank 1).
+  reset_state
+  gbmc_br_gw_src_ips=(
+    [2001:db8:1:2:fd02::]=9
+    [2001:db8:1:3:fd02::]=9)
+  change=route action=add
+  route='2001:db8:1:2::/124 via fe80::1 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  route='2001:db8:1:2::10/124 via fe80::2 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  route='2001:db8:1:2::2bc0/125 via fe80::2 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  route='2001:db8:1:3::3840/125 via fe80::2 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  route='2001:db8:1:3::76c0/125 via fe80::2 dev gbmcbr proto ra metric 1024 pref medium'
+  gbmc_br_gw_src_hook
+  gbmc_br_gw_src_br_update
+  expect_keys gbmc_br_gw_src_br_installed 1100 1071 1091 2091
+  expect_streq "${gbmc_br_gw_src_br_installed[1100]}" 'fe80::1 2001:db8:1:2:fd02::'
+  expect_streq "${gbmc_br_gw_src_br_installed[1071]}" 'fe80::2 2001:db8:1:2:fd02::'
+  expect_streq "${gbmc_br_gw_src_br_installed[1091]}" 'fe80::2 2001:db8:1:3:fd02::'
+  expect_streq "${gbmc_br_gw_src_br_installed[2091]}" 'fe80::2 2001:db8:1:3:fd02::'
 }
 
 main

@@ -44,25 +44,32 @@ primary_ip_from_br=""
 declare -A gbmc_br_gw_src_rt_cache=()
 gbmc_br_gw_src_rt_gen=0
 
-# Default routes are shared with the BMCs behind gbmcbr by advertising a /124
-# route prefix for each one. The first 64 bits are those of the route source
-# and the upper 12 bits of the last hextet hold the route metric (0..4095),
-# e.g. 2002:a05:66d0:476a::3200/124 for a front panel route (metric 800 = 0x320)
-# sourced from 2002:a05:66d0:476a::. The /124 only clears the last nibble,
-# which is always 0.
+# Default routes are shared with the BMCs behind gbmcbr by advertising route
+# prefixes whose first 64 bits are those of the route source, bytes 8..13 are
+# zero, and the upper 12 bits of the last hextet hold a value (low nibble 0):
+#   /125  One per default route, encoding the route metric (0..4095), e.g.
+#         2002:a05:66d0:476a::3200/125 for a front panel route (800 = 0x320).
+#         Bit 3 of the last hextet is spare and must be 0.
+#   /124  Exactly one, for the most preferred route, with value
+#         GBMC_BR_ADV_LEGACY_MARK (1 = ::10/124). Legacy trays only match /124
+#         and use the /64; metric-aware trays recognize the marker and ignore
+#         it, treating only unmarked /124s as legacy heads.
+GBMC_BR_ADV_LEGACY_MARK=1
 GBMC_BR_GW_SRC_ADV_CONFS=(/run/systemd/network/{00,}-bmc-gbmcbr.network.d/70-ip-hybrid-route.conf)
 # Routes we stop advertising are withdrawn with gbmc_br_ra_withdraw(), as RAs
-# just leaving them out don't remove them. Advertised route prefixes, starting
-# with the ones a previous instance left behind, see gbmc_br_gw_src_adv_load().
+# just leaving them out don't remove them. Advertised route prefixes (with
+# length), starting with the ones a previous instance left behind, see
+# gbmc_br_gw_src_adv_load().
 declare -A gbmc_br_gw_src_adv_cur=()
-# Advertised route prefix that went missing -> uptime when we withdraw it,
-# after GBMC_BR_RA_GRACE seconds
+# Advertised route prefix (with length) that went missing -> uptime when we
+# withdraw it, after GBMC_BR_RA_GRACE seconds
 declare -A gbmc_br_gw_src_adv_gone=()
 
-# Advertised route prefix -> gateway, for trays
+# Advertised route prefix (with length) -> gateway, for trays
 declare -A gbmc_br_gw_src_br_routes=()
-# Advertised route prefix -> uptime when we give up on it coming back, for
-# trays, after GBMC_BR_RA_GRACE seconds. A gbmc_ip_monitor_grace_start() map.
+# Advertised route prefix (with length) -> uptime when we give up on it coming
+# back, for trays, after GBMC_BR_RA_GRACE seconds. A
+# gbmc_ip_monitor_grace_start() map.
 # shellcheck disable=SC2034  # used by name
 declare -A gbmc_br_gw_src_br_gone=()
 # Installed default route metric -> "<gateway> <source>", for trays
@@ -70,7 +77,7 @@ declare -A gbmc_br_gw_src_br_installed=()
 # Legacy heads have no on-link route for the stateless /80 of their own
 # allocations, only an unreachable route covering them, so they drop replies
 # to our SLAAC address. Advertise a /128 RA route for each SLAAC source we
-# install through a legacy (unencoded) /124 so the head routes replies back.
+# install through an unmarked legacy /124 so the head routes replies back.
 GBMC_BR_GW_SRC_SLAAC_CONF=75-gw-src-slaac.conf
 declare -A gbmc_br_gw_src_br_slaac_cur=()
 
@@ -105,11 +112,12 @@ gbmc_br_tray_metric() {
   tray_metric_out=$(( (metric / base + 1) * base + metric % base / 10 ))
 }
 
-# Builds the advertised /124 prefix (without length) for a head default route.
+# Builds an advertised prefix (without length) from a source address and a
+# 12-bit value (route metric for /125, or GBMC_BR_ADV_LEGACY_MARK for /124).
 # Arguments:
 #   $1: Output variable for the prefix
 #   $2: Route source address
-#   $3: Route metric (0..4095)
+#   $3: 12-bit value (0..4095)
 # shellcheck disable=SC2034  # namerefs
 gbmc_br_adv_pfx() {
   local -n adv_pfx_out="$1"
@@ -127,11 +135,11 @@ gbmc_br_adv_pfx() {
   adv_pfx_out="$(ip_bytes_to_str adv_bytes)"
 }
 
-# Decodes the head route metric from an advertised /124 prefix. Prefixes from
-# BMCs predating the encoding decode as 0, including ones whose last hextet
-# isn't a head route metric.
+# Decodes the raw 12-bit value from an advertised prefix (without length).
+# Fails if the address isn't valid or any bits outside the /64 and the upper
+# 12 bits of the last hextet are set.
 # Arguments:
-#   $1: Output variable for the metric
+#   $1: Output variable for the 12-bit value
 #   $2: Advertised prefix (without length)
 # shellcheck disable=SC2034  # namerefs
 gbmc_br_adv_metric() {
@@ -139,16 +147,12 @@ gbmc_br_adv_metric() {
   local pfx="$2"
   local adv_bytes=()
   ip_to_bytes adv_bytes "$pfx" || return
-  adv_metric_out=0
   local i
   for (( i = 8; i < 14; ++i )); do
-    (( adv_bytes[i] == 0 )) || return 0
+    (( adv_bytes[i] == 0 )) || return 1
   done
-  (( (adv_bytes[15] & 0x0f) == 0 )) || return 0
-  local m=$(( (adv_bytes[14] << 4) | (adv_bytes[15] >> 4) ))
-  local tray
-  gbmc_br_tray_metric tray "$m" || return 0
-  adv_metric_out="$m"
+  (( (adv_bytes[15] & 0x0f) == 0 )) || return 1
+  adv_metric_out=$(( (adv_bytes[14] << 4) | (adv_bytes[15] >> 4) ))
 }
 
 # Writes the drop-in with our routes for an interface, see
@@ -403,9 +407,9 @@ gbmc_br_gw_src_adv_update() {
       local pfx
       gbmc_br_adv_pfx pfx "$src" "$metric" || continue
       if [[ $route == *' dead '* || $route == *' linkdown '* ]]; then
-        down["$pfx"]=1
+        down["$pfx/125"]=1
       else
-        pfxs["$pfx"]=1
+        pfxs["$pfx/125"]=1
       fi
     done < <(ip -6 route show default 2>/dev/null)
   fi
@@ -415,6 +419,7 @@ gbmc_br_gw_src_adv_update() {
   local pfx
   local next=
   for pfx in "${!gbmc_br_gw_src_adv_cur[@]}"; do
+    [[ $pfx == */124 ]] && continue
     if [[ -n ${pfxs["$pfx"]-} ]]; then
       unset 'gbmc_br_gw_src_adv_gone[$pfx]'
       continue
@@ -437,12 +442,38 @@ gbmc_br_gw_src_adv_update() {
     fi
     unset 'gbmc_br_gw_src_adv_gone[$pfx]'
     unset 'gbmc_br_gw_src_adv_cur[$pfx]'
-    gbmc_br_ra_withdraw IPv6RoutePrefix "$pfx/124"
+    gbmc_br_ra_withdraw IPv6RoutePrefix "$pfx"
+  done
+  # Derive a single marked /124 from the lowest-metric advertised /125 for
+  # legacy trays. Old /124s are withdrawn right away so a legacy tray never
+  # sees two /124s at once.
+  local best_metric=
+  local best_pfx=
+  for pfx in "${!pfxs[@]}"; do
+    local adv_m
+    gbmc_br_adv_metric adv_m "${pfx%/*}" || continue
+    if [[ -z $best_metric ]] || (( adv_m < best_metric )) ||
+       { (( adv_m == best_metric )) && [[ $pfx < $best_pfx ]]; }; then
+      best_metric="$adv_m"
+      best_pfx="$pfx"
+    fi
+  done
+  if [[ -n $best_pfx ]]; then
+    local legacy_pfx
+    if gbmc_br_adv_pfx legacy_pfx "${best_pfx%/*}" "$GBMC_BR_ADV_LEGACY_MARK"; then
+      pfxs["$legacy_pfx/124"]=1
+    fi
+  fi
+  for pfx in "${!gbmc_br_gw_src_adv_cur[@]}"; do
+    [[ $pfx == */124 && -z ${pfxs["$pfx"]-} ]] || continue
+    unset 'gbmc_br_gw_src_adv_gone[$pfx]'
+    unset 'gbmc_br_gw_src_adv_cur[$pfx]'
+    gbmc_br_ra_withdraw IPv6RoutePrefix "$pfx"
   done
   for pfx in "${!pfxs[@]}"; do
     [[ -z ${gbmc_br_gw_src_adv_cur["$pfx"]-} ]] || continue
     gbmc_br_gw_src_adv_cur["$pfx"]=1
-    gbmc_br_ra_unwithdraw IPv6RoutePrefix "$pfx/124"
+    gbmc_br_ra_unwithdraw IPv6RoutePrefix "$pfx"
   done
   if [[ -n $next ]]; then
     gbmc_ip_monitor_timer gbmc-br-gw-src-adv $(( next - now ))
@@ -451,7 +482,7 @@ gbmc_br_gw_src_adv_update() {
   local contents=
   while read -r pfx; do
     [[ -n $pfx ]] || continue
-    contents+="[IPv6RoutePrefix]"$'\n'"Route=$pfx/124"$'\n'
+    contents+="[IPv6RoutePrefix]"$'\n'"Route=$pfx"$'\n'
     contents+="LifetimeSec=$GBMC_BR_RA_LIFETIME"$'\n'
   done < <(printf '%s\n' "${!pfxs[@]}" | sort)
 
@@ -469,9 +500,8 @@ gbmc_br_gw_src_adv_load() {
   gbmc_br_ra_conf_entries entries "${GBMC_BR_GW_SRC_ADV_CONFS[0]##*/}"
   local entry
   for entry in "${entries[@]}"; do
-    [[ $entry == 'IPv6RoutePrefix '*/124 ]] || continue
-    entry="${entry#* }"
-    gbmc_br_gw_src_adv_cur["${entry%/124}"]=1
+    [[ $entry == 'IPv6RoutePrefix '*/12[45] ]] || continue
+    gbmc_br_gw_src_adv_cur["${entry#* }"]=1
   done
 }
 gbmc_br_gw_src_adv_load
@@ -904,11 +934,11 @@ gbmc_br_gw_src_br_src() {
 # Forgets an advertisement from the head that was removed and didn't come back
 # within the grace period, see gbmc_ip_monitor_grace_expire().
 # Arguments:
-#   $1: Advertised prefix (without length)
+#   $1: Advertised prefix (with length)
 gbmc_br_gw_src_br_forget() {
   local pfx="$1"
   # Make sure we didn't miss it coming back
-  [[ -z "$(ip -6 route show "$pfx/124" dev gbmcbr 2>/dev/null)" ]] || return 0
+  [[ -z "$(ip -6 route show "$pfx" dev gbmcbr 2>/dev/null)" ]] || return 0
   echo "gBMC Bridge default route advertisement removed: $pfx" >&2
   unset 'gbmc_br_gw_src_br_routes[$pfx]'
   # gbmc_br_from_ra_pfx_gw() can depend on it
@@ -969,22 +999,23 @@ gbmc_br_gw_src_br_update() {
   local pfx
   for pfx in "${!gbmc_br_gw_src_br_routes[@]}"; do
     local gw="${gbmc_br_gw_src_br_routes["$pfx"]}"
+    local addr="${pfx%/*}"
     local metric tray_metric
-    gbmc_br_adv_metric metric "$pfx" || continue
-    if (( metric == 0 )); then
+    if [[ $pfx == */124 ]]; then
       tray_metric="$GBMC_ROUTE_METRIC_TRAY_LEGACY"
     else
+      gbmc_br_adv_metric metric "$addr" || continue
       gbmc_br_tray_metric tray_metric "$metric" || continue
     fi
     (( tray_metric += gw_rank["$gw"] ))
     if [[ -z $best_metric ]] || (( tray_metric < best_metric )); then
       best_metric="$tray_metric"
-      best_pfx="$pfx"
+      best_pfx="$addr"
     fi
     local src
-    gbmc_br_gw_src_br_src src "$pfx" || continue
+    gbmc_br_gw_src_br_src src "$addr" || continue
     want["$tray_metric"]="$gw $src"
-    if (( metric == 0 )) && gbmc_br_is_slaac "$src"; then
+    if [[ $pfx == */124 ]] && gbmc_br_is_slaac "$src"; then
       want_legacy_slaac["$tray_metric"]="$src"
     fi
   done
@@ -1045,7 +1076,7 @@ gbmc_br_gw_src_br_update() {
 }
 
 gbmc_br_gw_src_hook() {
-  local br_route_regex='^[0-9a-f:]+/124 .*dev gbmcbr( |$)'
+  local br_route_regex='^[0-9a-f:]+/12[45] .*dev gbmcbr( |$)'
   gbmc_br_gw_src_rt_invalidate || true
   # shellcheck disable=SC2154
   if [[ $change == init || $change == defer ]]; then
@@ -1211,9 +1242,15 @@ gbmc_br_gw_src_hook() {
     gbmc_br_gw_src_update_later
     # Our sources for the routes through the head might have changed
     gbmc_br_gw_src_br_update_later
-  # check route on gbmcbr with /124 address
+  # check route on gbmcbr with /124 or /125 address
   elif [[ $change == route && $route =~ $br_route_regex ]]; then
-    local brpfx="${route%%/124 *}"
+    local brpfx="${route%% *}"
+    local br_mark=
+    if [[ $brpfx == */124 ]] &&
+       gbmc_br_adv_metric br_mark "${brpfx%/*}" &&
+       (( br_mark == GBMC_BR_ADV_LEGACY_MARK )); then
+      return 0
+    fi
     if [[ $action == add ]]; then
       [[ $route =~ ' via '([^ ]+) ]] || return 0
       local gw="${BASH_REMATCH[1]}"
@@ -1221,17 +1258,14 @@ gbmc_br_gw_src_hook() {
       # Legacy heads only advertise one /124 at a time and overwrite it without
       # withdrawing the old prefix, so a new legacy /124 from the same gateway
       # supersedes any prior legacy /124 from it immediately.
-      local metric=
-      if gbmc_br_adv_metric metric "$brpfx" && (( metric == 0 )); then
-        local old_pfx old_metric
+      if [[ $brpfx == */124 ]]; then
+        local old_pfx
         for old_pfx in "${!gbmc_br_gw_src_br_routes[@]}"; do
-          [[ $old_pfx != "$brpfx" && ${gbmc_br_gw_src_br_routes["$old_pfx"]} == "$gw" ]] ||
-            continue
-          if gbmc_br_adv_metric old_metric "$old_pfx" && (( old_metric == 0 )); then
-            gbmc_ip_monitor_grace_clear gbmc_br_gw_src_br_gone "$old_pfx"
-            unset 'gbmc_br_gw_src_br_routes[$old_pfx]'
-            gbmc_ip_monitor_defer
-          fi
+          [[ $old_pfx == */124 && $old_pfx != "$brpfx" &&
+             ${gbmc_br_gw_src_br_routes["$old_pfx"]} == "$gw" ]] || continue
+          gbmc_ip_monitor_grace_clear gbmc_br_gw_src_br_gone "$old_pfx"
+          unset 'gbmc_br_gw_src_br_routes[$old_pfx]'
+          gbmc_ip_monitor_defer
         done
       fi
       if [[ ${gbmc_br_gw_src_br_routes["$brpfx"]-} != "$gw" ]]; then
