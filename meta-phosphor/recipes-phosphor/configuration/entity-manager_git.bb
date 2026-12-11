@@ -26,9 +26,7 @@ PACKAGECONFIG[validate-json] = "\
     ${PYTHON_PN}-jsonschema-native ${PYTHON_PN}-referencing"
 PV = "0.1+git${SRCPV}"
 
-SRC_URI = "git://github.com/openbmc/entity-manager.git;branch=master;protocol=https \
-           file://blocklist.json \
-          "
+SRC_URI = "git://github.com/openbmc/entity-manager.git;branch=master;protocol=https"
 
 SYSTEMD_PACKAGES = "${PN} ${EXTRA_ENTITY_MANAGER_PACKAGES}"
 SYSTEMD_SERVICE:${PN} = "xyz.openbmc_project.EntityManager.service"
@@ -46,13 +44,24 @@ EXTRA_ENTITY_MANAGER_PACKAGES = " \
     "
 
 do_install:append() {
-    install -D ${UNPACKDIR}/blocklist.json ${D}${datadir}/${BPN}/blacklist.json
+    # Downstream layers may provide block-list.json via file://.
+    # Install whichever was fetched (flat or in override subdirs),
+    # falling back to upstream meson default when none provided.
+    if [ -e ${UNPACKDIR}/block-list.json ]; then
+        install -m 0644 -D ${UNPACKDIR}/block-list.json ${D}${datadir}/${BPN}/block-list.json
+    else
+        for f in ${UNPACKDIR}/*/block-list.json; do
+            [ -e "$f" ] || continue
+            install -m 0644 -D "$f" ${D}${datadir}/${BPN}/block-list.json
+            break
+        done
+    fi
 }
 
 FILES:${PN} += " \
     ${datadir}/dbus-1/system-services/xyz.openbmc_project.EntityManager.service \
     "
-FILES:fru-device = "${bindir}/fru-device ${datadir}/${BPN}/blacklist.json"
+FILES:fru-device = "${bindir}/fru-device ${datadir}/${BPN}/block-list.json"
 FILES:devicetree-vpd = "${bindir}/devicetree-vpd-parser"
 FILES:gpio-presence = "${bindir}/gpio-presence-sensor"
 

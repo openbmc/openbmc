@@ -1,6 +1,7 @@
 FILESEXTRAPATHS:append := ":${THISDIR}/${BPN}"
 SRC_URI:append = " file://daytonax-baseboard.json \
                    file://daytonax-chassis.json \
+                   file://block-list.json \
                  "
 
 do_install:append() {
