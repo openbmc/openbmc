@@ -1,2 +1,10 @@
 [Unit]
 Description=Untrusted customer OS is running on host CPU %i
+# DefaultDependencies=no disables implicit After= for Wants=/Requires= units.
+# Units in gbmc-bare-metal-active@%i.target.wants/ that must finish before this
+# target activates must set Before=gbmc-bare-metal-active@%i.target explicitly.
+# Bound units that must survive BMC shutdown or isolate also need
+# DefaultDependencies=no, IgnoreOnIsolate=yes, and (for @ template services)
+# Slice=system.slice.
+DefaultDependencies=no
+IgnoreOnIsolate=yes

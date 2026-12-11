@@ -1,5 +1,8 @@
 [Unit]
 Description=Disable ipmi kcs
+DefaultDependencies=no
+IgnoreOnIsolate=yes
+After=basic.target
 BindsTo=gbmc-bare-metal-active@0.target
 Before=gbmc-bare-metal-active@0.target
 
