@@ -8,7 +8,8 @@ StartLimitBurst=10
 Restart=on-failure
 Type=oneshot
 EnvironmentFile={envfiledir}/obmc/eeproms/%I
-ExecStartPre={bindir}/of-name-to-eeprom.sh {envfiledir}/obmc/eeproms/%I
+EnvironmentFile=-/run/obmc/eeproms/%I
+ExecStartPre={bindir}/of-name-to-eeprom.sh {envfiledir}/obmc/eeproms/%I /run/obmc/eeproms/%I
 ExecStart=/usr/bin/env phosphor-read-eeprom --eeprom $SYSFS_PATH --fruid $FRUID
 SyslogIdentifier=phosphor-read-eeprom
 
