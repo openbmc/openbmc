@@ -376,6 +376,8 @@ gbmc_ip_monitor_handle_line() {
 gbmc_ip_monitor_loop() {
   local line partial='' t rc
   while true; do
+    # Reap exited background jobs so bash's job table does not grow unboundedly.
+    jobs -n >/dev/null
     gbmc_ip_monitor_run_due
     gbmc_ip_monitor_timeout t
     if [[ -z $t ]]; then
@@ -403,7 +405,7 @@ return 0 2>/dev/null
 cleanup() {
   local st="$?"
   trap - HUP INT QUIT ABRT TERM EXIT
-  jobs -l -p | xargs -r kill || true
+  jobs -r -p | xargs -r kill || true
   exit "$st"
 }
 trap cleanup HUP QUIT ABRT EXIT

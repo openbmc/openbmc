@@ -686,5 +686,55 @@ testNftablesReloadCoalesceInit() {
   expect_streq "$net_exec_count" '1'
 }
 
+testLoopReapsExitedJobs() {
+  mock_setup
+  local test_dir
+  test_dir="$(mktemp -d)"
+  local done_pid='' running_pid=''
+  hook_jobs() {
+    if [[ $change == rule && $rule == 100:* ]]; then
+      true &
+      done_pid=$!
+      printf '%s\n' "$done_pid" >"$test_dir/done_pid"
+      sleep 60 &
+      running_pid=$!
+    elif [[ $change == rule && $rule == 102:* ]]; then
+      : >"$test_dir/checked"
+    fi
+  }
+  GBMC_IP_MONITOR_HOOKS=(hook_jobs)
+  gbmc_ip_monitor_loop < <(
+    printf '[RULE]100:\tfrom all lookup main\n'
+    local tries=0 pid='' st=''
+    while [[ ! -s $test_dir/done_pid ]] && (( ++tries <= 500 )); do
+      sleep 0.01
+    done
+    pid="$(<"$test_dir/done_pid")"
+    tries=0
+    while [[ -e /proc/$pid/stat ]] && (( ++tries <= 500 )); do
+      read -r _ _ st _ <"/proc/$pid/stat" 2>/dev/null || break
+      [[ $st == Z ]] && break
+      sleep 0.01
+    done
+    # Wake the loop once the short-lived job has exited so jobs -n clears it.
+    printf '[RULE]101:\tfrom all lookup main\n'
+    printf '[RULE]102:\tfrom all lookup main\n'
+    tries=0
+    while [[ ! -e $test_dir/checked ]] && (( ++tries <= 500 )); do
+      sleep 0.01
+    done
+  )
+  local all_jobs running_jobs
+  all_jobs="$(jobs -l -p | tr '\n' ' ')"
+  running_jobs="$(jobs -r -p | tr '\n' ' ')"
+  kill "$running_pid" 2>/dev/null || true
+  wait "$running_pid" 2>/dev/null || true
+  rm -rf "$test_dir"
+  mock_restore
+
+  [[ " $all_jobs " != *" $done_pid "* ]] || fail
+  [[ " $running_jobs " == *" $running_pid "* ]] || fail
+}
+
 
 main
