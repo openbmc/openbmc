@@ -9,6 +9,7 @@ After=sys-kernel-config.mount systemd-modules-load.service
 After=systemd-networkd.service
 PartOf=google-usb-static.target
 Before=google-usb-static.target
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
@@ -31,7 +32,7 @@ ExecStart=/usr/bin/usb_network.sh \
     --link-up 0 \
     --network-config 0 \
     --iface-name %i
-ExecStop=/usr/bin/usb_network.sh stop \
+ExecStopPost=/usr/bin/usb_network.sh stop \
     --dev-type ${DEV_TYPE} \
     --network-config 0 \
     --iface-name %i
