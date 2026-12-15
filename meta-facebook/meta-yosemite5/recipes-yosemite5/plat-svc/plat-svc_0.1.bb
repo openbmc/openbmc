@@ -8,6 +8,7 @@ S = "${UNPACKDIR}"
 
 RDEPENDS:${PN} += "bash"
 RDEPENDS:${PN} += "libgpiod-tools"
+RDEPENDS:${PN} += "phosphor-logging"
 RDEPENDS:${PN} += "yosemite5-common-functions"
 
 SRC_URI += " \

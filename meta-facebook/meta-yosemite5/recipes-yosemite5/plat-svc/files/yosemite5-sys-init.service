@@ -6,6 +6,7 @@ Before=xyz.openbmc_project.fansensor.service
 Before=xyz.openbmc_project.hwmontempsensor.service
 Before=xyz.openbmc_project.psusensor.service
 After=xyz.openbmc_project.EntityManager.service
+After=xyz.openbmc_project.Logging.service
 
 [Service]
 Type=oneshot

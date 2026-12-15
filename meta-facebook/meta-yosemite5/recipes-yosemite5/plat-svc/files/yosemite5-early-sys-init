@@ -128,6 +128,90 @@ set_product_versions_to_mb_cpld()
     done
 }
 
+# Check the MCIOs the SKU populates.
+# Log each missing MCIO once: the log path is kept across boots and no new log
+# is created while it is unresolved. CableConnected is only logged when that
+# log is resolved, so a present MCIO logs nothing.
+check_mcio_prsnt()
+{
+    local DIR="/var/lib/yosemite5-mcio-prsnt"
+    local ENTRY PORT REG BIT VAL LOG_PATH PROPS STATE NEW_PATH
+    local -a PORTS
+
+    # <port>:<MB CPLD reg>:<bit>
+    case "$(get_sku)" in
+        "$SKU_T2")
+            PORTS=(MCIO3A:0x13:5 MCIO3B:0x13:4) ;;
+        "$SKU_T22")
+            PORTS=(MCIO0A:0x28:6 MCIO0B:0x27:7 MCIO1B:0x27:6
+                   MCIO2A:0x13:7 MCIO2B:0x13:6 MCIO3A:0x13:5
+                   MCIO3B:0x13:4 MCIO4A:0x13:3 MCIO4B:0x13:2) ;;
+        *)
+            echo "No MCIO present check for this SKU"
+            return ;;
+    esac
+
+    mkdir -p "$DIR"
+
+    for ENTRY in "${PORTS[@]}"; do
+        IFS=":" read -r PORT REG BIT <<< "$ENTRY"
+
+        if ! VAL=$(i2cget -y 11 0x0f "$REG" 2>/dev/null); then
+            echo "Failed to read $PORT present"
+            continue
+        fi
+
+        # State of the saved log: "open" while it is unresolved and for this
+        # port, "none" when there is none or it was deleted (the SEL may have
+        # been cleared), resolved or is for another port. A failed lookup is
+        # "unknown" and keeps the saved path, so it cannot cause a duplicate.
+        LOG_PATH=$(cat "$DIR/$PORT" 2>/dev/null)
+        STATE="none"
+        if [ -n "$LOG_PATH" ]; then
+            if PROPS=$(busctl get-property xyz.openbmc_project.Logging \
+                    "$LOG_PATH" xyz.openbmc_project.Logging.Entry \
+                    Resolved AdditionalData 2>&1); then
+                if grep -q "^b false" <<< "$PROPS" &&
+                   grep -qF "\"PORT_ID\" \"$PORT\"" <<< "$PROPS"; then
+                    STATE="open"
+                fi
+            elif ! grep -q "Unknown object" <<< "$PROPS"; then
+                STATE="unknown"
+            fi
+        fi
+
+        if [ "$STATE" = "unknown" ]; then
+            echo "Failed to look up $PORT log $LOG_PATH, retry next boot"
+            continue
+        fi
+
+        # PRSNT_MCIO<port>_N is active low
+        if (( (VAL >> BIT) & 1 )); then
+            [ "$STATE" = "open" ] && continue
+            echo "$PORT not present"
+            if NEW_PATH=$(log-create \
+                    xyz.openbmc_project.State.Cable.CableDisconnected -s CRIT \
+                    --json "{ \"PORT_ID\": \"$PORT\" }") && [ -n "$NEW_PATH" ]; then
+                echo "$NEW_PATH" > "$DIR/$PORT"
+            else
+                echo "Failed to log $PORT not present"
+            fi
+        elif [ "$STATE" = "open" ]; then
+            # Keep the saved path until the log is resolved, so a failure is
+            # retried on the next boot.
+            if ! log-resolve -p "$LOG_PATH"; then
+                echo "Failed to resolve $LOG_PATH, retry next boot"
+                continue
+            fi
+            rm -f "$DIR/$PORT"
+            log-create xyz.openbmc_project.State.Cable.CableConnected \
+                --json "{ \"PORT_ID\": \"$PORT\" }" > /dev/null
+        else
+            rm -f "$DIR/$PORT"
+        fi
+    done
+}
+
 verify_reg()
 {
     local BUS="$1"
@@ -438,6 +522,8 @@ T22_init(){
 }
 
 set_product_versions_to_mb_cpld
+
+check_mcio_prsnt
 
 if ! sku=$(get_sku) ; then
     logger -t "yosemite5-early-sys-init" "Failed to get SKU, defaulting to 0"
