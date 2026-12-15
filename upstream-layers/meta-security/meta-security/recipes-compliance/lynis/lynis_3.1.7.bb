@@ -14,8 +14,8 @@ SRCREV = "2e99f92265760b73fd6b139868eb8d4116624030"
 
 inherit autotools-brokensep
 
-do_compile[noexec] = "1"
-do_configure[noexec] = "1"
+do_compile[noexec] = True
+do_configure[noexec] = True
 
 do_install () {
 	install -d ${D}/${bindir}

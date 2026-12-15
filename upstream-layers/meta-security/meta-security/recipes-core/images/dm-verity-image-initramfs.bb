@@ -31,7 +31,7 @@ python __anonymous() {
 }
 
 # Ensure dm-verity.env is updated also when rebuilding DM_VERITY_IMAGE
-do_image[nostamp] = "1"
+do_image[nostamp] = True
 
 IMAGE_FSTYPES = "${INITRAMFS_FSTYPES}"
 

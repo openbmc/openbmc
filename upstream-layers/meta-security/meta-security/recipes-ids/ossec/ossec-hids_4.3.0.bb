@@ -28,7 +28,7 @@ USERADD_PARAM:${PN} = "--system -g ${OSSEC_GID} --home-dir  \
                        ${OSSEC_DIR} --no-create-home  \
                        --shell /sbin/nologin ${BPN}"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 do_compile() {
   cd ${S}/src
