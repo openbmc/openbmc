@@ -38,6 +38,7 @@ sed_for_test() {
   sed -e 's,@NCSI_IF@,,g' \
     -e "s#/usr/share/#$TEST_DIR/share/#g" \
     -e "s#/run/#$RUN/#g" \
+    -e "s#/sys/#$TEST_DIR/sys/#g" \
     -e "s#/var/google/#$TEST_DIR/var/#g" \
     -e "s#/etc/#$TEST_DIR/etc/#g" \
     "$1" >"$2"
@@ -135,7 +136,7 @@ ip() {
 orig_funcs="$(declare -f)"
 reset_state() {
   eval "$orig_funcs"
-  rm -rf "${RUN:?}" "${TEST_DIR:?}/var" "${TEST_DIR:?}/etc"
+  rm -rf "${RUN:?}" "${TEST_DIR:?}/sys" "${TEST_DIR:?}/var" "${TEST_DIR:?}/etc"
   mkdir -p "$NETD"
   mock_reloads=0
   mock_defers=0
@@ -1100,6 +1101,44 @@ test_paired_route_del_add_keeps_primary() {
   expect_keys gbmc_br_gw_src_conf
   [ ! -e "$front_conf" ] || fail
   [[ ${ip_calls[*]} == *"-6 route del default via fe80::1 dev front0 metric 700"* ]] || fail
+}
+
+test_conf_check_skips_dead_and_linkdown() {
+  reset_state
+  local front_ip='2001:db8:1:2::'
+  local pri_rt="default via fe80::1 dev front0 proto static src $front_ip metric 700 onlink pref medium"
+  gbmc_br_gw_src_conf=(["front0 700"]="fe80::1 $front_ip")
+  mkdir -p "$TEST_DIR/sys/class/net/front0"
+  echo '0x1003' >"$TEST_DIR/sys/class/net/front0/flags"
+
+  # Live delete on an UP interface restores the route
+  ip_calls=()
+  gbmc_br_gw_src_conf_check del "$pri_rt" || fail
+  [[ ${ip_calls[*]} == *"-6 route replace default via fe80::1 dev front0 onlink src $front_ip metric 700 proto static"* ]] || fail
+
+  # Dead or linkdown delete events must not restore even when IFF_UP is set
+  ip_calls=()
+  gbmc_br_gw_src_conf_check del "$pri_rt dead onlink linkdown" || fail
+  expect_streq "${ip_calls[*]}" ''
+
+  ip_calls=()
+  gbmc_br_gw_src_conf_check del "${pri_rt/ onlink / linkdown }" || fail
+  expect_streq "${ip_calls[*]}" ''
+
+  # Linkdown add without matching src is also ignored, while live add restores
+  ip_calls=()
+  gbmc_br_gw_src_conf_check add 'default via fe80::1 dev front0 proto static metric 700 linkdown pref medium' || fail
+  expect_streq "${ip_calls[*]}" ''
+
+  ip_calls=()
+  gbmc_br_gw_src_conf_check add 'default via fe80::1 dev front0 proto static metric 700 pref medium' || fail
+  [[ ${ip_calls[*]} == *"-6 route replace default via fe80::1 dev front0 onlink src $front_ip metric 700 proto static"* ]] || fail
+
+  # Admin-down interface skips restore even without dead/linkdown flags
+  echo '0x1002' >"$TEST_DIR/sys/class/net/front0/flags"
+  ip_calls=()
+  gbmc_br_gw_src_conf_check del "$pri_rt" || fail
+  expect_streq "${ip_calls[*]}" ''
 }
 
 test_primary_survives_update_before_own_route_event() {

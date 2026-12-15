@@ -270,6 +270,7 @@ gbmc_br_gw_src_conf_check() {
   local data
   read -ra data <<<"${gbmc_br_gw_src_conf["$intf $metric"]-}"
   [[ ${data[0]-} == "$gw" ]] || return
+  [[ " $route " == *' dead '* || " $route " == *' linkdown '* ]] && return 0
   if [[ $action == del ]]; then
     local flags=0
     read -r flags <"/sys/class/net/$intf/flags" 2>/dev/null || return 0
