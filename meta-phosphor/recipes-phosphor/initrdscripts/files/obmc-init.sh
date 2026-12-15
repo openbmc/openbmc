@@ -358,7 +358,7 @@ then
 			# for in-place update, use the same workflow as before
 			$update --no-restore-files $do_save
 			echo "Clearing read-write overlay filesystem."
-			flash_eraseall "/dev/$rwfs"
+			flash_eraseall -q -j "/dev/$rwfs"
 			echo "Restoring saved files to read-write overlay filesystem."
 			touch $trigger
 			$update --no-save-files --clean-saved-files
