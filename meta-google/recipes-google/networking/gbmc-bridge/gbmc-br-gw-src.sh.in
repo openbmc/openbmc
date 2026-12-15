@@ -395,24 +395,58 @@ gbmc_br_gw_src_adv_update() {
   # Routes that are still there but unusable, withdrawn without a grace period
   local -A down=()
   if (( ${#gbmc_br_gw_src_ips[@]} > 0 )); then
+    local primary_ip=''
+    gbmc_br_read_ip primary_ip
+    local have_primary='' pri_dev='' pri_gw='' pri_metric=''
     local route
     while read -r route; do
       [[ $route =~ ' dev '([^ ]+) ]] || continue
-      [[ ${BASH_REMATCH[1]} == gbmcbr ]] && continue
+      local dev="${BASH_REMATCH[1]}"
+      [[ $dev == gbmcbr ]] && continue
       [[ $route =~ ' src '([^ ]+) ]] || continue
       local src="${BASH_REMATCH[1]}"
       [[ $route =~ ' metric '([0-9]+) ]] || continue
       local metric="${BASH_REMATCH[1]}"
+      local is_down=''
+      [[ " $route " == *' dead '* || " $route " == *' linkdown '* ]] && is_down=1
+      if [[ -z $is_down && -n $primary_ip && $src == "$primary_ip" &&
+            -n ${gbmc_br_gw_src_ips["$src"]-} &&
+            -z ${gbmc_br_from_ra_del_addrs["$src"]-} ]]; then
+        if (( metric == GBMC_ROUTE_METRIC_PRIMARY )); then
+          have_primary=1
+        elif (( metric <= GBMC_ROUTE_METRIC_PRIMARY_MAX )) &&
+             [[ $route =~ ' via '([^ ]+) ]] &&
+             { [[ -z $pri_metric ]] || (( metric < pri_metric )); }; then
+          pri_dev="$dev"
+          pri_gw="${BASH_REMATCH[1]}"
+          pri_metric="$metric"
+        fi
+      fi
       local tray_metric
       gbmc_br_tray_metric tray_metric "$metric" || continue
       local pfx
       gbmc_br_adv_pfx pfx "$src" "$metric" || continue
-      if [[ $route == *' dead '* || $route == *' linkdown '* ]]; then
+      if [[ -n $is_down ]]; then
         down["$pfx/125"]=1
       else
         pfxs["$pfx/125"]=1
       fi
     done < <(ip -6 route show default 2>/dev/null)
+    if [[ -z $have_primary && -n $pri_dev ]]; then
+      # Reconcile a primary route dropped mid-reconfigure or skipped on linkdown
+      # now that a live backing uplink route sourced from primary_ip exists.
+      local pri_ok=0
+      if [[ ${gbmc_br_gw_src_conf["$pri_dev $GBMC_ROUTE_METRIC_PRIMARY"]-} == "$pri_gw $primary_ip" ]]; then
+        gbmc_br_gw_src_conf_add "$pri_dev" "$pri_gw" "$primary_ip" "$GBMC_ROUTE_METRIC_PRIMARY" && pri_ok=1
+      elif gbmc_br_config_primary_ip "default via $pri_gw dev $pri_dev src $primary_ip" "replace"; then
+        pri_ok=1
+      fi
+      if (( pri_ok == 1 )); then
+        local pri_pfx
+        gbmc_br_adv_pfx pri_pfx "$primary_ip" "$GBMC_ROUTE_METRIC_PRIMARY" &&
+          pfxs["$pri_pfx/125"]=1
+      fi
+    fi
   fi
 
   local now

@@ -1057,6 +1057,7 @@ test_paired_route_del_add_keeps_primary() {
   mock_defaults=("$kernel_rt")
   gbmc_br_gw_src_update
   [ -e "$front_conf" ] || fail
+  mock_defaults=("${kernel_rt/metric 800/metric 700}" "$kernel_rt")
 
   # networkd removes and re-adds the uplink route when it reconfigures the
   # interface. The update can run between the two events, seconds apart when
@@ -1165,6 +1166,63 @@ test_primary_survives_update_before_own_route_event() {
   expect_numeq "$mock_reloads" "$reloads_before"
   expect_streq "${gbmc_br_gw_src_conf["front0 700"]-}" "fe80::1 $front_ip"
   [ -e "$front_conf" ] || fail
+}
+
+test_adv_update_reconciles_missing_primary() {
+  reset_state
+  local front_ip='2001:db8:1:2::'
+  local front_conf="$NETD/-bmc-front0.network.d/75-gw-src.conf"
+  local live_800="default via fe80::1 dev front0 proto static src $front_ip metric 800 pref medium"
+  local live_900="default via fe80::2 dev ncsi0 proto static src $front_ip metric 900 pref medium"
+  mkdir -p "$RUN"
+  echo "$front_ip" >"$RUN/gbmc-br-ip"
+  gbmc_br_gw_src_ips=(["$front_ip"]=7)
+  gbmc_br_gw_src_adv_cur=(["2001:db8:1:2::2bc0/125"]=1 ["2001:db8:1:2::3200/125"]=1 ["2001:db8:1:2::10/124"]=1)
+  gbmc_br_gw_src_adv_gone=(["2001:db8:1:2::2bc0/125"]=100)
+
+  # Even when gbmc_br_gw_src_routes and gbmc_br_gw_src_conf are empty (e.g.
+  # metric 700 was dropped mid-reconfigure), adv_update restores metric 700
+  # from the lowest live uplink route sourced from primary_ip before
+  # withdrawing ::2bc0/125.
+  mock_defaults=("$live_900" "$live_800")
+  ip_calls=()
+  gbmc_br_gw_src_adv_update
+  expect_streq "${gbmc_br_gw_src_conf["front0 700"]-}" "fe80::1 $front_ip"
+  [ -e "$front_conf" ] || fail
+  [[ ${ip_calls[*]} == *"-6 route replace default via fe80::1 dev front0 onlink src $front_ip metric 700 proto static"* ]] || fail
+  [[ -n ${gbmc_br_gw_src_adv_cur["2001:db8:1:2::2bc0/125"]-} ]] || fail
+  expect_keys gbmc_br_gw_src_adv_gone
+
+  # When gbmc_br_gw_src_conf already has a stale entry (e.g. a dead/linkdown
+  # delete was skipped) and the kernel lacks metric 700, adv_update reinstalls
+  # the kernel route without rewriting 75-gw-src.conf or reloading networkd.
+  local reloads_before="$mock_reloads"
+  ip_calls=()
+  gbmc_br_gw_src_adv_update
+  expect_numeq "$mock_reloads" "$reloads_before"
+  [[ ${ip_calls[*]} == *"-6 route replace default via fe80::1 dev front0 onlink src $front_ip metric 700 proto static"* ]] || fail
+
+  # When metric 700 is already present in the kernel, do nothing.
+  mock_defaults=("default via fe80::1 dev front0 proto static src $front_ip metric 700 pref medium" "$live_800")
+  ip_calls=()
+  gbmc_br_gw_src_adv_update
+  expect_streq "${ip_calls[*]}" ''
+
+  # Linkdown, fallback (>1536), or pending-delete primary_ip must not restore 700.
+  gbmc_br_gw_src_conf=()
+  rm -f "$front_conf"
+  mock_defaults=("$live_800 linkdown" "${live_800/metric 800/metric 1800}")
+  ip_calls=()
+  gbmc_br_gw_src_adv_update
+  expect_keys gbmc_br_gw_src_conf
+  expect_streq "${ip_calls[*]}" ''
+
+  mock_defaults=("$live_800")
+  gbmc_br_from_ra_del_addrs=(["$front_ip"]=1)
+  ip_calls=()
+  gbmc_br_gw_src_adv_update
+  expect_keys gbmc_br_gw_src_conf
+  expect_streq "${ip_calls[*]}" ''
 }
 
 test_adv_125_and_marked_124() {
