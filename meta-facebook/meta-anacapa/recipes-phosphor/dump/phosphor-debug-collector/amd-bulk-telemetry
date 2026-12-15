@@ -824,14 +824,14 @@ function collect_amd_bulk_telemetry()
     fi
 
     mapfile -t slots < <(busctl tree --list "$ENTITY_MANAGER" 2> /dev/null |
-    sed -n "s|^$INVENTORY_BOARDS/\(OCP_NIC_[0-9]*\)$|\1|p")
+    sed -En "s;^$INVENTORY_BOARDS/(FE_NIC0|EAM[0-3]_BE_NIC[01])$;\1;p")
     for slot in "${slots[@]}"; do
         serial=$(get_property "$ENTITY_MANAGER" "$INVENTORY_BOARDS/$slot" \
             xyz.openbmc_project.Inventory.Decorator.Asset SerialNumber)
         [ -n "$serial" ] && serial_to_slot_map[$serial]=$slot
     done
 
-    printf -v row '%-10s %-14s %-5s %s' Slot Serial SuC SoC
+    printf -v row '%-12s %-14s %-5s %s' Slot Serial SuC SoC
     map_rows+=("$row")
 
     mapfile -t eids < <(busctl tree --list "$MCTP_SERVICE" 2> /dev/null |
@@ -866,7 +866,7 @@ function collect_amd_bulk_telemetry()
             done
         fi
 
-        printf -v row '%-10s %-14s %-5s %s' "$label" "$serial" "$eid" \
+        printf -v row '%-12s %-14s %-5s %s' "$label" "$serial" "$eid" \
             "$(IFS=,; echo "${bridged_eids[*]:--}")"
         map_rows+=("$row")
 

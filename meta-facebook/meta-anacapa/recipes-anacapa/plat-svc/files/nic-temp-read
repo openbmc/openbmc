@@ -1,6 +1,13 @@
 #!/bin/bash
 
 declare -a EIDS
+readonly NIC_NAMES=(
+    FE_NIC0
+    EAM0_BE_NIC0 EAM0_BE_NIC1
+    EAM1_BE_NIC0 EAM1_BE_NIC1
+    EAM2_BE_NIC0 EAM2_BE_NIC1
+    EAM3_BE_NIC0 EAM3_BE_NIC1
+)
 
 is_host_on() {
     local host_power_state=""
@@ -89,26 +96,28 @@ poll_numeric_sensor() {
 }
 
 set_all_external_sensors_invalid() {
+    local i nic
     for i in "${!EIDS[@]}"; do
         if [ -z "${EIDS[$i]}" ]; then
             continue
         fi
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/NIC"${i}"_TEMP_C xyz.openbmc_project.Sensor.Value Value d "nan"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/NIC"${i}"_VR_TEMP_C xyz.openbmc_project.Sensor.Value Value d "nan"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/NIC"${i}"_BOARD_TEMP_C xyz.openbmc_project.Sensor.Value Value d "nan"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/NIC"${i}"_OSFP_TEMP_C xyz.openbmc_project.Sensor.Value Value d "nan"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/power/NIC"${i}"_VR_PWR_W xyz.openbmc_project.Sensor.Value Value d "nan"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/power/NIC"${i}"_ASIC_PWR_W xyz.openbmc_project.Sensor.Value Value d "nan"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/voltage/NIC"${i}"_VR_VIN_VOLT_V xyz.openbmc_project.Sensor.Value Value d "nan"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/voltage/NIC"${i}"_ASIC_VOLT_V xyz.openbmc_project.Sensor.Value Value d "nan"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/NIC"${i}"_TEMP_C xyz.openbmc_project.State.Decorator.Availability Available b "false"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/NIC"${i}"_VR_TEMP_C xyz.openbmc_project.State.Decorator.Availability Available b "false"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/NIC"${i}"_BOARD_TEMP_C xyz.openbmc_project.State.Decorator.Availability Available b "false"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/NIC"${i}"_OSFP_TEMP_C xyz.openbmc_project.State.Decorator.Availability Available b "false"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/power/NIC"${i}"_VR_PWR_W xyz.openbmc_project.State.Decorator.Availability Available b "false"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/power/NIC"${i}"_ASIC_PWR_W xyz.openbmc_project.State.Decorator.Availability Available b "false"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/voltage/NIC"${i}"_VR_VIN_VOLT_V xyz.openbmc_project.State.Decorator.Availability Available b "false"
-        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/voltage/NIC"${i}"_ASIC_VOLT_V xyz.openbmc_project.State.Decorator.Availability Available b "false"
+        nic=${NIC_NAMES[i]}
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/"${nic}"_TEMP_C xyz.openbmc_project.Sensor.Value Value d "nan"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/"${nic}"_VR_TEMP_C xyz.openbmc_project.Sensor.Value Value d "nan"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/"${nic}"_BOARD_TEMP_C xyz.openbmc_project.Sensor.Value Value d "nan"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/"${nic}"_OSFP_TEMP_C xyz.openbmc_project.Sensor.Value Value d "nan"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/power/"${nic}"_VR_PWR_W xyz.openbmc_project.Sensor.Value Value d "nan"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/power/"${nic}"_ASIC_PWR_W xyz.openbmc_project.Sensor.Value Value d "nan"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/voltage/"${nic}"_VR_VIN_VOLT_V xyz.openbmc_project.Sensor.Value Value d "nan"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/voltage/"${nic}"_ASIC_VOLT_V xyz.openbmc_project.Sensor.Value Value d "nan"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/"${nic}"_TEMP_C xyz.openbmc_project.State.Decorator.Availability Available b "false"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/"${nic}"_VR_TEMP_C xyz.openbmc_project.State.Decorator.Availability Available b "false"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/"${nic}"_BOARD_TEMP_C xyz.openbmc_project.State.Decorator.Availability Available b "false"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/temperature/"${nic}"_OSFP_TEMP_C xyz.openbmc_project.State.Decorator.Availability Available b "false"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/power/"${nic}"_VR_PWR_W xyz.openbmc_project.State.Decorator.Availability Available b "false"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/power/"${nic}"_ASIC_PWR_W xyz.openbmc_project.State.Decorator.Availability Available b "false"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/voltage/"${nic}"_VR_VIN_VOLT_V xyz.openbmc_project.State.Decorator.Availability Available b "false"
+        busctl set-property xyz.openbmc_project.ExternalSensor /xyz/openbmc_project/sensors/voltage/"${nic}"_ASIC_VOLT_V xyz.openbmc_project.State.Decorator.Availability Available b "false"
     done
 }
 
@@ -160,14 +169,15 @@ while true; do
         if [ -z "${EIDS[$i]}" ]; then
             continue
         fi
-        poll_numeric_sensor "${EIDS[$i]}" 61 "NIC${i}_TEMP_C"
-        poll_numeric_sensor "${EIDS[$i]}" 63 "NIC${i}_VR_TEMP_C"
-        poll_numeric_sensor "${EIDS[$i]}" 64 "NIC${i}_BOARD_TEMP_C"
-        poll_numeric_sensor "${EIDS[$i]}" 65 "NIC${i}_OSFP_TEMP_C"
-        poll_numeric_sensor "${EIDS[$i]}" 67 "NIC${i}_VR_PWR_W"
-        poll_numeric_sensor "${EIDS[$i]}" 68 "NIC${i}_ASIC_PWR_W"
-        poll_numeric_sensor "${EIDS[$i]}" 70 "NIC${i}_VR_VIN_VOLT_V"
-        poll_numeric_sensor "${EIDS[$i]}" 71 "NIC${i}_ASIC_VOLT_V"
+        nic=${NIC_NAMES[i]}
+        poll_numeric_sensor "${EIDS[$i]}" 61 "${nic}_TEMP_C"
+        poll_numeric_sensor "${EIDS[$i]}" 63 "${nic}_VR_TEMP_C"
+        poll_numeric_sensor "${EIDS[$i]}" 64 "${nic}_BOARD_TEMP_C"
+        poll_numeric_sensor "${EIDS[$i]}" 65 "${nic}_OSFP_TEMP_C"
+        poll_numeric_sensor "${EIDS[$i]}" 67 "${nic}_VR_PWR_W"
+        poll_numeric_sensor "${EIDS[$i]}" 68 "${nic}_ASIC_PWR_W"
+        poll_numeric_sensor "${EIDS[$i]}" 70 "${nic}_VR_VIN_VOLT_V"
+        poll_numeric_sensor "${EIDS[$i]}" 71 "${nic}_ASIC_VOLT_V"
     done
 done
 
