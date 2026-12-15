@@ -19,6 +19,7 @@ SRC_URI:append = " \
   file://40-gbmc-sysctl.conf \
   file://40-gbmc-time.conf \
   file://40-gbmc-networkd.conf \
+  file://-bmc-gbmc-unused.network \
   file://10-gbmc.conf \
   file://10-reboot-timeout.conf \
   file://10-poweroff-timeout.conf \
@@ -34,6 +35,7 @@ FILES:${PN}:append = " \
   ${systemd_unitdir}/resolved.conf.d/40-gbmc-nomdns.conf \
   ${systemd_unitdir}/timesyncd.conf.d/40-gbmc-time.conf \
   ${systemd_unitdir}/networkd.conf.d/40-gbmc-networkd.conf \
+  ${systemd_unitdir}/network/-bmc-gbmc-unused.network \
   ${libdir}/sysctl.d/40-gbmc-sysctl.conf \
   ${libdir}/sysctl.d/40-gbmc-forward.conf \
   ${systemd_system_unitdir}/sysinit.target.wants/systemd-time-wait-sync.service \
@@ -104,6 +106,9 @@ do_install() {
 
   install -d -m 0755 ${D}${systemd_unitdir}/networkd.conf.d/
   install -D -m0644 ${UNPACKDIR}/40-gbmc-networkd.conf ${D}${systemd_unitdir}/networkd.conf.d/
+
+  install -d -m 0755 ${D}${systemd_unitdir}/network/
+  install -D -m0644 ${UNPACKDIR}/-bmc-gbmc-unused.network ${D}${systemd_unitdir}/network/
 
   mkdir -p ${D}${systemd_system_unitdir}/sysinit.target.wants/
   ln -sv ${systemd_system_unitdir}/systemd-time-wait-sync.service ${D}${systemd_system_unitdir}/sysinit.target.wants/
