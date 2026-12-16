@@ -102,9 +102,10 @@ GBMC_ULA_PREFIX = "fdb5:0481:10ce:0"
 # coordinated powercycle
 GBMC_COORDINATED_POWERCYCLE ?= "true"
 
-# Allow machines to upgrade all netboot warm reboots into powercyles in case
-# they have stability issues performing them. Disable this feature by default.
-GBMC_NETBOOT_UPGRADE_REBOOT ?= "0"
+# Allow machines to upgrade all netboot warm reboots into powercycles in case
+# they have stability issues performing them. Upgrade to powercycle by default
+# (set to "0" or "" to allow warm reboots).
+GBMC_NETBOOT_UPGRADE_REBOOT ?= "1"
 
 def mac_to_eui64(mac):
   if not mac:
