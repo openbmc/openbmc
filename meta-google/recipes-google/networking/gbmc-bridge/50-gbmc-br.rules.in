@@ -46,10 +46,9 @@ table inet filter {
   }
   chain gbmc_br_input {
     mark 0xff drop
-    # Do not rewrite @nh,7,1 here: nft_payload_set_eval() does not update or
-    # unset skb->ip_summed == CHECKSUM_COMPLETE after nf_conntrack in
-    # prerouting, which corrupts deferred UDPv6 checksums (> 76B).
-    meta nfproto ipv6 @nh,7,1 1 accept
+    # Do not accept traffic solely on @nh,7,1 here (marking/clearing remains
+    # active in prerouting/postrouting/output/forward), and do not rewrite
+    # @nh,7,1 on local-in after nf_conntrack (corrupts CHECKSUM_COMPLETE).
     ct state established accept
     jump gbmc_br_int_input
     jump gbmc_br_pub_input
