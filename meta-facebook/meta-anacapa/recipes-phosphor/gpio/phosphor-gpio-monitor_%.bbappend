@@ -17,6 +17,7 @@ SERVICE_LIST = "assert-post-end.service \
                 fan-pg-event-logger@.service \
                 rescan-fru-device@.service \
                 amc-boot-failure-logger@.service \
+                rmc-main-power-event@.service \
                 "
 
 SERVICE_FILE_FMT = "file://{0}"
@@ -36,6 +37,7 @@ SRC_URI += " \
     file://fan-pg-event-logger \
     file://rescan-fru-device \
     file://amc-boot-failure-logger \
+    file://rmc-main-power-event \
     ${@compose_list(d, 'SERVICE_FILE_FMT', 'SERVICE_LIST')} \
     "
 
@@ -71,6 +73,7 @@ do_install:append() {
     install -m 0755 ${UNPACKDIR}/fan-pg-event-logger ${D}${libexecdir}/${BPN}/
     install -m 0755 ${UNPACKDIR}/rescan-fru-device ${D}${libexecdir}/${BPN}/
     install -m 0755 ${UNPACKDIR}/amc-boot-failure-logger ${D}${libexecdir}/${BPN}/
+    install -m 0755 ${UNPACKDIR}/rmc-main-power-event ${D}${libexecdir}/${BPN}/
 
     install -d ${D}${systemd_system_unitdir}/phosphor-multi-gpio-monitor.service.d
     install -m 0644 ${UNPACKDIR}/phosphor-multi-gpio-monitor.conf \

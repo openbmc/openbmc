@@ -140,8 +140,14 @@
         "EventMon": "BOTH",
         "Targets": {
             "INIT_LOW": ["power-rail-assert-log@Anacapa_MB-FM_MAIN_PWREN_RMC_EN_ISO.service"],
-            "FALLING":  ["power-rail-assert-log@Anacapa_MB-FM_MAIN_PWREN_RMC_EN_ISO.service"],
-            "RISING":   ["power-rail-deassert-log@Anacapa_MB-FM_MAIN_PWREN_RMC_EN_ISO.service"]
+            "FALLING": [
+                "power-rail-assert-log@Anacapa_MB-FM_MAIN_PWREN_RMC_EN_ISO.service",
+                "rmc-main-power-event@lost.service"
+            ],
+            "RISING": [
+                "power-rail-deassert-log@Anacapa_MB-FM_MAIN_PWREN_RMC_EN_ISO.service",
+                "rmc-main-power-event@restored.service"
+            ]
         },
         "Continue": true
     },

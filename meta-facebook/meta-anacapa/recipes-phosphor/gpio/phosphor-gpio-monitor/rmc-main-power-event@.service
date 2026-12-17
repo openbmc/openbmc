@@ -1,0 +1,7 @@
+[Unit]
+Description=Handle RMC main power %i
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/phosphor-gpio-monitor/rmc-main-power-event %i
+SyslogIdentifier=rmc-main-power-event

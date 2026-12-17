@@ -1,0 +1,85 @@
+#!/bin/bash
+
+# The RMC drops FM_MAIN_PWREN_RMC_EN_ISO to every tray in the rack when it
+# shuts the rack down, for example on a leak in another tray, and raises it
+# again once the event clears.  Power the host back on when main power
+# returns, but only if the host was running when it was removed: the line
+# also rises on an ordinary rack power-up, and a host that was left off on
+# purpose must stay off.
+
+if [ $# -ne 1 ]; then
+    echo "Usage: $0 lost|restored"
+    exit 1
+fi
+
+readonly STAMP="/run/openbmc/rmc-main-power-loss"
+# Written by the critical leak handlers when a leak on this tray took the
+# host down; the leak deassert handler powers the host on for those.
+readonly LEAK_STAMP_DIR="/run/openbmc/leak-power-loss"
+
+readonly HOST_SERVICE="xyz.openbmc_project.State.Host0"
+readonly HOST_PATH="/xyz/openbmc_project/state/host0"
+readonly HOST_IFACE="xyz.openbmc_project.State.Host"
+
+get_host_property() {
+    busctl get-property "${HOST_SERVICE}" "${HOST_PATH}" "${HOST_IFACE}" "$1" |
+        awk '{print $2}' | tr -d '"'
+}
+
+set_host_transition() {
+    busctl set-property "${HOST_SERVICE}" "${HOST_PATH}" "${HOST_IFACE}" \
+        RequestedHostTransition s \
+        "xyz.openbmc_project.State.Host.Transition.${1}"
+}
+
+# Host power can drop before or after this edge is handled, and
+# assert-power-good-drop rewrites RequestedHostTransition to Off a few
+# seconds after it does.  It leaves a marker when it does so, and only for an
+# unexpected power loss, so "the host was up" means the requested state is
+# still On or that marker is present.
+host_was_running() {
+    [ "$(get_host_property RequestedHostTransition)" == \
+      "xyz.openbmc_project.State.Host.Transition.On" ] ||
+        [ -e /run/openbmc/host-abnormal-power-loss ]
+}
+
+case "$1" in
+    lost)
+        if host_was_running; then
+            mkdir -p "$(dirname "${STAMP}")"
+            touch "${STAMP}"
+            echo "RMC removed main power from a running host, will power on when it returns"
+        else
+            echo "RMC removed main power, host was already off, leaving it off"
+        fi
+        ;;
+    restored)
+        if [ ! -e "${STAMP}" ]; then
+            echo "RMC restored main power, host was not running when it was removed"
+            exit 0
+        fi
+        rm -f "${STAMP}"
+
+        shopt -s nullglob
+        leaks=("${LEAK_STAMP_DIR}"/*)
+        if [ ${#leaks[@]} -gt 0 ]; then
+            echo "RMC restored main power, leaving power on to the leak handler: ${leaks[*]##*/}"
+            exit 0
+        fi
+
+        state=$(get_host_property CurrentHostState)
+        if [ "${state}" != "xyz.openbmc_project.State.Host.HostState.Off" ]; then
+            echo "RMC restored main power, host is ${state##*.}, nothing to do"
+            exit 0
+        fi
+
+        # The tray CPLD may still be holding the host in standby; host-poweron
+        # waits for it to release RSMRST_N, so asking now is fine.
+        echo "RMC restored main power, powering the host back on"
+        set_host_transition On
+        ;;
+    *)
+        echo "Usage: $0 lost|restored"
+        exit 1
+        ;;
+esac
