@@ -18,6 +18,9 @@ SRC_URI = " \
     file://CVE-2026-92388-2.patch \
     file://CVE-2026-92389.patch \
     file://CVE-2026-87865.patch \
+    file://CVE-2026-92386.patch \
+    file://CVE-2026-92391.patch \
+    file://CVE-2026-94266.patch \
 "
 
 SRC_URI:append:class-nativesdk = " \

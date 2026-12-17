@@ -25,6 +25,9 @@ SRC_URI = "https://www.gnupg.org/ftp/gcrypt/gnutls/v${SHRT_VER}/gnutls-${PV}.tar
            file://Add-ptest-support.patch \
            file://0001-tests-pkcs11-trust-list-fault-fix-issues-in-linking.patch \
            file://0001-tests-mini-dtls-framents-link-to-gnulib.patch \
+           file://CVE-2026-127039.patch \
+           file://CVE-2026-127040.patch \
+           file://CVE-2026-127231.patch \
            "
 
 SRC_URI[sha256sum] = "ffed8ec1bf09c2426d4f14aae377de4753b53e537d685e604e99a8b16ca9c97e"
