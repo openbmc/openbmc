@@ -12,6 +12,6 @@ BBLAYERS ?= " \
   ##OEROOT##/meta-openembedded/meta-python \
   ##OEROOT##/meta-phosphor \
   ##OEROOT##/meta-aspeed \
-  ##OEROOT##/meta-ufi \
-  ##OEROOT##/meta-ufi/meta-ncplite \
+  ##OEROOT##/meta-ufispace/meta-common \
+  ##OEROOT##/meta-ufispace/meta-ncplite \
   "
