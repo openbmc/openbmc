@@ -14,7 +14,7 @@ BBLAYERS ?= " \
   ##OEROOT##/meta-openembedded/meta-webserver \
   ##OEROOT##/meta-phosphor \
   ##OEROOT##/meta-aspeed \
-  ##OEROOT##/meta-nvidia \
+  ##OEROOT##/meta-nvidia/meta-common \
   ##OEROOT##/meta-nvidia/meta-nvl32-obmc \
   "
 
