@@ -13,6 +13,6 @@ BBLAYERS ?= " \
   ##OEROOT##/meta-phosphor \
   ##OEROOT##/meta-nuvoton/meta-common \
   ##OEROOT##/meta-google \
-  ##OEROOT##/meta-quanta \
+  ##OEROOT##/meta-quanta/meta-common \
   ##OEROOT##/meta-quanta/meta-olympus-nuvoton \
   "

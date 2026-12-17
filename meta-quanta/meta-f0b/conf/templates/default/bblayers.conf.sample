@@ -12,6 +12,6 @@ BBLAYERS ?= " \
   ##OEROOT##/meta-openembedded/meta-python \
   ##OEROOT##/meta-phosphor \
   ##OEROOT##/meta-aspeed \
-  ##OEROOT##/meta-quanta \
+  ##OEROOT##/meta-quanta/meta-common \
   ##OEROOT##/meta-quanta/meta-f0b \
   "
