@@ -12,6 +12,7 @@ SRCREV = "34f7186b86743a083a589741b6cea95293524108"
 
 SRC_URI = "git://github.com/jqlang/jq.git;protocol=https;branch=master;tag=jq-${PV} \
            file://run-ptest \
+           file://CVE-2026-40164-follow-up.patch \
            "
 
 CVE_PRODUCT = "jq_project:jq jqlang:jq"
@@ -51,4 +52,4 @@ BBCLASSEXTEND = "native"
 
 CVE_STATUS_GROUPS += "CVE_STATUS_FIXED_ALREADY"
 CVE_STATUS_FIXED_ALREADY[status] = "fixed-version: The issue is fixed in v1.8.2"
-CVE_STATUS_FIXED_ALREADY = "CVE-2026-33948 CVE-2026-39979 CVE-2026-40164 CVE-2026-44777"
+CVE_STATUS_FIXED_ALREADY = "CVE-2026-33948 CVE-2026-39979 CVE-2026-44777"

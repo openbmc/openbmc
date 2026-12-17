@@ -25,12 +25,14 @@ Only trust ssl.HAS_TLSv1_2 with OpenSSL < 4.0 and assume TLS 1.2 is
 available otherwise. TLS 1.0 and TLS 1.1 are deliberately not assumed:
 they are disabled in the default OpenSSL 4.0 configuration.
 
+The setup.py check was fixed upstream in 7.2.5 (it now also accepts
+ssl.HAS_TLSv1_3), so only sslutil.py needs patching.
+
 Upstream-Status: Pending
 Signed-off-by: Khem Raj <raj.khem@gmail.com>
 ---
  mercurial/sslutil.py | 13 ++++++++++++-
- setup.py             |  9 ++++++++-
- 2 files changed, 20 insertions(+), 2 deletions(-)
+ 1 file changed, 12 insertions(+), 1 deletion(-)
 
 diff --git a/mercurial/sslutil.py b/mercurial/sslutil.py
 index fd8333e..f278b26 100644
@@ -61,23 +63,3 @@ index fd8333e..f278b26 100644
      supportedprotocols.add(b'tls1.2')
  if getattr(ssl, 'HAS_TLSv1_3', False):
      supportedprotocols.add(b'tls1.3')
-diff --git a/setup.py b/setup.py
-index ca70bc0..18d958a 100644
---- a/setup.py
-+++ b/setup.py
-@@ -12,7 +12,14 @@ import sys
- import sysconfig
- import tempfile
-
--if not ssl.HAS_TLSv1_2:
-+# OpenSSL 4.0 removed the version specific TLSv1_2_method() API, so CPython
-+# reports ssl.HAS_TLSv1_2 as False when built against it (see CPython issue
-+# gh-146207). TLS 1.2 itself is still fully supported there and remains
-+# selectable through ssl.SSLContext.minimum_version, so the flag can only be
-+# trusted with older OpenSSL releases.
-+has_tlsv1_2 = ssl.HAS_TLSv1_2 or ssl.OPENSSL_VERSION_INFO[0] >= 4
-+
-+if not has_tlsv1_2:
-     error = """
- The `ssl` module does not advertise support for TLS 1.2.
- Please make sure that your Python installation was compiled against an OpenSSL

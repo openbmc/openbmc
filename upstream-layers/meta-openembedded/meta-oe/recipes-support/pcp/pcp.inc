@@ -10,6 +10,7 @@ COMPATIBLE_HOST:libc-musl = "null"
 SRC_URI = "git://github.com/performancecopilot/pcp;branch=stable;protocol=https;tag=${PV} \
            file://0001-configure-Limit-the-header-search-to-sysroot.patch \
            file://0001-htop-Change-dependency-order-of-header-and-sourcefil.patch \
+           file://0001-pcp-htop-fix-header-build-race-condition.patch \
            file://config.linux \
 	   "
 

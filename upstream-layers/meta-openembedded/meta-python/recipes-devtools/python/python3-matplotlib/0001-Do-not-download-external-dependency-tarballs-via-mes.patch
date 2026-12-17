@@ -19,7 +19,7 @@ index 763362b..74ecb13 100644
 +++ b/subprojects/freetype-2.6.1.wrap
 @@ -1,10 +1,5 @@
  [wrap-file]
--source_url = https://download.savannah.gnu.org/releases/freetype/freetype-old/freetype-2.6.1.tar.gz
+-source_url = https://download.savannah.nongnu.org/releases/freetype/freetype-old/freetype-2.6.1.tar.gz
 -source_fallback_url = https://downloads.sourceforge.net/project/freetype/freetype2/2.6.1/freetype-2.6.1.tar.gz
 -source_filename = freetype-2.6.1.tar.gz
 -source_hash = 0a3c7dfbda6da1e8fce29232e8e96d987ababbbf71ebc8c75659e4132c367014

@@ -8,6 +8,11 @@ SRC_URI = "https://dl.cihar.com/${BPN}/releases/${BP}.tar.xz \
     file://gammurc \
     file://gammu-smsdrc \
     file://0001-allow-build-with-cmake-4.patch \
+    file://CVE-2026-138160_1.patch \
+    file://CVE-2026-138160_2.patch \
+    file://CVE-2026-138161.patch \
+    file://CVE-2026-138163.patch \
+    file://CVE-2026-138164.patch \
 "
 
 SRC_URI[sha256sum] = "d8f152314d7e4d3d643610d742845e0a016ce97c234ad4b1151574e1b09651ee"
