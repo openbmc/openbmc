@@ -10058,7 +10058,7 @@ system and gives an overview of their function and contents.
 
       The following features are added by OpenEmbedded and the Yocto Project.
 
-      There are standard and recipe-specific options. Here are standard ones:
+      Here are options specific to applying patches:
 
       -  ``apply`` --- whether to apply the patch or not. The default
          action is to apply the patch.
@@ -10069,8 +10069,8 @@ system and gives an overview of their function and contents.
       -  ``patchdir`` --- specifies the directory in which the patch should
          be applied. The default is ``${``\ :term:`S`\ ``}``.
 
-      Here are options specific to recipes building code from a revision
-      control system:
+      Here are options specific to applying patches on top of source code
+      managed with a revision control system:
 
       -  ``mindate`` --- apply the patch only if
          :term:`SRCDATE` is equal to or greater than
