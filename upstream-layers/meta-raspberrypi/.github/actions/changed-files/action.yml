@@ -30,7 +30,7 @@ runs:
           '.github/workflows/yocto-layer.yml'
           'classes/*'
           'conf/*'
-          'dynamic-layers/*'
+          'dynamic-recipes/*'
           'files/*'
           'lib/*'
           'recipes-*'

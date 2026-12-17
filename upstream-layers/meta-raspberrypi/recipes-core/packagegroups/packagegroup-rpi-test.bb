@@ -27,6 +27,6 @@ RDEPENDS:${PN}:append:rpi:armv7a = " pi-blaster"
 RDEPENDS:${PN}:append:rpi:armv7ve = " pi-blaster"
 
 RRECOMMENDS:${PN} = "\
-    ${@bb.utils.contains("BBFILE_COLLECTIONS", "meta-multimedia", "bigbuckbunny-1080p bigbuckbunny-480p bigbuckbunny-720p", "", d)} \
+    ${@"bigbuckbunny-1080p bigbuckbunny-480p bigbuckbunny-720p" if d.getVar("LAYERDIR_meta-oe-multimedia") else ""} \
     ${MACHINE_EXTRA_RRECOMMENDS} \
 "
