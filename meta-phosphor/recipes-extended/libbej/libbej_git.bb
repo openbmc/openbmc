@@ -2,7 +2,7 @@ SUMMARY = "Binary Encoded JSON library"
 DESCRIPTION = "Used to decode Redfish Device Enablement (RDE) BEJ"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=e3fc50a88d0a364313df4b21ef20c29e"
-SRCREV = "588faf7cbc8127b902875153164bdb82409a54bf"
+SRCREV = "eb10de97562dd5c3286d524466e7b83ec05da4d0"
 PV = "0.1+git${SRCPV}"
 PR = "r1"
 
