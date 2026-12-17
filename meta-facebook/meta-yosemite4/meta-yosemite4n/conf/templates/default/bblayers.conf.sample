@@ -14,7 +14,7 @@ BBLAYERS ?= " \
   ##OEROOT##/meta-phosphor \
   ##OEROOT##/meta-arm/meta-arm \
   ##OEROOT##/meta-arm/meta-arm-toolchain \
-  ##OEROOT##/meta-nuvoton \
+  ##OEROOT##/meta-nuvoton/meta-common \
   ##OEROOT##/meta-facebook \
   ##OEROOT##/meta-facebook/meta-yosemite4 \
   ##OEROOT##/meta-facebook/meta-yosemite4/meta-yosemite4n \

@@ -13,7 +13,7 @@ BBLAYERS ?= " \
   ##OEROOT##/meta-security \
   ##OEROOT##/meta-security/meta-tpm \
   ##OEROOT##/meta-phosphor \
-  ##OEROOT##/meta-nuvoton \
+  ##OEROOT##/meta-nuvoton/meta-common \
   ##OEROOT##/meta-google \
   ##OEROOT##/meta-fii \
   ##OEROOT##/meta-fii/meta-mori \

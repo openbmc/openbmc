@@ -13,7 +13,7 @@ BBLAYERS ?= " \
   ##OEROOT##/meta-openembedded/meta-python \
   ##OEROOT##/meta-security \
   ##OEROOT##/meta-phosphor \
-  ##OEROOT##/meta-nuvoton \
+  ##OEROOT##/meta-nuvoton/meta-common \
   ##OEROOT##/meta-google \
   ##OEROOT##/meta-quanta \
   ##OEROOT##/meta-quanta/meta-gbs \
