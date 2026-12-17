@@ -12,3 +12,4 @@ Release 6.0 (wrynose)
    release-notes-6.0.2
    release-notes-6.0.3
    release-notes-6.0.4
+   release-notes-6.0.5

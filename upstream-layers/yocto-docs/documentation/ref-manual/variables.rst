@@ -10036,7 +10036,7 @@ system and gives an overview of their function and contents.
 
       The following features are added by OpenEmbedded and the Yocto Project.
 
-      There are standard and recipe-specific options. Here are standard ones:
+      Here are options specific to applying patches:
 
       -  ``apply`` --- whether to apply the patch or not. The default
          action is to apply the patch.
@@ -10047,8 +10047,8 @@ system and gives an overview of their function and contents.
       -  ``patchdir`` --- specifies the directory in which the patch should
          be applied. The default is ``${``\ :term:`S`\ ``}``.
 
-      Here are options specific to recipes building code from a revision
-      control system:
+      Here are options specific to applying patches on top of source code
+      managed with a revision control system:
 
       -  ``mindate`` --- apply the patch only if
          :term:`SRCDATE` is equal to or greater than
@@ -12528,6 +12528,14 @@ system and gives an overview of their function and contents.
       For more information on how to create Wic images, see the
       ":ref:`dev-manual/wic:creating partitioned images using wic`" section in
       the Yocto Project Development Tasks Manual.
+
+   :term:`WICVARS`
+      Defined in the :ref:`image_types_wic <ref-classes-image_types>` class, the
+      :term:`WICVARS` variable contains a list of variable names that can be
+      used in :doc:`.wks </ref-manual/kickstart>` files. ``.wks`` files differ
+      from ``.wks.in`` files: for the latter, variables are expanded by
+      :term:`BitBake` instead. For more details, see the
+      :ref:`ref-manual/kickstart:Kickstart Variable Expansion` section.
 
    :term:`WIRELESS_DAEMON`
       For ``connman`` and ``packagegroup-base``, specifies the wireless
