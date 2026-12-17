@@ -1,5 +1,5 @@
 #!/bin/bash -e
-# shellcheck source=meta-facebook/recipes-fb/obmc_functions/files/fb-common-functions
+# shellcheck source=meta-facebook/meta-common/recipes-fb/obmc_functions/files/fb-common-functions
 source /usr/libexec/fb-common-functions
 
 GPIO_HIGH=1

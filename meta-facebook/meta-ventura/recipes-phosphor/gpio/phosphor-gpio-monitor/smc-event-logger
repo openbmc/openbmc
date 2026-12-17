@@ -12,7 +12,7 @@ e.g. wAALC_RPU_READY
 gpio_name="$2"
 stash_file="/var/lib/phosphor-gpio-monitor/${gpio_name}.log_entry"
 
-# shellcheck source=meta-facebook/recipes-fb/obmc_functions/files/fb-common-functions
+# shellcheck source=meta-facebook/meta-common/recipes-fb/obmc_functions/files/fb-common-functions
 source /usr/libexec/fb-common-functions
 
 # For VT cooling systems, AALC-related signals should be ignored.

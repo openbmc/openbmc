@@ -3,7 +3,7 @@
 # shellcheck source=meta-facebook/meta-santabarbara/recipes-phosphor/state/phosphor-state-manager/power-cmd
 source /usr/libexec/phosphor-state-manager/power-cmd
 
-# shellcheck source=meta-facebook/recipes-fb/obmc_functions/files/fb-common-functions
+# shellcheck source=meta-facebook/meta-common/recipes-fb/obmc_functions/files/fb-common-functions
 source /usr/libexec/fb-common-functions
 
 # shellcheck source=meta-facebook/meta-santabarbara/recipes-phosphor/state/phosphor-state-manager/move-uart-log
