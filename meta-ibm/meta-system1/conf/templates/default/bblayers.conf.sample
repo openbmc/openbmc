@@ -13,6 +13,6 @@ BBLAYERS ?= " \
   ##OEROOT##/meta-security/meta-tpm \
   ##OEROOT##/meta-phosphor \
   ##OEROOT##/meta-aspeed \
-  ##OEROOT##/meta-ibm \
+  ##OEROOT##/meta-ibm/meta-common \
   ##OEROOT##/meta-ibm/meta-system1 \
   "
