@@ -80,57 +80,57 @@
         "Continue": true
     },
     {
-        "Name": "OCP_NIC_1",
+        "Name": "EAM0_BE_NIC0",
         "LineName": "L_BNIC0_FLT",
         "EventMon": "BOTH",
         "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_MB-OCP_NIC_1.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_MB-OCP_NIC_1.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_MB-OCP_NIC_1.service"]
+            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-EAM0_BE_NIC0.service"],
+            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-EAM0_BE_NIC0.service"],
+            "RISING":   ["power-rail-assert-log@Anacapa_BRB-EAM0_BE_NIC0.service"]
         },
         "Continue": true
     },
     {
-        "Name": "OCP_NIC_3",
+        "Name": "EAM1_BE_NIC0",
         "LineName": "L_BNIC2_FLT",
         "EventMon": "BOTH",
         "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_MB-OCP_NIC_3.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_MB-OCP_NIC_3.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_MB-OCP_NIC_3.service"]
+            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-EAM1_BE_NIC0.service"],
+            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-EAM1_BE_NIC0.service"],
+            "RISING":   ["power-rail-assert-log@Anacapa_BRB-EAM1_BE_NIC0.service"]
         },
         "Continue": true
     },
     {
-        "Name": "OCP_NIC_5",
+        "Name": "EAM2_BE_NIC0",
         "LineName": "R_BNIC0_FLT",
         "EventMon": "BOTH",
         "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_MB-OCP_NIC_5.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_MB-OCP_NIC_5.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_MB-OCP_NIC_5.service"]
+            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-EAM2_BE_NIC0.service"],
+            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-EAM2_BE_NIC0.service"],
+            "RISING":   ["power-rail-assert-log@Anacapa_BRB-EAM2_BE_NIC0.service"]
         },
         "Continue": true
     },
     {
-        "Name": "OCP_NIC_7",
+        "Name": "EAM3_BE_NIC0",
         "LineName": "R_BNIC2_FLT",
         "EventMon": "BOTH",
         "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_MB-OCP_NIC_7.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_MB-OCP_NIC_7.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_MB-OCP_NIC_7.service"]
+            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-EAM3_BE_NIC0.service"],
+            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-EAM3_BE_NIC0.service"],
+            "RISING":   ["power-rail-assert-log@Anacapa_BRB-EAM3_BE_NIC0.service"]
         },
         "Continue": true
     },
     {
-        "Name": "OCP_NIC_0",
+        "Name": "FE_NIC0",
         "LineName": "L_FNIC_FLT",
         "EventMon": "BOTH",
         "Targets": {
-            "INIT_HIGH": ["power-rail-assert-log@Anacapa_MB-OCP_NIC_0.service"],
-            "FALLING":  ["power-rail-deassert-log@Anacapa_MB-OCP_NIC_0.service"],
-            "RISING":   ["power-rail-assert-log@Anacapa_MB-OCP_NIC_0.service"]
+            "INIT_HIGH": ["power-rail-assert-log@Anacapa_BRB-FE_NIC0.service"],
+            "FALLING":  ["power-rail-deassert-log@Anacapa_BRB-FE_NIC0.service"],
+            "RISING":   ["power-rail-assert-log@Anacapa_BRB-FE_NIC0.service"]
         },
         "Continue": true
     },
