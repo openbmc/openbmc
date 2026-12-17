@@ -32,7 +32,7 @@ git ls-files -- \
 echo "\
 meta-aspeed/recipes-aspeed/python/socsec/0001-python-use-importlib-if-available.patch
 meta-aspeed/recipes-bsp/u-boot/files/default-gcc.patch
-meta-google/dynamic-layers/nuvoton-layer/recipes-bsp/images/npcm7xx-igps/0001-Set-FIU0_DRD_CFG-and-FIU_Clk_divider-for-gbmc-hoth.patch
+meta-google/dynamic-recipes/meta-nuvoton-common/recipes-bsp/images/npcm7xx-igps/0001-Set-FIU0_DRD_CFG-and-FIU_Clk_divider-for-gbmc-hoth.patch
 meta-google/recipes-extended/libconfig/files/0001-conf2struct-Use-the-right-perl.patch
 meta-google/recipes-extended/libconfig/files/0001-makefile-Add-missing-LDFLAGS.patch
 meta-google/recipes-phosphor/initrdscripts/obmc-phosphor-initfs/rwfs-clean-dev.patch
