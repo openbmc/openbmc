@@ -13,6 +13,6 @@ BBLAYERS ?= " \
   ##OEROOT##/meta-openembedded/meta-python \
   ##OEROOT##/meta-phosphor \
   ##OEROOT##/meta-aspeed \
-  ##OEROOT##/meta-inventec \
+  ##OEROOT##/meta-inventec/meta-common \
   ##OEROOT##/meta-inventec/meta-starscream \
 "
