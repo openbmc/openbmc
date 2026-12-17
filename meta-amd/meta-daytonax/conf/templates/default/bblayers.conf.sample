@@ -12,6 +12,6 @@ BBLAYERS ?= " \
   ##OEROOT##/meta-openembedded/meta-python \
   ##OEROOT##/meta-phosphor \
   ##OEROOT##/meta-aspeed \
-  ##OEROOT##/meta-amd \
+  ##OEROOT##/meta-amd/meta-common \
   ##OEROOT##/meta-amd/meta-daytonax \
   "
