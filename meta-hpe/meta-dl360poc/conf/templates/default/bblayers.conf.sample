@@ -12,6 +12,6 @@ BBLAYERS ?= " \
   ##OEROOT##/meta-openembedded/meta-python \
   ##OEROOT##/meta-phosphor \
   ##OEROOT##/meta-hpe/meta-gxp \
-  ##OEROOT##/meta-hpe \
+  ##OEROOT##/meta-hpe/meta-common \
   ##OEROOT##/meta-hpe/meta-dl360poc \
   "
