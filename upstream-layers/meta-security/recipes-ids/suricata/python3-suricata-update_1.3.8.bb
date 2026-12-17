@@ -5,7 +5,7 @@ LICENSE = "GPL-2.0-only"
 
 LIC_FILES_CHKSUM = "file://LICENSE;beginline=1;endline=2;md5=c70d8d3310941dcdfcd1e02800a1f548"
 
-SRCREV = "f76a61bdee69961537585a1036c4294da28495a5"
+SRCREV = "c2687bbfc1d3bb08c569313e7bd6b178d0adafbd"
 SRC_URI = "git://github.com/OISF/suricata-update;protocol=https;branch=master"
 
 inherit python3native python3targetconfig setuptools3

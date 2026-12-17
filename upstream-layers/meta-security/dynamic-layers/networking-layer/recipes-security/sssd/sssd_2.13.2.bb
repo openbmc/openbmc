@@ -24,7 +24,7 @@ SRC_URI = "https://github.com/SSSD/sssd/releases/download/${PV}/${BP}.tar.gz \
            file://fix-ldblibdir.patch \
            file://musl_fixup.patch \
            "
-SRC_URI[sha256sum] = "05ea79e89f0be399983925b8874ac196d6dc5fd4416f83609557b9fc8ef798b5"
+SRC_URI[sha256sum] = "449d2e69dfc7fbbadaf971514561482abdcabd08014ea942323a28862de9f328"
 
 inherit autotools pkgconfig gettext python3native features_check systemd useradd github-releases
 
