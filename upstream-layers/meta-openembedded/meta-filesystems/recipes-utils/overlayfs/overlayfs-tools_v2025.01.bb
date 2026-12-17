@@ -12,3 +12,7 @@ SRCREV = "6e925bbbe747fbb58bc4a95a646907a2101741f6"
 inherit meson pkgconfig
 
 DEPENDS:append:libc-musl = " fts"
+
+do_configure:prepend() {
+	sed -i '/Custom targets for testing overlay function/,/command : .*permanent...changes/ d' ${S}/meson.build
+}

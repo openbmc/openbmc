@@ -23,6 +23,10 @@ SRC_URI = "http://www.openldap.org/software/download/OpenLDAP/openldap-release/$
 
 SRC_URI[sha256sum] = "d693b49517a42efb85a1a364a310aed16a53d428d1b46c0d31ef3fba78fcb656"
 
+# Upstream rejects the RFC6125 report for stock OpenLDAP, which uses RFC4513.
+# https://bugs.openldap.org/show_bug.cgi?id=9266
+CVE_STATUS[CVE-2020-15719] = "disputed: Upstream ITS9266 rejects this report for stock OpenLDAP; this recipe carries no third-party TLS changes asserting RFC6125 support."
+
 DEPENDS = "util-linux groff-native"
 
 inherit autotools-brokensep update-rc.d systemd pkgconfig

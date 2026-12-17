@@ -7,7 +7,8 @@ HOMEPAGE = "http://sourceforge.jp/projects/efont/"
 LICENSE = "PD"
 LIC_FILES_CHKSUM = "file://README;md5=97d739900be6e852830f55aa3c07d4a0"
 
-RPROVIDES:${PN} = "virtual-japanese-font"
+RPROVIDES:ttf-sazanami-gothic = "virtual-japanese-font"
+RPROVIDES:ttf-sazanami-mincho = "virtual-japanese-font"
 
 SRC_URI = "https://src.fedoraproject.org/repo/pkgs/sazanami-fonts/sazanami-20040629.tar.bz2/ceef10579a75c92483171f3bd7f77df2/sazanami-20040629.tar.bz2"
 S = "${UNPACKDIR}/sazanami-20040629"

@@ -12,6 +12,8 @@ SRC_URI = "https://github.com/OpenPrinting/${BPN}/releases/download/${PV}/${BP}.
            "
 SRC_URI[sha256sum] = "39e71de3ce06762b342749f1dc7cba6817738f7bf4d322c1bb9ab10b8569ab80"
 
+CVE_STATUS[CVE-2024-47850] = "not-applicable-config: The vulnerable cups-browsed daemon is a separate project in 2.x and is not present in cups-filters 2.0.1 sources"
+
 UPSTREAM_CHECK_URI = "https://github.com/OpenPrinting/cups-filters/releases"
 
 inherit autotools gettext pkgconfig github-releases

@@ -12,6 +12,22 @@ SRC_URI += "file://CVE-2026-42304_p1.patch \
            file://CVE-2026-42304_p4.patch \
            file://CVE-2026-42304_p5.patch \
            file://CVE-2026-42304_p6.patch \
+           file://CVE-2026-83813_p1.patch \
+           file://CVE-2026-83813_p2.patch \
+           file://CVE-2026-83813_p3.patch \
+           file://CVE-2026-83813_p4.patch \
+           file://CVE-2026-83813-regression.patch \
+           file://CVE-2026-115877_p1.patch \
+           file://CVE-2026-115877_p2.patch \
+           file://CVE-2026-115877_p3.patch \
+           file://CVE-2026-115774_p1.patch \
+           file://CVE-2026-115774_p2.patch \
+           file://CVE-2026-115776_p1.patch \
+           file://CVE-2026-115776_p2.patch \
+           file://CVE-2026-115778_p1.patch \
+           file://CVE-2026-115778_p2.patch \
+           file://CVE-2026-115778_p3.patch \
+           file://CVE-2026-115778_p4.patch \
            "
 
 SRC_URI[sha256sum] = "1deb272358cb6be1e3e8fc6f9c8b36f78eb0fa7c2233d2dbe11ec6fee04ea316"

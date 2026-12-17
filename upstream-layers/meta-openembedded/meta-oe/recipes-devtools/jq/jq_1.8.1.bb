@@ -28,6 +28,8 @@ SRC_URI = "git://github.com/jqlang/jq.git;protocol=https;branch=master;tag=jq-${
            file://CVE-2026-49839.patch \
            file://CVE-2026-54679.patch \
            file://CVE-2026-39956.patch \
+           file://CVE-2026-40164.patch \
+           file://CVE-2026-40164-follow-up.patch \
            "
 
 CVE_STATUS[CVE-2025-49014] = "fixed-version: fixed in v1.8.1"

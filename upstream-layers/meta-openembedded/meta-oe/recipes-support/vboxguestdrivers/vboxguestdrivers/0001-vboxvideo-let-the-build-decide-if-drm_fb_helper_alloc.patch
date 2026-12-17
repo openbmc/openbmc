@@ -25,12 +25,24 @@ headers it is actually compiling against. Leaving
 VBOX_NO_DRM_FB_HELPER_ALLOC_INFO undefined keeps the previous behaviour, so
 this is a no-op for anyone building the way VirtualBox intends.
 
+Similarly, Linux commit 943240d342f1 ("drm/client: Pass force parameter to
+client restore") added a bool force parameter to
+drm_fb_helper_restore_fbdev_mode_unlocked(). vbox_main.c only passes it for
+RTLNX_VER_MIN(6,19,0), but the commit was also backported to v6.18.55, where
+the build fails with
+
+  vbox_main.c:561:17: error: too few arguments to function 'drm_fb_helper_restore_fbdev_mode_unlocked'; expected 2, have 1
+
+Add a VBOX_DRM_FB_HELPER_RESTORE_HAS_FORCE escape hatch for that as well.
+
 Upstream-Status: Pending
 
 Signed-off-by: Khem Raj <raj.khem@gmail.com>
+Signed-off-by: Anuj Mittal <anuj.mittal@oss.qualcomm.com>
 ---
- vboxvideo/vbox_fb.c | 9 ++++++++-
- 1 file changed, 8 insertions(+), 1 deletion(-)
+ vboxvideo/vbox_fb.c   | 9 ++++++++-
+ vboxvideo/vbox_main.c | 2 +-
+ 2 files changed, 9 insertions(+), 2 deletions(-)
 
 --- a/vboxvideo/vbox_fb.c
 +++ b/vboxvideo/vbox_fb.c
@@ -50,3 +62,14 @@ Signed-off-by: Khem Raj <raj.khem@gmail.com>
  	info = helper->info;
  #elif RTLNX_VER_MIN(6,2,0) || RTLNX_RHEL_RANGE(8,9, 8,99) || RTLNX_RHEL_RANGE(9,3, 9,99)
  	info = drm_fb_helper_alloc_info(helper);
+--- a/vboxvideo/vbox_main.c
++++ b/vboxvideo/vbox_main.c
+@@ -553,7 +553,7 @@ void vbox_driver_lastclose(struct drm_device *dev)
+ {
+ 	struct vbox_private *vbox = dev->dev_private;
+ 
+-#if RTLNX_VER_MIN(6,19,0)
++#if RTLNX_VER_MIN(6,19,0) || defined(VBOX_DRM_FB_HELPER_RESTORE_HAS_FORCE)
+ 	if (vbox->fbdev)
+ 		drm_fb_helper_restore_fbdev_mode_unlocked(&vbox->fbdev->helper, false);
+ #elif RTLNX_VER_MIN(3,16,0) || RTLNX_RHEL_MAJ_PREREQ(7,1)

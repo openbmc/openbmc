@@ -22,6 +22,13 @@ SRC_URI += "file://CVE-2026-91990.patch \
             file://CVE-2026-116578_p1.patch \
             file://CVE-2026-116578_p2.patch \
             file://CVE-2026-116578_p3.patch \
+            file://CVE-2026-123535_p1.patch \
+            file://CVE-2026-123535_p2.patch \
+            file://CVE-2026-123535_p3.patch \
+            file://CVE-2026-123534_p1.patch \
+            file://CVE-2026-123534_p2.patch \
+            file://CVE-2026-123534_p3.patch \
+            file://CVE-2026-126347.patch \
 "
 
 inherit pypi python_setuptools_build_meta

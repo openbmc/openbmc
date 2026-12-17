@@ -64,9 +64,14 @@ do_configure:prepend() {
 # compile and install mount utility
 do_compile() {
     vbox_kcflags=""
-    if [ -e "${STAGING_KERNEL_DIR}/include/drm/drm_fb_helper.h" ] &&
-       ! grep -q drm_fb_helper_alloc_info "${STAGING_KERNEL_DIR}/include/drm/drm_fb_helper.h"; then
-        vbox_kcflags="-DVBOX_NO_DRM_FB_HELPER_ALLOC_INFO"
+    fb_helper_h="${STAGING_KERNEL_DIR}/include/drm/drm_fb_helper.h"
+    if [ -e "$fb_helper_h" ]; then
+        if ! grep -q drm_fb_helper_alloc_info "$fb_helper_h"; then
+            vbox_kcflags="$vbox_kcflags -DVBOX_NO_DRM_FB_HELPER_ALLOC_INFO"
+        fi
+        if grep -A1 "^int drm_fb_helper_restore_fbdev_mode_unlocked(" "$fb_helper_h" | grep -q "bool force"; then
+            vbox_kcflags="$vbox_kcflags -DVBOX_DRM_FB_HELPER_RESTORE_HAS_FORCE"
+        fi
     fi
 
     oe_runmake all KCFLAGS="$vbox_kcflags"
