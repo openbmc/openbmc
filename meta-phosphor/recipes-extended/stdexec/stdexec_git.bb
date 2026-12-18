@@ -9,4 +9,4 @@ PR = "r1"
 inherit pkgconfig meson
 
 SRC_URI += "git://github.com/NVIDIA/stdexec;branch=main;protocol=https"
-SRCREV = "6ba73a7719734273306b0699429c6a55d5ab5b43"
+SRCREV = "e3ceb3e08071760940df18f9cec2483d48ab12fd"
