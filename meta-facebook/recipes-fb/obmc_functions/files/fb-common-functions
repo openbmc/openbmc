@@ -137,6 +137,65 @@ get_gpio_val_by_name()
     return 1
 }
 
+
+wait_gpio_value()
+{
+    local net_name=$1
+    local expd_val=$2
+    local max_retries=$3
+    local delay_secs=$4
+
+    local gpio_val
+    local rc
+    local trycnt=1
+
+    while [[ $trycnt -le $max_retries ]]; do
+        gpio_val=$(get_gpio "$net_name")
+        rc=$?
+        if [[ $rc -eq 0 && "$gpio_val" -eq "$expd_val" ]]; then
+            return 0
+        fi
+        sleep "$delay_secs"
+        ((trycnt++))
+    done
+
+    echo "wait_gpio_value failed: $net_name (expected $expd_val, last got ${gpio_val:-unknown})"
+    return 1
+}
+
+set_gpio_with_retry()
+{
+    local net_name=$1
+    local out_val=$2
+    local max_retries=${3:-3}
+    local delay_secs=${4:-1}
+
+    local trycnt=1
+    while [[ $trycnt -le $max_retries ]]; do
+        if set_gpio "$net_name" "$out_val"; then
+            return 0
+        fi
+        sleep "$delay_secs"
+        ((trycnt++))
+    done
+
+    echo "set_gpio_with_retry failed: $net_name (value $out_val)"
+    return 1
+}
+
+rebind_i2c_device()
+{
+    local driver="$1"
+    local dev="$2"
+    local retries=${3:-3}
+
+    if [ -L "/sys/bus/i2c/drivers/${driver}/${dev}" ]; then
+        echo "${dev}" > "/sys/bus/i2c/drivers/${driver}/unbind" 2>/dev/null || true
+    fi
+
+    bind_i2c_device "${driver}" "${dev}" "${retries}"
+}
+
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     CMD=$1
     shift
@@ -153,8 +212,17 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
         get_gpio_val_by_name)
             get_gpio_val_by_name "$@"
             ;;
+        wait_gpio_value)
+            wait_gpio_value "$@"
+            ;;
+        set_gpio_with_retry)
+            set_gpio_with_retry "$@"
+            ;;
+        rebind_i2c_device)
+            rebind_i2c_device "$@"
+            ;;
         *)
-            echo "Usage: $0 {get_gpio|set_gpio|bind_i2c_device} args..."
+            echo "Usage: $0 {get_gpio|set_gpio|set_gpio_with_retry|wait_gpio_value|bind_i2c_device|rebind_i2c_device|get_gpio_val_by_name} args..."
             exit 1
             ;;
     esac
