@@ -64,7 +64,7 @@ trigger_external_warm_reset() (
     fi
 
     # Stop the existing RSE/MCTP lifecycle without switching off host DC power.
-    systemctl start obmc-host-stop@0.target obmc-host-stopped@0.target || return
+    systemctl start obmc-host-stop@0.target || return
     host_reset_permitted || return
     power_reset || return
     if [[ $(get_gpio "$ALL_POWER_GOOD") != 1 ]]; then
