@@ -1,0 +1,13 @@
+[Unit]
+Description=Cpu Boot Done De-assert
+Wants=mapper-wait@-xyz-openbmc_project-state-host0.service
+After=mapper-wait@-xyz-openbmc_project-state-host0.service
+Conflicts=cpu-boot-done-assert.service
+
+[Service]
+# Event-triggered oneshot invoked by phosphor-multi-gpio-monitor; no caller
+# stops this unit, and RemainAfterExit=true would suppress repeat triggers.
+Type=oneshot
+ExecStart=/usr/libexec/phosphor-gpio-monitor/cpu-boot-done deassert 0
+
+SyslogIdentifier=cpu-boot-done-deassert

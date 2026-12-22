@@ -1,0 +1,45 @@
+[
+    {
+        "Name": "CPU-Boot-Done",
+        "LineName": "B0_M0_CPU_BOOT_COMPLETE_3V3-I",
+        "EventMon": "BOTH",
+        "Targets": {
+            "INIT_HIGH": [
+                "cpu-boot-done-assert.service"
+            ],
+            "INIT_LOW": [
+                "cpu-boot-done-deassert.service"
+            ],
+            "RISING": [
+                "cpu-boot-done-assert.service"
+            ],
+            "FALLING": [
+                "cpu-boot-done-deassert.service"
+            ]
+        },
+        "Continue": true
+    },
+    {
+        "Name": "B0_M0_CPU_SYS_RST_N_3V3-I",
+        "LineName": "B0_M0_CPU_SYS_RST_N_3V3-I",
+        "EventMon": "BOTH",
+        "Targets": {
+            "INIT_HIGH": [
+                "vera-l1-reset.service"
+            ],
+            "RISING": [
+                "vera-l1-reset.service",
+                "sma-mctp-eid-config@mcu1u3u1u4u1i2.service",
+                "sma-mctp-eid-config@mcu1u3u1u4u2i2.service",
+                "sma-mctp-eid-downstream@mcu1u3u1u2u2.service"
+            ],
+            "FALLING": [
+                "vera-l1-reset-clear.service",
+                "sma-mctp-eid-remove@mcu1u3u1u4u1i2.service",
+                "sma-mctp-eid-remove@mcu1u3u1u4u2i2.service",
+                "sma-mctp-eid-remove-downstream@mcu1u3u1u2u2.service"
+            ]
+        },
+        "Continue": true
+    }
+]

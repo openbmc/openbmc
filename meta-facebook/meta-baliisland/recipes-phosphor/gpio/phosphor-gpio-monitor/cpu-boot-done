@@ -1,0 +1,59 @@
+#!/bin/sh
+# Update Host OperatingSystemState in response to CPU boot-complete GPIO.
+# Usage: cpu-boot-done <assert|deassert> [host_id]
+#   $1: assert   - set OperatingSystemState to Standby and clear BIOSFRB2 WDT
+#       deassert - set OperatingSystemState to Inactive
+#   $2: optional host instance ID (default: 0)
+set -eu
+
+STATE="${1:-}"
+HOST_ID="${2:-0}"
+OS_STANDBY="xyz.openbmc_project.State.OperatingSystem.Status.OSStatus.Standby"
+OS_INACTIVE="xyz.openbmc_project.State.OperatingSystem.Status.OSStatus.Inactive"
+
+# State.Host<id> may still be initializing its OperatingSystem.Status
+# interface when INIT_HIGH/INIT_LOW fires early at boot. Retry up to 10s
+# at 1s intervals to cover service startup before failing.
+MAX_RETRIES=10
+RETRY_DELAY_SEC=1
+
+set_os_status()
+{
+    attempt=1
+    while [ "$attempt" -le "$MAX_RETRIES" ]; do
+        if busctl set-property "xyz.openbmc_project.State.Host${HOST_ID}" \
+            "/xyz/openbmc_project/state/host${HOST_ID}" \
+            xyz.openbmc_project.State.OperatingSystem.Status \
+            OperatingSystemState s "$1" 2>/dev/null; then
+            return 0
+        fi
+        sleep "$RETRY_DELAY_SEC"
+        attempt=$((attempt + 1))
+    done
+    echo "Failed to set host${HOST_ID} OperatingSystemState=$1" \
+        "after ${MAX_RETRIES} attempts" >&2
+    return 1
+}
+
+if [ "$STATE" = "assert" ]; then
+    set_os_status "$OS_STANDBY"
+
+    # Workaround: BIOS may hand off to the OS without disarming the BIOSFRB2
+    # IPMI watchdog timer, which would otherwise trigger a spurious reset.
+    # Disabling is best-effort in case the watchdog service is inactive.
+    if busctl get-property xyz.openbmc_project.Watchdog \
+        "/xyz/openbmc_project/watchdog/host${HOST_ID}" \
+        xyz.openbmc_project.State.Watchdog CurrentTimerUse 2>/dev/null \
+        | grep -q BIOSFRB2; then
+        busctl set-property xyz.openbmc_project.Watchdog \
+            "/xyz/openbmc_project/watchdog/host${HOST_ID}" \
+            xyz.openbmc_project.State.Watchdog Enabled b false 2>/dev/null \
+            || echo "Warning: failed to disable BIOSFRB2 watchdog" \
+                "on host${HOST_ID}" >&2
+    fi
+elif [ "$STATE" = "deassert" ]; then
+    set_os_status "$OS_INACTIVE"
+else
+    echo "Usage: $0 {assert|deassert} [host_id]" >&2
+    exit 1
+fi
