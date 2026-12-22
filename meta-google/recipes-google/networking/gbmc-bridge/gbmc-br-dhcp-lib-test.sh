@@ -397,6 +397,28 @@ EOF
   last_status="$(< "$status_file")"
   [[ "$last_status" == *'Outstanding DHCP hooks pending'* ]] || fail
   expect_numeq "$(grep -c '"State":"netboot","Code":"FAIL"' "$log")" 1
+
+  # 4. Primary IP persistence failure prevents DONE completion.
+  rm -f "$share/gbmc-br-dhcp/60-outstanding.sh"
+  cat >"$share/gbmc-br-dhcp/10-stub-ip.sh" <<'EOF'
+gbmc_br_set_ip() { return 0; }
+gbmc_net_unmask_and_write() { return 1; }
+EOF
+  : >"$log"
+  rc=0
+  (
+    interface=gbmcbr
+    ipv4='' ipv6='fdb5:0481:10ce::1' hostname='' fqdn='' bootfile_url='http://test'
+    systemd-cat() { cat >>"$log"; }
+    update-dhcp-status() { printf '%s:%s\n' "$1" "$2" >"$status_file"; }
+    # shellcheck source=/dev/null
+    source "$TEST_DIR/gbmc-br-dhcp.sh" bound
+  ) || rc=$?
+  rm -f "$share/gbmc-br-dhcp/10-stub-ip.sh"
+  expect_numeq "$rc" 1
+  last_status="$(< "$status_file")"
+  [[ "$last_status" == *'Failed to persist primary IP'* ]] || fail
+  expect_numeq "$(grep -c '"State":"netboot","Code":"FAIL"' "$log")" 1
 }
 
 testResetCheckpointsContinueWhenAllSucceed() {

@@ -157,11 +157,12 @@ if [ "$1" = bound ]; then
     exit 1
   fi
 
-  # Persist primary IP to RWFS now that netboot hooks and purge have completed.
-  # Images without a purge hook always persist once hooks succeed.
-  if [[ -n "${ipv6s[0]-}" ]] &&
-     { ! declare -F gbmc_purge_rwfs_hook &>/dev/null || gbmc_rwfs_purge_done; }; then
-    gbmc_net_unmask_and_write /var/google/gbmc-br-ip "${ipv6s[0]}" || true
+  # Persist primary IP to RWFS now that netboot hooks have completed.
+  if [[ -n "${ipv6s[0]-}" ]]; then
+    if ! gbmc_net_unmask_and_write /var/google/gbmc-br-ip "${ipv6s[0]}"; then
+      update_netboot_status "netboot" "Failed to persist primary IP to /var/google/gbmc-br-ip" "FAIL"
+      exit 1
+    fi
   fi
 
   # Ensure that the installer knows we have completed processing DHCP by
