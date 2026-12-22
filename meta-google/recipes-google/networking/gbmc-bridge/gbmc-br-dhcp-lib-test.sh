@@ -173,7 +173,8 @@ testResetCheckpointTriggersPendingRebootAfterFailure() {
   (
     source_reset_hooks 0 false
     update_netboot_status() { :; }
-    gbmc_br_dhcp_rwfs_sync_ro() { echo "sync" >>"$trace"; }
+    gbmc_br_dhcp_rwfs_sync_ro() { echo "remount-ro" >>"$trace"; }
+    sync() { echo "sync" >>"$trace"; }
     systemctl() { echo "systemctl:$*" >>"$trace"; }
     hook_upgrade() { echo "upgrade" >>"$trace"; gbmc_reboot_needed=1; }
     hook_fail() { echo "fail" >>"$trace"; return 1; }
@@ -194,7 +195,8 @@ testResetCheckpointTriggersPendingHardresetAfterFailure() {
     source_reset_hooks 1 false
     interface=gbmcbr
     update_netboot_status() { :; }
-    gbmc_br_dhcp_rwfs_sync_ro() { echo "sync" >>"$trace"; }
+    gbmc_br_dhcp_rwfs_sync_ro() { echo "remount-ro" >>"$trace"; }
+    sync() { echo "sync" >>"$trace"; }
     systemctl() { echo "systemctl:$*" >>"$trace"; }
     hook_upgrade() { echo "upgrade" >>"$trace"; gbmc_reboot_needed=1; }
     hook_fail() { echo "fail" >>"$trace"; return 1; }
@@ -215,7 +217,8 @@ testResetCheckpointFailedHardresetDoesNotFallThroughToReboot() {
     source_reset_hooks 0 false
     interface=gbmcbr
     update_netboot_status() { echo "status:$1:$3" >>"$trace"; }
-    gbmc_br_dhcp_rwfs_sync_ro() { echo "sync" >>"$trace"; }
+    gbmc_br_dhcp_rwfs_sync_ro() { echo "remount-ro" >>"$trace"; }
+    sync() { echo "sync" >>"$trace"; }
     systemctl() { echo "systemctl-fail" >>"$trace"; return 23; }
     reboot() { echo "reboot" >>"$trace"; }
     hook_set() { gbmc_psu_hardreset_needed=1; gbmc_reboot_needed=1; return 1; }
@@ -233,7 +236,8 @@ testResetCheckpointFailedHardresetDoesNotFallThroughToReboot() {
     source_reset_hooks 0 true
     interface=gbmcbr
     update_netboot_status() { echo "status:$1:$3" >>"$trace"; }
-    gbmc_br_dhcp_rwfs_sync_ro() { echo "sync" >>"$trace"; }
+    gbmc_br_dhcp_rwfs_sync_ro() { echo "remount-ro" >>"$trace"; }
+    sync() { echo "sync" >>"$trace"; }
     update-dhcp-status() { echo "dhcp-status-fail" >>"$trace"; return 24; }
     hook_set() { gbmc_psu_hardreset_needed=1; gbmc_reboot_needed=1; }
     hooks=(hook_set gbmc_psu_hardreset_hook gbmc_reboot_hook)
@@ -253,7 +257,8 @@ testResetCheckpointTriggersCoordinatedPowercycleWithHookRc() {
     source_reset_hooks 1 true
     interface=gbmcbr
     update_netboot_status() { :; }
-    gbmc_br_dhcp_rwfs_sync_ro() { echo "sync" >>"$trace"; }
+    gbmc_br_dhcp_rwfs_sync_ro() { echo "remount-ro" >>"$trace"; }
+    sync() { echo "sync" >>"$trace"; }
     update-dhcp-status() { echo "dhcp-status:$1:$2" >>"$trace"; }
     hook_upgrade() { echo "upgrade" >>"$trace"; gbmc_reboot_needed=1; }
     hook_fail() { echo "fail" >>"$trace"; return 9; }
