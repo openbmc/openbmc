@@ -419,6 +419,50 @@ EOF
   last_status="$(< "$status_file")"
   [[ "$last_status" == *'Failed to persist primary IP'* ]] || fail
   expect_numeq "$(grep -c '"State":"netboot","Code":"FAIL"' "$log")" 1
+
+  # 5. Transient hostname succeeds before hooks, but persistent hostname write
+  #    failure after hooks fails netboot instead of reporting DONE.
+  cat >"$share/gbmc-br-dhcp/10-stub-ip.sh" <<'EOF'
+gbmc_br_set_ip() { return 0; }
+gbmc_net_unmask_and_write() { return 0; }
+EOF
+  : >"$log"
+  rc=0
+  (
+    interface=gbmcbr
+    ipv4='' ipv6='fdb5:0481:10ce::1' hostname='' fqdn='bmc.example.com' bootfile_url='http://test'
+    hostnamectl() {
+      if [[ "${1-}" == "--transient" ]]; then return 0; fi
+      return 1
+    }
+    systemd-cat() { cat >>"$log"; }
+    update-dhcp-status() { printf '%s:%s\n' "$1" "$2" >"$status_file"; }
+    # shellcheck source=/dev/null
+    source "$TEST_DIR/gbmc-br-dhcp.sh" bound
+  ) || rc=$?
+  expect_numeq "$rc" 1
+  last_status="$(< "$status_file")"
+  [[ "$last_status" == *'Failed to persist hostname bmc.example.com'* ]] || fail
+  grep -q '"State":"dhcp_name","Code":"SUCCESS"' "$log" || fail
+  expect_numeq "$(grep -c '"State":"netboot","Code":"FAIL"' "$log")" 1
+
+  # 6. Transient hostname failure does not emit false dhcp_name SUCCESS.
+  : >"$log"
+  rc=0
+  (
+    interface=gbmcbr
+    ipv4='' ipv6='fdb5:0481:10ce::1' hostname='' fqdn='bmc.example.com' bootfile_url='http://test'
+    hostnamectl() { return 1; }
+    hostname() { return 1; }
+    systemd-cat() { cat >>"$log"; }
+    update-dhcp-status() { printf '%s:%s\n' "$1" "$2" >"$status_file"; }
+    # shellcheck source=/dev/null
+    source "$TEST_DIR/gbmc-br-dhcp.sh" bound
+  ) || rc=$?
+  rm -f "$share/gbmc-br-dhcp/10-stub-ip.sh"
+  expect_numeq "$rc" 1
+  if grep -q '"State":"dhcp_name","Code":"SUCCESS"' "$log"; then fail; fi
+  grep -q '"State":"dhcp_name","Code":"ONGOING"' "$log" || fail
 }
 
 testResetCheckpointsContinueWhenAllSucceed() {

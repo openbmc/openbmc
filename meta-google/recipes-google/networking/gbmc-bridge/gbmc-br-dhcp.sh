@@ -119,11 +119,17 @@ if [ "$1" = bound ]; then
     # IPs are sent with the primary IP address last, re-order for our list so that the primary is the first address
     ipv6s=("${ipv6s[-1]}" "${ipv6s[@]:0:${#ipv6s[@]}-1}")
 
-    # we need to set hostname first before IP so logging services report using proper name
+    # Set only the transient hostname before hooks so logging uses the proper
+    # name without writing RWFS before purge/recovery hooks run.
+    persist_fqdn=
     if [ -n "${fqdn-}" ]; then
-      update_netboot_status "dhcp_name" "Attempting to set hostname ${fqdn}" "START"
-      hostnamectl set-hostname "$fqdn" || true
-      update_netboot_status "dhcp_name" "Succesfully set hostname ${fqdn}" "SUCCESS"
+      persist_fqdn="$fqdn"
+      update_netboot_status "dhcp_name" "Attempting to set transient hostname ${fqdn}" "START"
+      if hostnamectl --transient set-hostname "$fqdn" || hostname "$fqdn"; then
+        update_netboot_status "dhcp_name" "Successfully set transient hostname ${fqdn}" "SUCCESS"
+      else
+        update_netboot_status "dhcp_name" "Failed to set transient hostname ${fqdn}" "ONGOING"
+      fi
     fi
 
     update_netboot_status "dhcp_ip" "Attempt to set ips to ${ipv6s[*]}" "START"
@@ -157,7 +163,13 @@ if [ "$1" = bound ]; then
     exit 1
   fi
 
-  # Persist primary IP to RWFS now that netboot hooks have completed.
+  # Persist hostname and primary IP to RWFS now that netboot hooks have completed.
+  if [ -n "${persist_fqdn-}" ]; then
+    if ! hostnamectl set-hostname "$persist_fqdn"; then
+      update_netboot_status "netboot" "Failed to persist hostname ${persist_fqdn}" "FAIL"
+      exit 1
+    fi
+  fi
   if [[ -n "${ipv6s[0]-}" ]]; then
     if ! gbmc_net_unmask_and_write /var/google/gbmc-br-ip "${ipv6s[0]}"; then
       update_netboot_status "netboot" "Failed to persist primary IP to /var/google/gbmc-br-ip" "FAIL"
