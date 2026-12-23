@@ -561,7 +561,7 @@ fitimage_assemble() {
             fi
 
             # For non-vendored DTBs, we need to strip off the vendor path.
-            if "${@'false' if oe.types.boolean(d.getVar('KERNEL_DTBVENDORED')) else 'true'}"; then
+            if "${@'false' if bb.utils.to_boolean(d.getVar('KERNEL_DTBVENDORED')) else 'true'}"; then
                 DTB=`basename $DTB`
             fi
 
