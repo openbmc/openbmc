@@ -15,6 +15,11 @@ PACKAGECONFIG = "\
         zstd \
         "
 
+# systemd-repart is pulled in by meta-tpm on tpm2 distros, but we ship no
+# repart.d definitions; drop it (the refreshed systemd also requires
+# fdisk alongside it, which we do not enable).
+PACKAGECONFIG:remove = "repart"
+
 EXTRA_OEMESON:append = " -Ddns-servers=''"
 
 PACKAGES =+ "${PN}-catalog-extralocales"
