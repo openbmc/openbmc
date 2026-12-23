@@ -25,15 +25,15 @@ do_deploy() {
 }
 
 do_compile[depends] = "virtual/kernel:do_deploy u-boot:do_deploy"
-do_fetch[noexec] = "1"
-do_unpack[noexec] = "1"
-do_patch[noexec] = "1"
-do_configure[noexec] = "1"
-do_install[noexec] = "1"
+do_fetch[noexec] = "True"
+do_unpack[noexec] = "True"
+do_patch[noexec] = "True"
+do_configure[noexec] = "True"
+do_install[noexec] = "True"
 deltask do_populate_sysroot
-do_package[noexec] = "1"
+do_package[noexec] = "True"
 deltask do_package_qa
-do_packagedata[noexec] = "1"
+do_packagedata[noexec] = "True"
 deltask do_package_write_ipk
 deltask do_package_write_deb
 deltask do_package_write_rpm

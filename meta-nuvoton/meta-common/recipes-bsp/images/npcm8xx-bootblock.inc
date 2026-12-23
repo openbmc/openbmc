@@ -16,7 +16,7 @@ CFLAGS[unexport] = "1"
 LDFLAGS[unexport] = "1"
 AS[unexport] = "1"
 LD[unexport] = "1"
-do_configure[noexec] = "1"
+do_configure[noexec] = "True"
 OPTIONAL_FLAGS = ""
 
 EXTRA_OEMAKE += "CROSS_COMPILER_INC=${STAGING_DIR_HOST}${includedir} OPTIONAL_FLAGS=${OPTIONAL_FLAGS}"
