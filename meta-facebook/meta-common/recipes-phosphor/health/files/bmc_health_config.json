@@ -1,7 +1,7 @@
 {
     "CPU": {
         "Frequency": 1,
-        "Window_size": 120,
+        "Window_size": 180,
         "Threshold": {
             "Critical_Upper": {
                 "Value": "CPU_CRIT_VAL",
