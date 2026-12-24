@@ -122,6 +122,7 @@ python() {
 }
 
 CVE_PRODUCT = "open-vm-tools vmware:tools vmware:open_vm_tools"
+CVE_STATUS[CVE-2026-123918] = "not-applicable-config: VGAuth is disabled by --disable-vgauth and --without-pam"
 CVE_STATUS[CVE-2014-4199] = "fixed-version: No action required. The current version (12.3.5) is not affected by the CVE which affects version 10.0.3"
 CVE_STATUS[CVE-2014-4200] = "fixed-version: No action required. The current version (12.3.5) is not affected by the CVE which affects version 10.0.3"
 

@@ -51,7 +51,7 @@ PACKAGECONFIG ??= " \
 	${@bb.utils.contains("TUNE_FEATURES", "neon","arm-neon","",d)} \
 	${@bb.utils.contains_any("DISTRO_FEATURES", "x11 wayland","","console-build",d)} \
 "
-PACKAGECONFIG[alsa]       = "-DSDL_ALSA=ON,-DSDL_ALSA=OFF,alsa-lib,"
+PACKAGECONFIG[alsa]       = "-DSDL_ALSA=ON,-DSDL_ALSA=OFF,alsa-lib,alsa-lib"
 PACKAGECONFIG[arm-neon]   = "-DSDL_ARMNEON=ON,-DSDL_ARMNEON=OFF"
 PACKAGECONFIG[console-build] = "-DSDL_UNIX_CONSOLE_BUILD=ON"
 PACKAGECONFIG[gles2]      = "-DSDL_OPENGLES=ON,-DSDL_OPENGLES=OFF,virtual/libgles2"

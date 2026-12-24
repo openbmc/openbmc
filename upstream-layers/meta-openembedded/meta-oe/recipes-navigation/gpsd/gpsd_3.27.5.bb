@@ -13,6 +13,7 @@ SRC_URI = "${SAVANNAH_GNU_MIRROR}/${BPN}/${BP}.tar.gz \
            file://CVE-2026-58459-3.patch \
            file://CVE-2026-60122.patch \
            file://gpsd.init \
+           file://0001-include-ntpshm.h-Partially-revert-42309b8f.patch \ 
            "
 SRC_URI[sha256sum] = "409873f5048462ef1ac413a51ab35caa8b50b31be62b3347bee1cc2994e7c649"
 

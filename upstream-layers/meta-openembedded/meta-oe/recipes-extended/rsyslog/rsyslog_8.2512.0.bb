@@ -29,6 +29,7 @@ SRC_URI = "https://www.rsyslog.com/files/download/rsyslog/${BPN}-${PV}.tar.gz \
            file://CVE-2026-19654-regression.patch \
            file://CVE-2026-55556.patch \
            file://CVE-2026-61548.patch \
+           file://CVE-2026-129837.patch \
 "
 
 SRC_URI:append:libc-musl = " \

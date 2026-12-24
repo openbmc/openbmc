@@ -9,6 +9,15 @@ PYPI_PACKAGE = "paramiko"
 
 inherit pypi python_setuptools_build_meta
 
+SRC_URI += " \
+    file://CVE-2026-44405_p1.patch \
+    file://CVE-2026-44405_p2.patch \
+    file://CVE-2026-44405_p3.patch \
+    file://CVE-2026-44405_p4.patch \
+    file://CVE-2026-44405_p5.patch \
+    file://CVE-2026-44405_p6.patch \
+"
+
 CLEANBROKEN = "1"
 
 RDEPENDS:${PN} += " \

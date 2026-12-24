@@ -17,11 +17,11 @@ SRCREV_firasans = "701bd391b1a4b3238de193a8523009ecef1be42c"
 SRCREV_firasanscondensed = "701bd391b1a4b3238de193a8523009ecef1be42c"
 SRCREV_firasansextracondensed = "701bd391b1a4b3238de193a8523009ecef1be42c"
 
-SRC_URI = "git://github.com/google/fonts.git;protocol=https;branch=main;subpath=ofl/firamono;name=firamono \
-           git://github.com/google/fonts.git;protocol=https;branch=main;subpath=ofl/firacode;name=firacode \
-           git://github.com/google/fonts.git;protocol=https;branch=main;subpath=ofl/firasans;name=firasans \
-           git://github.com/google/fonts.git;protocol=https;branch=main;subpath=ofl/firasanscondensed;name=firasanscondensed \
-           git://github.com/google/fonts.git;protocol=https;branch=main;subpath=ofl/firasansextracondensed;name=firasansextracondensed"
+SRC_URI = "git://github.com/google/fonts.git;protocol=https;branch=main;lfs=0;subpath=ofl/firamono;name=firamono \
+           git://github.com/google/fonts.git;protocol=https;branch=main;lfs=0;subpath=ofl/firacode;name=firacode \
+           git://github.com/google/fonts.git;protocol=https;branch=main;lfs=0;subpath=ofl/firasans;name=firasans \
+           git://github.com/google/fonts.git;protocol=https;branch=main;lfs=0;subpath=ofl/firasanscondensed;name=firasanscondensed \
+           git://github.com/google/fonts.git;protocol=https;branch=main;lfs=0;subpath=ofl/firasansextracondensed;name=firasansextracondensed"
 
 S = "${UNPACKDIR}"
 
