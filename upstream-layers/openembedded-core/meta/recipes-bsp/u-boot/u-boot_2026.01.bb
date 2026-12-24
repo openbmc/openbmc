@@ -5,6 +5,9 @@ DEPENDS += "bc-native dtc-native gnutls-native python3-pyelftools-native"
 
 SRC_URI += "file://CVE-2026-46728.patch \
             file://CVE-2026-29009.patch \
+            file://CVE-2025-70290.patch \
+            file://CVE-2025-70293.patch \
+            file://CVE-2026-15390.patch \
 "
 
 CVE_STATUS[CVE-2026-33243] = "cpe-incorrect: NVD currently maps this CVE to denx:u-boot, but that mapping is incorrect for U-Boot; the U-Boot-side FIT issue is tracked separately as CVE-2026-46728 and is fixed by the included U-Boot backport."
