@@ -19,7 +19,7 @@ DEPENDS = " \
 # manpages require pandoc-native
 EXTRA_OEMESON += "-Dmanpages=false"
 
-SNIFFER = "${@bb.utils.contains("BBFILE_COLLECTIONS", "gnome-layer", "sniffer", "", d)}"
+SNIFFER = "${@bb.utils.have_layer('meta-oe-gnome', d, 'sniffer', '')}"
 
 PACKAGECONFIG ??= "${@bb.utils.contains('DISTRO_FEATURES', 'opengl', "${SNIFFER}", "", d)}"
 PACKAGECONFIG[sniffer] = "-Dsniffer=true,-Dsniffer=false,gtk4,"

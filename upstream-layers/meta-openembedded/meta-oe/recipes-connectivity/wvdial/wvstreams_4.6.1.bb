@@ -28,13 +28,17 @@ SRC_URI = "https://storage.googleapis.com/google-code-archive-downloads/v2/code.
 
 SRC_URI[sha256sum] = "8403f5fbf83aa9ac0c6ce15d97fd85607488152aa84e007b7d0621b8ebc07633"
 
-# The code.google.com/archive page is generated using Javascript from a JSON file and does not
-# allow devtool to find the latest version
-UPSTREAM_VERSION_UNKNOWN = "1"
+# The code.google.com archive has no HTML listing; upstream is dead, so check
+# the Debian pool instead
+UPSTREAM_CHECK_URI = "https://deb.debian.org/debian/pool/main/w/wvstreams/"
+UPSTREAM_CHECK_REGEX = "wvstreams_(?P<pver>\d+(\.\d+)+)\.orig\.tar"
 
 COMPATIBLE_HOST:libc-musl = "null"
 
 inherit autotools-brokensep pkgconfig
+
+# Relies on C++ that clang rejects
+TOOLCHAIN = "gcc"
 
 TARGET_CFLAGS:append = " -fno-tree-dce -fno-optimize-sibling-calls"
 

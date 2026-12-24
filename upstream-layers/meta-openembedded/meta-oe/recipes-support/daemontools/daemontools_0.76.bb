@@ -17,7 +17,7 @@ LICENSE = "LicenseRef-PD"
 
 DEPENDS += "coreutils"
 
-SRC_URI = "http://cr.yp.to/daemontools/${BPN}-${PV}.tar.gz \
+SRC_URI = "https://cr.yp.to/daemontools/${BPN}-${PV}.tar.gz \
     file://0001-error.h-include-errno.h-instead-of-extern-int.diff \
     file://0002-supervise.c-.-supervise-may-be-a-symlink-if-it-s-da.diff \
     file://cross-compile.patch \

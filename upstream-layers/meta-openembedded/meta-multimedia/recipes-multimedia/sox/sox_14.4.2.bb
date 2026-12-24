@@ -9,7 +9,7 @@ DEPENDS = "autoconf-archive-native libpng libsndfile1 libtool"
 PACKAGECONFIG ??= "${@bb.utils.filter('DISTRO_FEATURES', 'alsa pulseaudio', d)} \
                    magic \
 "
-PACKAGECONFIG[pulseaudio] = "--enable-pulseaudio=dyn,--disable-pulseaudio,pulseaudio,"
+PACKAGECONFIG[pulseaudio] = "--enable-pulseaudio=dyn,--disable-pulseaudio,libpulse,"
 PACKAGECONFIG[alsa] = "--enable-alsa=dyn,--disable-alsa,alsa-lib,"
 PACKAGECONFIG[wavpack] = "--enable-wavpack=dyn,--disable-wavpack,wavpack,"
 PACKAGECONFIG[flac] = "--enable-flac=dyn,--disable-flac,flac,"
@@ -57,4 +57,4 @@ inherit autotools pkgconfig
 # Enable largefile support
 CFLAGS += "-D_FILE_OFFSET_BITS=64"
 
-EXCLUDE_FROM_WORLD = "${@bb.utils.contains("LICENSE_FLAGS_ACCEPTED", "commercial", "0", "1", d)}"
+EXCLUDE_FROM_WORLD = "${@bb.utils.contains("LICENSE_FLAGS_ACCEPTED", "commercial", "False", "True", d)}"

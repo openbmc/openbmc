@@ -11,5 +11,5 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=6a6e689d19255cf0557f3fe7d7068212 \
 GNOMEBASEBUILDCLASS = "cmake"
 inherit gnomebase upstream-version-is-even
 
-SRC_URI[archive.sha256sum] = "b75c823445d7d30bca797eee929809e8d389abbb8d471f68ae2af60972779f26"
-PV = "3.62.1"
+SRC_URI[archive.sha256sum] = "7872fc206b682e8fd8899bb251ad8790704f7b84f3bade48700051333573253d"
+PV = "3.62.2"

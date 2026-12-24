@@ -98,4 +98,4 @@ RDEPENDS:packagegroup-meta-perl-ptest-packages = "\
     libdigest-hmac-perl-ptest \
 "
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

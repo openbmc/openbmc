@@ -48,6 +48,7 @@ do_install_ptest_perl:append(){
 FILES:${PN}-dbg =+ "${libdir}/perl/vendor_perl/*/auto/Net/SSLeay/.debug/"
 
 RDEPENDS:${PN}-ptest += "\
+    perl-module-base \
     perl-module-english \
     perl-module-file-spec-functions \
     perl-module-findbin \

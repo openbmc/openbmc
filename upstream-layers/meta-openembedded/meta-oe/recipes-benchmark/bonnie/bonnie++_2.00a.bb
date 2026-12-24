@@ -5,7 +5,7 @@ LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://copyright.txt;md5=cd4dde95a6b9d122f0a9150ae9cc3ee0"
 
 SRC_URI = "\
-    http://www.coker.com.au/bonnie++/${BPN}-${PV}.tgz \
+    https://www.coker.com.au/bonnie++/${BPN}-${PV}.tgz \
     file://fix-configure-lfs.patch \
     file://fix-csv2html-data.patch \
     file://makefile-use-link-for-helper.patch \

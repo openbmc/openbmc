@@ -7,14 +7,20 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=db1b7a668b2a6f47b2af88fb008ad555 \
 DEPENDS = "libogg"
 
 SRC_URI = "git://gitlab.xiph.org/xiph/tremor.git;protocol=https;branch=master \
-           file://obsolete_automake_macros.patch;striplevel=0 \
            file://tremor-arm-thumb2.patch \
 "
-SRCREV = "7c30a66346199f3f09017a09567c6c8a3a0eedc8"
+SRCREV = "820fb3237ea81af44c9cc468c8b4e20128e3e5ad"
+
+UPSTREAM_CHECK_COMMITS = True
 
 
 inherit autotools pkgconfig
 
 EXTRA_OECONF = "--enable-shared"
+
+do_configure:prepend() {
+    # Not implemented by tremor, lld fails when the version script names them
+    sed -i -e '/vorbis_comment_add/d' ${S}/Version_script.in
+}
 
 ARM_INSTRUCTION_SET = "arm"

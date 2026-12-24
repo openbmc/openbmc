@@ -11,7 +11,7 @@ SRCREV = "e0a7bbbcc137cf99d3cf05060496d57b72ce6a81"
 PV = "0.6.2+git"
 
 # Upstream repo does not tag
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 inherit autotools
 

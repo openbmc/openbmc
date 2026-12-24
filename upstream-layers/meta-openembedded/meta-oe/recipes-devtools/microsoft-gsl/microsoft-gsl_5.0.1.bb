@@ -20,7 +20,7 @@ EXTRA_OECMAKE += "-DGSL_CXX_STANDARD=17"
 # this is header-only library
 ALLOW_EMPTY:${PN} = "1"
 
-PACKAGECONFIG ??= "${@bb.utils.contains('PTEST_ENABLED', '1', 'ptest','', d)}"
+PACKAGECONFIG ??= "${@'ptest' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 PACKAGECONFIG[ptest] = "-DGSL_TEST=ON,-DGSL_TEST=OFF,googletest"
 
 # clang disagrees with https://github.com/google/googletest/pull/3457

@@ -20,7 +20,7 @@ PV = "0.6.3"
 
 SRCREV = "736d5e599df3bebce3450125118ac2e70358b0c9"
 
-SRC_URI = "git://smbnetfs.git.sourceforge.net/gitroot/smbnetfs/smbnetfs;branch=master \
+SRC_URI = "git://git.code.sf.net/p/smbnetfs/git;protocol=https;branch=master \
            file://configure.patch \
            file://Using-PKG_CHECK_MODULES-to-found-headers-and-libraries.patch"
 

@@ -1,4 +1,4 @@
-From 2deca92607b4f399510e7e23c79192ebe3d2d15d Mon Sep 17 00:00:00 2001
+From e4921767213b647068c9c7e9b4f34c5ed8f2e99c Mon Sep 17 00:00:00 2001
 From: Khem Raj <raj.khem@gmail.com>
 Date: Sun, 19 May 2024 17:11:20 -0700
 Subject: [PATCH] Provide strtod_l signature on non-glibc linux ( musl )
@@ -16,7 +16,7 @@ Signed-off-by: Khem Raj <raj.khem@gmail.com>
  2 files changed, 16 insertions(+), 6 deletions(-)
 
 diff --git a/gsoap/stdsoap2.c b/gsoap/stdsoap2.c
-index 554b059..f4fcfd7 100644
+index 4a26aa7..12ed398 100644
 --- a/gsoap/stdsoap2.c
 +++ b/gsoap/stdsoap2.c
 @@ -74,6 +74,11 @@ A commercial use license is available from Genivia, Inc., contact@genivia.com
@@ -31,7 +31,7 @@ index 554b059..f4fcfd7 100644
  #if GSOAP_VERSION != GSOAP_LIB_VERSION
  # error "GSOAP VERSION MISMATCH IN LIBRARY: PLEASE REINSTALL PACKAGE"
  #endif
-@@ -5467,7 +5472,7 @@ tcp_gethostbyname(struct soap *soap, const char *addr, struct hostent *hostent,
+@@ -5489,7 +5494,7 @@ tcp_gethostbyname(struct soap *soap, const char *addr, struct hostent *hostent,
  {
  #if (defined(_AIX43) || defined(TRU64) || defined(HP_UX)) && defined(HAVE_GETHOSTBYNAME_R)
    struct hostent_data ht_data;
@@ -40,7 +40,7 @@ index 554b059..f4fcfd7 100644
    int r;
    char *tmpbuf = soap->tmpbuf;
    size_t tmplen = sizeof(soap->tmpbuf);
-@@ -5500,7 +5505,7 @@ tcp_gethostbyname(struct soap *soap, const char *addr, struct hostent *hostent,
+@@ -5522,7 +5527,7 @@ tcp_gethostbyname(struct soap *soap, const char *addr, struct hostent *hostent,
      hostent = NULL;
      soap->errnum = h_errno;
    }
@@ -49,7 +49,7 @@ index 554b059..f4fcfd7 100644
    while ((r = gethostbyname_r(addr, hostent, tmpbuf, tmplen, &hostent, &soap->errnum)) < 0)
    {
      if (tmpbuf != soap->tmpbuf)
-@@ -23432,7 +23437,7 @@ soap_strerror(struct soap *soap)
+@@ -23463,7 +23468,7 @@ soap_strerror(struct soap *soap)
    {
  #ifndef WIN32
  # ifdef HAVE_STRERROR_R
@@ -59,7 +59,7 @@ index 554b059..f4fcfd7 100644
      if (err != 0)
        soap_strcpy(soap->msgbuf, sizeof(soap->msgbuf), "unknown error");
 diff --git a/gsoap/stdsoap2.cpp b/gsoap/stdsoap2.cpp
-index 554b059..f4fcfd7 100644
+index 4a26aa7..12ed398 100644
 --- a/gsoap/stdsoap2.cpp
 +++ b/gsoap/stdsoap2.cpp
 @@ -74,6 +74,11 @@ A commercial use license is available from Genivia, Inc., contact@genivia.com
@@ -74,7 +74,7 @@ index 554b059..f4fcfd7 100644
  #if GSOAP_VERSION != GSOAP_LIB_VERSION
  # error "GSOAP VERSION MISMATCH IN LIBRARY: PLEASE REINSTALL PACKAGE"
  #endif
-@@ -5467,7 +5472,7 @@ tcp_gethostbyname(struct soap *soap, const char *addr, struct hostent *hostent,
+@@ -5489,7 +5494,7 @@ tcp_gethostbyname(struct soap *soap, const char *addr, struct hostent *hostent,
  {
  #if (defined(_AIX43) || defined(TRU64) || defined(HP_UX)) && defined(HAVE_GETHOSTBYNAME_R)
    struct hostent_data ht_data;
@@ -83,7 +83,7 @@ index 554b059..f4fcfd7 100644
    int r;
    char *tmpbuf = soap->tmpbuf;
    size_t tmplen = sizeof(soap->tmpbuf);
-@@ -5500,7 +5505,7 @@ tcp_gethostbyname(struct soap *soap, const char *addr, struct hostent *hostent,
+@@ -5522,7 +5527,7 @@ tcp_gethostbyname(struct soap *soap, const char *addr, struct hostent *hostent,
      hostent = NULL;
      soap->errnum = h_errno;
    }
@@ -92,7 +92,7 @@ index 554b059..f4fcfd7 100644
    while ((r = gethostbyname_r(addr, hostent, tmpbuf, tmplen, &hostent, &soap->errnum)) < 0)
    {
      if (tmpbuf != soap->tmpbuf)
-@@ -23432,7 +23437,7 @@ soap_strerror(struct soap *soap)
+@@ -23463,7 +23468,7 @@ soap_strerror(struct soap *soap)
    {
  #ifndef WIN32
  # ifdef HAVE_STRERROR_R

@@ -4,7 +4,7 @@ LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=b234ee4d69f5fce4486a80fdaf4a4263"
 DEPENDS = "ncurses libxml2 bison-native flex-native"
 
-SRC_URI = "http://files.inria.fr/pacap/${BPN}/${BP}.tar.gz \
+SRC_URI = "https://files.inria.fr/pacap/${BPN}/${BP}.tar.gz \
            file://0001-Fix-build-when-S-B.patch \
            "
 SRC_URI[sha256sum] = "a14b1b59ea4856844e27bc4e22129b7906b8815afaf50a25ac60998dafcc93a7"

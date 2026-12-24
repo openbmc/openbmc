@@ -3,7 +3,7 @@ HOMEPAGE = "http://www.lysator.liu.se/liboop/"
 LICENSE = "LGPL-2.1-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=8b54f38ccbd44feb80ab90e01af8b700"
 
-SRC_URI = "http://ftp.lysator.liu.se/pub/liboop/liboop-${PV}.tar.gz \
+SRC_URI = "https://ftp.lysator.liu.se/pub/liboop/liboop-${PV}.tar.gz \
            file://0001-Use-pkg-config-to-find-tcl.patch \
 "
 

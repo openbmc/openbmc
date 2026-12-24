@@ -20,7 +20,7 @@ EXTRA_OECONF = "--enable-memtrace --enable-automated --enable-basic --enable-con
 
 TESTBIN = "/CUnit/Sources/Test/test_cunit"
 
-PACKAGECONFIG ?= "${@bb.utils.contains('PTEST_ENABLED', '1', 'test','', d)} \
+PACKAGECONFIG ?= "${@'test' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
                  "
 
 PACKAGECONFIG[test] = "--enable-test,,,"
@@ -38,4 +38,4 @@ BBCLASSEXTEND = "native"
 # NOTE: make clean
 # CDPATH="${ZSH_VERSION+.}:" && cd . && /bin/sh /Users/aks/code/os/cunit/cunit/missing autoconf
 # /bin/sh: 0: cannot open /Users/aks/code/os/cunit/cunit/missing: No such file
-CLEANBROKEN = "1"
+CLEANBROKEN = True

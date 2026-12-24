@@ -4,10 +4,10 @@ Upstream-Status: Pending
 Signed-off-by: Ross Burton <ross.burton@arm.com>
 
 diff --git a/Makefile.am b/Makefile.am
-index b77327f..29e838a 100644
+index 39d884c..6464190 100644
 --- a/Makefile.am
 +++ b/Makefile.am
-@@ -107,12 +107,11 @@ libhpmud_la_SOURCES = io/hpmud/hpmud.c io/hpmud/mlc.c io/hpmud/model.c io/hpmud/
+@@ -125,12 +125,11 @@ libhpmud_la_SOURCES = io/hpmud/hpmud.c io/hpmud/mlc.c io/hpmud/model.c io/hpmud/
  
  if LIBUSB01_BUILD
  libhpmud_la_SOURCES += io/hpmud/musb_libusb01.c 
@@ -22,7 +22,7 @@ index b77327f..29e838a 100644
  
  
  if NETWORK_BUILD
-@@ -356,7 +355,7 @@ hpmudextdir = $(pyexecdir)
+@@ -375,7 +374,7 @@ hpmudextdir = $(PYTHONEXECDIR)
  hpmudext_LTLIBRARIES = hpmudext.la
  hpmudext_la_LDFLAGS = -module -avoid-version
  hpmudext_la_SOURCES = io/mudext/hpmudext.c
@@ -31,7 +31,7 @@ index b77327f..29e838a 100644
  hpmudext_la_LIBADD = libhpmud.la
  
  if NETWORK_BUILD
-@@ -364,9 +363,6 @@ hpmudext_la_LIBADD += libhpdiscovery.la
+@@ -383,9 +382,6 @@ hpmudext_la_LIBADD += libhpdiscovery.la
  hpmudext_la_CFLAGS += -Iprotocol/discovery
  endif
  
@@ -42,18 +42,18 @@ index b77327f..29e838a 100644
  # ui (qt3)
  if GUI_BUILD
 diff --git a/configure.in b/configure.in
-index b1c690c..4a65c97 100644
+index 46f575c..383ca3a 100644
 --- a/configure.in
 +++ b/configure.in
-@@ -36,6 +36,7 @@ AC_PROG_CXX
- AC_PROG_CC
+@@ -45,6 +45,7 @@ AC_PROG_CC
  AC_PROG_INSTALL
- AC_PROG_LIBTOOL
+ # LT_INIT replaces the deprecated AC_PROG_LIBTOOL/AC_DISABLE_STATIC pair
+ LT_INIT([disable-static])
 +PKG_PROG_PKG_CONFIG
  
  # Checks for required libraries, don't set global -lpthread, -lm, -ljpeg, ... here, set in Makefile.
  AC_CHECK_LIB([pthread], [pthread_create], [LIBS="$LIBS"], [AC_MSG_ERROR([cannot find libpthread support], 7)])
-@@ -620,11 +621,9 @@ if test "$class_driver" = "no" && test "$hpijs_only_build" = "no" && test "$hpcu
+@@ -619,11 +620,9 @@ if test "$class_driver" = "no" && test "$hpijs_only_build" = "no" && test "$hpcu
     AC_CHECK_LIB([cups], [cupsDoFileRequest], [LIBS="$LIBS"], [AC_MSG_ERROR([cannot find libcups support], 9)])
     AC_CHECK_HEADERS(cups/cups.h, ,[AC_MSG_ERROR([cannot find cups-devel support], 3)])
     if test "$libusb01_build" = "yes"; then

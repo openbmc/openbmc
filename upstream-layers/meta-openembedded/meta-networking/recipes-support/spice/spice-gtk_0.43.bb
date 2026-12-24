@@ -33,7 +33,7 @@ do_configure:prepend() {
 GTK_DEPS = "gtk+3 libepoxy libva ${@bb.utils.contains('DISTRO_FEATURES', 'wayland', 'wayland-native wayland-protocols wayland', '', d)}"
 
 PACKAGECONFIG ??= "${@bb.utils.filter('DISTRO_FEATURES', 'polkit', d)} \
-                   ${@bb.utils.contains('GI_DATA_ENABLED', 'True', 'vapi', '', d)} \
+                   ${@'vapi' if d.getBool('GI_DATA_ENABLED') else ''} \
 				   gtk lz4 opus sasl smartcard usbredir"
 PACKAGECONFIG[gtk] = "-Dgtk=enabled,-Dgtk=disabled,${GTK_DEPS}"
 PACKAGECONFIG[lz4] = "-Dlz4=enabled,-Dlz4=disabled,lz4"

@@ -10,17 +10,17 @@ CC:append:armv7a = " ${@' -mfloat-abi=${TUNE_CCARGS_MFLOAT}' if (d.getVar('TUNE_
 
 # klcc uses own optimizations by default. See klcc(1) man file.
 CFLAGS = "${TUNE_CCARGS} ${DEBUG_PREFIX_MAP}"
-CFLAGS[export] = "1"
+CFLAGS[export] = True
 
 CPPFLAGS = "${TUNE_CCARGS}"
-CPPFLAGS[export] = "1"
+CPPFLAGS[export] = True
 
 LDFLAGS = "${TUNE_CCARGS}"
 # Linking with compiler-rt on arm results in
 # libclang_rt.builtins-armhf.a(divmoddi4.c.o): in function `__divmoddi4':
 #/usr/src/debug/compiler-rt/20.1.8/compiler-rt/lib/builtins/divmoddi4.c:(.text.__divmoddi4+0x7a): undefined reference to `__stack_chk_fail'
 LDFLAGS:append:toolchain-clang:libc-klibc:arm = " --rtlib=libgcc --unwindlib=libgcc"
-LDFLAGS[export] = "1"
+LDFLAGS[export] = True
 
 OVERRIDES =. "libc-klibc:"
 

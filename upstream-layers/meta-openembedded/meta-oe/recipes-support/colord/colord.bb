@@ -31,7 +31,7 @@ EXTRA_OEMESON += " \
 
 PACKAGECONFIG ??= " \
     ${@bb.utils.filter('DISTRO_FEATURES', 'systemd', d)} \
-    ${@bb.utils.contains('GI_DATA_ENABLED', 'True', 'vapi', '', d)} \
+    ${@'vapi' if d.getBool('GI_DATA_ENABLED') else ''} \
 "
 PACKAGECONFIG[systemd] = "-Dsystemd=true, -Dsystemd=false, systemd"
 PACKAGECONFIG[vapi] = "-Dvapi=true,-Dvapi=false"

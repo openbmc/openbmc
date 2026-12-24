@@ -21,11 +21,10 @@ SRC_URI = "https://downloads.isc.org/isc/dhcp/4.4.3-P1/dhcp-4.4.3-P1.tar.gz \
 
 SRC_URI[sha256sum] = "0ac416bb55997ca8632174fd10737fd61cdb8dba2752160a335775bc21dc73c7"
 
-UPSTREAM_CHECK_URI = "http://ftp.isc.org/isc/dhcp/"
-UPSTREAM_CHECK_REGEX = "(?P<pver>(\d+(\.\d+)+)(-P\d+)?)"
 
-# As per https://www.isc.org/download/#DHCP, software has reached EOL
-UPSTREAM_VERSION_UNKNOWN = "1"
+# As per https://www.isc.org/download/#DHCP, software has reached EOL (4.4.3-P1 is
+# final), and upstream "4.4.3-P1" can never compare equal to PV 4.4.3p1
+UPSTREAM_VERSION_UNKNOWN = True
 
 S = "${UNPACKDIR}/dhcp-4.4.3-P1"
 

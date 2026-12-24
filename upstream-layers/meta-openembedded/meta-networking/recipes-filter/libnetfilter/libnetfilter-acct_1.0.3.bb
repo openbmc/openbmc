@@ -6,7 +6,7 @@ LICENSE = "LGPL-2.1-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=4fbd65380cdd255951079008b364516c"
 DEPENDS = "libnfnetlink libmnl"
 
-SRC_URI = "http://ftp.netfilter.org/pub/libnetfilter_acct/libnetfilter_acct-1.0.3.tar.bz2 \
+SRC_URI = "https://ftp.netfilter.org/pub/libnetfilter_acct/libnetfilter_acct-1.0.3.tar.bz2 \
            file://0001-libnetfilter-acct-Declare-the-define-visivility-attribute-together.patch \
 "
 SRC_URI[md5sum] = "814b2972b2f5c740ff87510bc109168b"

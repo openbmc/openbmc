@@ -16,7 +16,7 @@ inherit cmake github-releases ptest
 
 UPSTREAM_CHECK_REGEX = "releases/tag/${BPN}-(?P<pver>\d+(\.\d+)+)"
 
-PACKAGECONFIG = "${@bb.utils.contains('PTEST_ENABLED', '1', 'test', '', d)} "
+PACKAGECONFIG = "${@'test' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} "
 PACKAGECONFIG[test] = "-DURIPARSER_BUILD_TESTS:BOOL=ON, -DURIPARSER_BUILD_TESTS:BOOL=OFF, googletest"
 
 EXTRA_OECMAKE += " \

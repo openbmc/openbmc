@@ -22,7 +22,7 @@ inherit autotools-brokensep pkgconfig
 # absolute build paths baked in (e.g. ${SHELL} /sources/LIB/MNG/.../missing),
 # so the "make clean" run by autotools_preconfigure fails before autoreconf
 # regenerates the build system. Skip that pre-configure clean.
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 PACKAGECONFIG ??= "jpeg"
 

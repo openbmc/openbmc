@@ -1,0 +1,54 @@
+From af38984387636eb8b903316d71a3b14242be4f01 Mon Sep 17 00:00:00 2001
+From: Harish Sadineni <Harish.Sadineni@windriver.com>
+Date: Tue, 8 Dec 2026 00:17:54 -0800
+Subject: [PATCH 4/4] src/cc: Use the medium code model on riscv64
+
+On riscv64 the string based BPFTable API (update_value(), get_value()
+and remove_value() with string arguments) crashes with SIGSEGV in
+__vfscanf_internal.
+
+The rw engine JIT compiles the key/leaf sscanf and snprintf helpers
+with MCJIT. finalize_rw() does not set a code model, so LLVM uses the
+riscv64 default, Small (medlow). That code model builds the address of
+the format string with lui/addi, which only reaches the low 2GB of the
+address space. MCJIT maps its sections near 0x3f00000000, so lui
+sign-extends the low 32 bits and the helper passes libc a pointer such
+as 0xffffffffa966e000 instead of 0x3fa966e000. Other architectures are
+not affected because LLVM already picks a large code model for JIT
+there.
+
+Use the Medium (medany) code model on riscv64, which addresses the
+format strings PC-relative.
+
+Fixes these tests on riscv64:
+  test bpf table
+  test bpf percpu tables
+
+Upstream-Status: Submitted [https://github.com/iovisor/bcc/pull/5616]
+
+Assisted-by: kiro-cli
+Signed-off-by: Harish Sadineni <Harish.Sadineni@windriver.com>
+---
+ src/cc/bpf_module_rw_engine.cc | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/cc/bpf_module_rw_engine.cc b/src/cc/bpf_module_rw_engine.cc
+index 4ff55f94..675041df 100644
+--- a/src/cc/bpf_module_rw_engine.cc
++++ b/src/cc/bpf_module_rw_engine.cc
+@@ -421,6 +421,12 @@ unique_ptr<ExecutionEngine> BPFModule::finalize_rw(unique_ptr<Module> m) {
+   builder.setErrorStr(&err);
+ #if LLVM_VERSION_MAJOR <= 11
+   builder.setUseOrcMCJITReplacement(false);
++#endif
++#if defined(__riscv) && __riscv_xlen == 64
++  // LLVM's default code model on riscv64 is Small (medlow), which builds
++  // addresses with lui/addi and needs them in the low 2GB. MCJIT maps its
++  // sections well above that, so use Medium (medany, PC-relative) instead.
++  builder.setCodeModel(CodeModel::Medium);
+ #endif
+   auto engine = unique_ptr<ExecutionEngine>(builder.create());
+   if (!engine)
+-- 
+2.49.0
+

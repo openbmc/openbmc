@@ -1,19 +1,40 @@
 SUMMARY = "A graphical front-end for gcov"
-HOMEPAGE = "https://github.com/linux-test-project/lcov"
 DESCRIPTION = "LCOV is a graphical front-end for GCC's coverage testing \
 tool gcov. It collects gcov data for multiple source files and creates \
 HTML pages containing the source code annotated with coverage information. \
 It also adds overview pages for easy navigation within the file structure. \
 LCOV supports statement, function and branch coverage measurement."
+HOMEPAGE = "https://github.com/linux-test-project/lcov"
 LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=751419260aa954499f7abaabaa882bbe"
 
-# lcov 2.5's "make install" target now depends on a Sphinx-generated doc step
-# (docs/_build/man and docs/_build/html); the pre-built man pages shipped by
-# 2.4 are gone. lcov 2.4 packaged man pages, so preserve that by building them
-# with Sphinx at build time. The html step (install forces "man html") uses the
-# sphinx_rtd_theme, hence the theme dependency too.
-DEPENDS += "python3-sphinx-native python3-sphinx-rtd-theme-native"
+SRC_URI = "https://github.com/linux-test-project/lcov/releases/download/v${PV}/lcov-${PV}.tar.gz \
+           file://0001-docs-Do-not-run-sphinx-build-goals-in-parallel.patch \
+           "
+SRC_URI[sha256sum] = "67a45db99b8ef0260c3fac9a2e3749fd8fa350a15e235dd3c29b356d97755c75"
+
+UPSTREAM_CHECK_URI = "https://github.com/linux-test-project/lcov/releases"
+UPSTREAM_CHECK_REGEX = "releases/tag/v(?P<pver>\d+(\.\d+)+)$"
+
+PACKAGECONFIG ??= ""
+PACKAGECONFIG[doc] = ",LCOV_NO_DOC=1,python3-sphinx-native python3-sphinx-rtd-theme-native"
+
+EXTRA_OEMAKE += "${PACKAGECONFIG_CONFARGS}"
+
+do_install() {
+    # Pass the runtime PREFIX and the staging DESTDIR separately. lcov's
+    # Makefile bakes the runtime --bindir/--libdir ($(PREFIX)/...) into the
+    # installed perl modules and manpages, so folding ${D} into PREFIX would
+    # embed the build path and trip the buildpaths QA check.
+    oe_runmake install PREFIX=${prefix} DESTDIR=${D} CFG_DIR=${sysconfdir} LCOV_PERL_PATH="/usr/bin/env perl" LCOV_NO_XS=1
+
+    # The upstream test suite is shipped under ${datadir}/lcov/tests and is
+    # not needed at runtime. Its shell scripts pull in unwanted file-rdeps on
+    # /bin/bash, /usr/bin/bash and /bin/env, so drop it from the package.
+    rm -rf ${D}${datadir}/${BPN}/tests
+    # The same goes for the examples.
+    rm -rf ${D}${datadir}/${BPN}/example
+}
 
 RDEPENDS:${PN} += " \
     libjson-perl \
@@ -57,25 +78,7 @@ RDEPENDS:${PN}:append:class-target = " \
     gcov \
     gcov-symlinks \
 "
-SRC_URI = "https://github.com/linux-test-project/lcov/releases/download/v${PV}/lcov-${PV}.tar.gz \
-           file://0001-docs-Do-not-run-sphinx-build-goals-in-parallel.patch \
-           "
-SRC_URI[sha256sum] = "67a45db99b8ef0260c3fac9a2e3749fd8fa350a15e235dd3c29b356d97755c75"
 
-UPSTREAM_CHECK_URI = "https://github.com/linux-test-project/lcov/releases"
-UPSTREAM_CHECK_REGEX = "(?P<pver>\d+(\.\d+)+)"
-
-do_install() {
-    # Pass the runtime PREFIX and the staging DESTDIR separately. lcov's
-    # Makefile bakes the runtime --bindir/--libdir ($(PREFIX)/...) into the
-    # installed perl modules and manpages, so folding ${D} into PREFIX would
-    # embed the build path and trip the buildpaths QA check.
-    oe_runmake install PREFIX=${prefix} DESTDIR=${D} CFG_DIR=${sysconfdir} LCOV_PERL_PATH="/usr/bin/env perl" LCOV_NO_XS=1
-
-    # The upstream test suite is shipped under ${datadir}/lcov/tests and is
-    # not needed at runtime. Its shell scripts pull in unwanted file-rdeps on
-    # /bin/bash, /usr/bin/bash and /bin/env, so drop it from the package.
-    rm -rf ${D}${datadir}/lcov/tests
-}
+FILES:${PN}-doc += "${datadir}/${BPN}/html"
 
 BBCLASSEXTEND = "native nativesdk"

@@ -14,7 +14,6 @@ REQUIRED_DISTRO_FEATURES = "pulseaudio"
 
 RDEPENDS:${PN} += " \
     libpulse \
-    pulseaudio-server \
     python3-cffi \
     python3-numpy \
 "

@@ -6,7 +6,7 @@ LIC_FILES_CHKSUM = "file://LGPL-2.1.txt;md5=4fbd65380cdd255951079008b364516c \
                    "
 
 DEPENDS += "openobex obexftp-native"
-SRC_URI = "http://downloads.sourceforge.net/openobex/${BP}-Source.tar.gz \
+SRC_URI = "https://downloads.sourceforge.net/openobex/${BP}-Source.tar.gz \
            file://Remove_some_printf_in_obexftpd.patch \
            file://0001-apps-CMakeLists.txt-Explicitly-link-libbfb-and-libmu.patch \
            file://make_fuse_swig_optional.patch \

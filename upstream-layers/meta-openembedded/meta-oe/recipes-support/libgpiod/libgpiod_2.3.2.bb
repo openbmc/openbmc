@@ -25,6 +25,10 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/${BPN}-2.x:"
 
 SRC_URI += " \
     file://gpio-manager.init \
+    file://0001-dbus-client-tests-wait-for-each-event-in-the-gpiocli.patch \
+    file://0002-tests-edge-event-fix-races-when-reading-more-events-.patch \
+    file://0003-tests-edge-event-don-t-depend-on-event-order-in-the-.patch \
+    file://0004-tests-edge-event-wait-for-all-events-in-the-index-ou.patch \
 "
 
 SRC_URI[sha256sum] = "dc48fb87cd72019745acb201599caf559556b5d913844df0ed011067d19e9a6b"
@@ -38,7 +42,6 @@ PACKAGECONFIG[tests] = " \
     -Dtests=enabled -Dtools=enabled -Dbindings-cxx=enabled -Dbindings-glib=enabled -Dgpioset-interactive=enabled -Ddbus=enabled, \
     -Dtests=disabled, \
     kmod util-linux glib-2.0 catch2 libedit glib-2.0-native libgudev, \
-    bash ${VIRTUAL-RUNTIME_dbus} glib-2.0-utils libgpiod-manager-cfg shunit2 \
 "
 PACKAGECONFIG[cxx] = "-Dbindings-cxx=enabled,-Dbindings-cxx=disabled"
 PACKAGECONFIG[gpioset-interactive] = "-D=gpioset-interactive=enabled,-Dgpioset-interactive=disabled,libedit"
@@ -59,7 +62,6 @@ PACKAGES =+ " \
 "
 FILES:${PN}-tools += "${bindir}/gpionotify"
 FILES:${PN}-gpiosim += "${libdir}/libgpiosim.so.*"
-FILES:${PN}-gpiosim-dev += "${includedir}/gpiosim.h"
 FILES:${PN}-glib += " \
     ${libdir}/libgpiod-glib.so.* \
     ${libdir}/girepository-1.0/* \
@@ -103,7 +105,7 @@ python __anonymous() {
 
     # Disable gobject introspection set by the bbclass if we don't want it.
     if not any(cfg in ["glib", "dbus", "ptest"] for cfg in packageconfig):
-        d.setVar("GI_DATA_ENABLED", "False")
+        d.setVar("GI_DATA_ENABLED", False)
 }
 
 UPDATERCPN = "${PN}-manager"
@@ -115,7 +117,7 @@ GROUPADD_PARAM:${PN}-manager = "--system gpio"
 USERADD_PARAM:${PN}-manager = "--system -M -s /bin/nologin -g gpio gpio-manager"
 
 RDEPENDS:${PN}-ptest += " \
-    ${@bb.utils.contains('PTEST_ENABLED', '1', 'shunit2 bash', '', d)} \
+    ${@'bash ${VIRTUAL-RUNTIME_dbus} glib-2.0-utils libgpiod-manager-cfg shunit2' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
 "
 RRECOMMENDS:${PN}-gpiosim += "kernel-module-gpio-sim kernel-module-configfs"
 INSANE_SKIP:${PN}-ptest += "buildpaths"

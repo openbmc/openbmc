@@ -1,0 +1,34 @@
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Sun, 29 Nov 2026 00:00:00 -0800
+Subject: [PATCH] graphics/instructions: Drop the Python 2 branch in
+ RenderContext.apply()
+
+Cython 3.3 infers dict.keys() as a dict_keys object and rejects assigning
+it to the "cdef list keys" variable, even in the dead PY2 branch:
+
+  kivy/graphics/instructions.pyx:899:41: Cannot assign type 'dict_keys object' to 'list object'
+
+Upstream master removed all Python 2 compatibility code; take just this
+hunk.
+
+Upstream-Status: Backport [https://github.com/kivy/kivy/commit/dcd8fb2a6ae3f96789d51e00e1ff2f3c2fc339ef]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ kivy/graphics/instructions.pyx | 5 +----
+ 1 file changed, 1 insertion(+), 4 deletions(-)
+
+diff --git a/kivy/graphics/instructions.pyx b/kivy/graphics/instructions.pyx
+--- a/kivy/graphics/instructions.pyx
++++ b/kivy/graphics/instructions.pyx
+@@ -895,10 +895,7 @@ cdef class RenderContext(Canvas):
+ 
+     cdef int apply(self) except -1:
+         cdef list keys
+-        if PY2:
+-            keys = self.state_stacks.keys()
+-        else:
+-            keys = list(self.state_stacks.keys())
++        keys = list(self.state_stacks.keys())
+ 
+         cdef RenderContext active_context = getActiveContext()
+         if self._use_parent_projection:

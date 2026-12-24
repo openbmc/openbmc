@@ -1,0 +1,355 @@
+From 656202422ed06dcec8661c4b6e0382b15dd0521d Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Mon, 23 Nov 2026 07:52:38 -0800
+Subject: [PATCH 1/2] Use pre-fetched git dependencies
+
+Point the git dependencies (the influxdata forks of arrow-datafusion
+and arrow-rs-object-store, and datafusion-udf-wasm) at local checkouts
+fetched by the build system, and drop their git sources from Cargo.lock
+so that cargo can build offline with --frozen.
+
+Upstream-Status: Inappropriate [oe specific]
+AI-Generated: Uses Claude Code
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ Cargo.lock | 37 -------------------------------------
+ Cargo.toml | 18 +++++++++---------
+ 2 files changed, 9 insertions(+), 46 deletions(-)
+
+diff --git a/Cargo.lock b/Cargo.lock
+index cc0414e..5fa6544 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1656,7 +1656,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "arrow-schema",
+@@ -1710,7 +1709,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-catalog"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "async-trait",
+@@ -1734,7 +1732,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-catalog-listing"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "async-trait",
+@@ -1756,7 +1753,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-common"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "ahash",
+  "arrow",
+@@ -1779,7 +1775,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-common-runtime"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "futures",
+  "log",
+@@ -1789,7 +1784,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-datasource"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "async-compression",
+@@ -1823,7 +1817,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-datasource-arrow"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "arrow-ipc",
+@@ -1846,7 +1839,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-datasource-csv"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "async-trait",
+@@ -1868,7 +1860,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-datasource-json"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "async-trait",
+@@ -1889,7 +1880,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-datasource-parquet"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "async-trait",
+@@ -1918,12 +1908,10 @@ dependencies = [
+ [[package]]
+ name = "datafusion-doc"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ 
+ [[package]]
+ name = "datafusion-execution"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "async-trait",
+@@ -1943,7 +1931,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-expr"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "async-trait",
+@@ -1965,7 +1952,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-expr-common"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "datafusion-common",
+@@ -1977,7 +1963,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-functions"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "arrow-buffer",
+@@ -2006,7 +1991,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-functions-aggregate"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "ahash",
+  "arrow",
+@@ -2026,7 +2010,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-functions-aggregate-common"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "ahash",
+  "arrow",
+@@ -2038,7 +2021,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-functions-nested"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "arrow-ord",
+@@ -2060,7 +2042,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-functions-table"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "async-trait",
+@@ -2075,7 +2056,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-functions-window"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "datafusion-common",
+@@ -2092,7 +2072,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-functions-window-common"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "datafusion-common",
+  "datafusion-physical-expr-common",
+@@ -2101,7 +2080,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-macros"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "datafusion-doc",
+  "quote",
+@@ -2111,7 +2089,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-optimizer"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "chrono",
+@@ -2130,7 +2107,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-physical-expr"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "ahash",
+  "arrow",
+@@ -2153,7 +2129,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-physical-expr-adapter"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "datafusion-common",
+@@ -2167,7 +2142,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-physical-expr-common"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "ahash",
+  "arrow",
+@@ -2183,7 +2157,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-physical-optimizer"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "datafusion-common",
+@@ -2201,7 +2174,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-physical-plan"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "ahash",
+  "arrow",
+@@ -2231,7 +2203,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-proto"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "chrono",
+@@ -2257,7 +2228,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-proto-common"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "datafusion-common",
+@@ -2267,7 +2237,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-pruning"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "datafusion-common",
+@@ -2283,7 +2252,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-session"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "async-trait",
+  "datafusion-common",
+@@ -2296,7 +2264,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-sql"
+ version = "52.5.0"
+-source = "git+https://github.com/influxdata/arrow-datafusion.git?rev=676dd338f8fe8464a861b5c74ec3c4de8325d382#676dd338f8fe8464a861b5c74ec3c4de8325d382"
+ dependencies = [
+  "arrow",
+  "bigdecimal",
+@@ -2313,7 +2280,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-udf-wasm-arrow2bytes"
+ version = "0.1.0"
+-source = "git+https://github.com/influxdata/datafusion-udf-wasm.git?rev=c2ec439efca08b8ef1ec7f062fb9334eba9cf30c#c2ec439efca08b8ef1ec7f062fb9334eba9cf30c"
+ dependencies = [
+  "arrow",
+ ]
+@@ -2321,7 +2287,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-udf-wasm-host"
+ version = "0.1.0"
+-source = "git+https://github.com/influxdata/datafusion-udf-wasm.git?rev=c2ec439efca08b8ef1ec7f062fb9334eba9cf30c#c2ec439efca08b8ef1ec7f062fb9334eba9cf30c"
+ dependencies = [
+  "arrow",
+  "datafusion-common",
+@@ -2349,7 +2314,6 @@ dependencies = [
+ [[package]]
+ name = "datafusion-udf-wasm-query"
+ version = "0.1.0"
+-source = "git+https://github.com/influxdata/datafusion-udf-wasm.git?rev=c2ec439efca08b8ef1ec7f062fb9334eba9cf30c#c2ec439efca08b8ef1ec7f062fb9334eba9cf30c"
+ dependencies = [
+  "datafusion-common",
+  "datafusion-execution",
+@@ -5600,7 +5564,6 @@ dependencies = [
+ [[package]]
+ name = "object_store"
+ version = "0.12.5"
+-source = "git+https://github.com/influxdata/arrow-rs-object-store.git?rev=36cca19484f8a7da8a7bbfb3410135791c8e929e#36cca19484f8a7da8a7bbfb3410135791c8e929e"
+ dependencies = [
+  "async-trait",
+  "base64 0.22.1",
+diff --git a/Cargo.toml b/Cargo.toml
+index 4b65556..772f255 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -267,8 +267,8 @@ parquet_file = { path = "core/parquet_file" }
+ influxdb3_shutdown = { path = "influxdb3_shutdown" }
+ 
+ # Datafusion UDF WASM hosting for the iox_query_udf crate:
+-datafusion-udf-wasm-host = { git = "https://github.com/influxdata/datafusion-udf-wasm.git", rev = "c2ec439efca08b8ef1ec7f062fb9334eba9cf30c", default-features = false }
+-datafusion-udf-wasm-query = { git = "https://github.com/influxdata/datafusion-udf-wasm.git", rev = "c2ec439efca08b8ef1ec7f062fb9334eba9cf30c" }
++datafusion-udf-wasm-host = { path = "../influxdb-git-deps/datafusion-udf-wasm/host", default-features = false }
++datafusion-udf-wasm-query = { path = "../influxdb-git-deps/datafusion-udf-wasm/query" }
+ 
+ [workspace.lints.rust]
+ missing_copy_implementations = "deny"
+@@ -329,7 +329,7 @@ debug = false
+ # base-object-store-0125) plus the directory-sync fixes of
+ # influxdata/arrow-rs-object-store#5 mirrored onto it (#9, merged as
+ # 36cca19). Drop when upgrading to object_store >= 0.14.
+-object_store = { git = "https://github.com/influxdata/arrow-rs-object-store.git", rev = "36cca19484f8a7da8a7bbfb3410135791c8e929e" }
++object_store = { path = "../influxdb-git-deps/arrow-rs-object-store" }
+ # Use DataFusion fork
+ # Pinned to https://github.com/influxdata/arrow-datafusion/tree/upgrade-df-ver5250-d
+ # See for contents:
+@@ -340,9 +340,9 @@ object_store = { git = "https://github.com/influxdata/arrow-rs-object-store.git"
+ # NOTE: This is an incomplete list of datafusion dependencies, but enough to get all dependencies to use our forked
+ #       version. Should you ever encounter a `datafusion-*` crate that is duplicated (i.e. `Cargo.lock` lists both the
+ #       crates.io release and our fork), just add it to this list here.
+-datafusion = { git = "https://github.com/influxdata/arrow-datafusion.git", rev = "676dd338f8fe8464a861b5c74ec3c4de8325d382" }
+-datafusion-common = { git = "https://github.com/influxdata/arrow-datafusion.git", rev = "676dd338f8fe8464a861b5c74ec3c4de8325d382" }
+-datafusion-execution = { git = "https://github.com/influxdata/arrow-datafusion.git", rev = "676dd338f8fe8464a861b5c74ec3c4de8325d382" }
+-datafusion-expr = { git = "https://github.com/influxdata/arrow-datafusion.git", rev = "676dd338f8fe8464a861b5c74ec3c4de8325d382" }
+-datafusion-proto = { git = "https://github.com/influxdata/arrow-datafusion.git", rev = "676dd338f8fe8464a861b5c74ec3c4de8325d382" }
+-datafusion-sql = { git = "https://github.com/influxdata/arrow-datafusion.git", rev = "676dd338f8fe8464a861b5c74ec3c4de8325d382" }
++datafusion = { path = "../influxdb-git-deps/arrow-datafusion/datafusion/core" }
++datafusion-common = { path = "../influxdb-git-deps/arrow-datafusion/datafusion/common" }
++datafusion-execution = { path = "../influxdb-git-deps/arrow-datafusion/datafusion/execution" }
++datafusion-expr = { path = "../influxdb-git-deps/arrow-datafusion/datafusion/expr" }
++datafusion-proto = { path = "../influxdb-git-deps/arrow-datafusion/datafusion/proto" }
++datafusion-sql = { path = "../influxdb-git-deps/arrow-datafusion/datafusion/sql" }

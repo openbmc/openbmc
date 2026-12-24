@@ -5,9 +5,13 @@ protocol (RFCs 2128 and 2139)."
 HOMEPAGE = "http://sourceforge.net/projects/radiusclient-ng.berlios/"
 SECTION = "net"
 
-SRC_URI = "http://archive.ubuntu.com/ubuntu/pool/universe/r/${BPN}/${BPN}_${PV}.orig.tar.gz \
+SRC_URI = "https://archive.ubuntu.com/ubuntu/pool/universe/r/${BPN}/${BPN}_${PV}.orig.tar.gz \
    file://Modify-configure.in-and-etc-Makefile.am.patch \
    file://config-site.radiusclient-ng-${PV}"
+
+# archive.ubuntu.com pool listings return 403; the project (ex-BerliOS) is archived on SourceForge
+UPSTREAM_CHECK_URI = "https://sourceforge.net/projects/radiusclient-ng.berlios/files/"
+UPSTREAM_CHECK_REGEX = "radiusclient-ng-(?P<pver>\d+(\.\d+)+)\.tar"
 
 SRC_URI[sha256sum] = "282a9f1355f190efbb06c0d7c4e062eaa652caf342ed3ad361ac595f72f09f14"
 

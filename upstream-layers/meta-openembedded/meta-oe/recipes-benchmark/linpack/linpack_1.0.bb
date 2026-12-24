@@ -4,7 +4,7 @@ SUMMARY = "LINPACK is a software library for performing numerical linear algebra
 LICENSE = "LicenseRef-PD"
 LIC_FILES_CHKSUM = "file://${UNPACKDIR}/linpacknew.c;beginline=1;endline=23;md5=aa025e3bc44190c71e4c5e3b084fed87"
 
-SRC_URI = "http://www.netlib.org/benchmark/linpackc.new;downloadfilename=linpacknew.c \
+SRC_URI = "https://www.netlib.org/benchmark/linpackc.new;downloadfilename=linpacknew.c \
            file://0001-linpack-Define-DP-only-when-SP-is-not-defined.patch \
 		   file://0001-Fix-build-error-in-gcc-15.0.1-due-to-function-redecl.patch \
           "

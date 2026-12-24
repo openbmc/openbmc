@@ -31,7 +31,7 @@ ALTERNATIVE_PRIORITY = "90"
 ALTERNATIVE:${PN} = "mime.types"
 ALTERNATIVE_LINK_NAME[mime.types] = "${sysconfdir}/mime.types"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 # Debian used to have mime-support package which was media-types and
 # mailcap recipes in one.

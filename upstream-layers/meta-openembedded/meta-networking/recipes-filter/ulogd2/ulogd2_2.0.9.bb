@@ -18,6 +18,8 @@ SRC_URI = "git://git.netfilter.org/ulogd2;protocol=https;branch=master \
 PREMIRRORS:append = " git://git.netfilter.org/ulogd2 git://repo.or.cz/ulogd2.git"
 SRCREV = "1fe54ec39a071ea3b06e6883e542dfdcf40d2840"
 
+UPSTREAM_CHECK_GITTAGREGEX = "ulogd-(?P<pver>\d+(\.\d+)+)"
+
 
 inherit autotools manpages pkgconfig systemd update-rc.d
 

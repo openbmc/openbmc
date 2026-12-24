@@ -41,7 +41,7 @@ python do_bandit() {
         bb.note("Bandit found no issues (report written to %s)" % report)
     except subprocess.CalledProcessError as e:
         if e.returncode == 1:
-            if oe.types.boolean(d.getVar("BANDIT_FATAL")):
+            if bb.utils.to_boolean(d.getVar("BANDIT_FATAL")):
                 bb.error("Bandit found issues (report written to %s)" % report)
             else:
                 bb.warn("Bandit found issues (report written to %s)" % report)
@@ -53,7 +53,7 @@ python() {
     before = "do_build"
     after = "do_compile"
 
-    if oe.types.boolean(d.getVar("BANDIT_AUTO")):
+    if bb.utils.to_boolean(d.getVar("BANDIT_AUTO")):
         bb.build.addtask("do_bandit", before, after, d)
     else:
         bb.build.addtask("do_bandit", None, after, d)

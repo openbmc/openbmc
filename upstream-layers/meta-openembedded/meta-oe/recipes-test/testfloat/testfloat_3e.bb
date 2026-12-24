@@ -9,8 +9,8 @@ LICENSE = "BSD-3-Clause"
 LIC_FILES_CHKSUM = "file://TestFloat-${PV}/COPYING.txt;md5=d467c2d231054347e8fd885ac06e7b2b"
 
 SRC_URI = "\
-    http://www.jhauser.us/arithmetic/TestFloat-3e.zip;name=TestFloat \
-    http://www.jhauser.us/arithmetic/SoftFloat-3e.zip;name=SoftFloat \
+    https://www.jhauser.us/arithmetic/TestFloat-3e.zip;name=TestFloat \
+    https://www.jhauser.us/arithmetic/SoftFloat-3e.zip;name=SoftFloat \
     file://0001-Makefile-for-cross-compile-SoftFloat.patch \
     file://0002-Makefile-for-cross-compile-TestFloat.patch \
 "

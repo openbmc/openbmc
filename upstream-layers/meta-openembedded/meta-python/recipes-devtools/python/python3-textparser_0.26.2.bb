@@ -17,5 +17,5 @@ RDEPENDS:${PN}-ptest += "\
 
 inherit pypi python_setuptools_build_meta ptest-python-pytest
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 

@@ -25,7 +25,9 @@ PTESTS_FAST_META_OE = "\
     gcab \
     googletest \
     hunspell \
+    hypopg \
     imagemagick \
+    ip4r \
     jemalloc \
     jq \
     lcms \
@@ -56,6 +58,10 @@ PTESTS_FAST_META_OE = "\
     openjpeg \
     oprofile \
     pegtl \
+    pg-cron \
+    pg-ivm \
+    pg-wait-sampling \
+    plpgsql-check \
     pv \
     sdbus-c++ \
     tomlplusplus \
@@ -81,10 +87,15 @@ PTESTS_SLOW_META_OE = "\
     jsoncpp \
     libusb-compat \
     mariadb \
+    pg-hint-plan \
+    pg-repack \
     postgresql \
+    postgresql-hll \
     re2 \
     rocksdb \
     tbb \
+    ${@bb.utils.contains('PREFERRED_PROVIDER_coreutils', 'uutils-coreutils', 'uutils-coreutils', '', d)} \
+    whisper-cpp \
 "
 PTESTS_SLOW_META_OE:append:x86 = " kernel-selftest"
 PTESTS_SLOW_META_OE:append:x86-64 = " kernel-selftest"

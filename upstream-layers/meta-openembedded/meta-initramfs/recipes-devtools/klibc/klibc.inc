@@ -64,7 +64,7 @@ do_compile:prepend:toolchain-clang() {
 }
 
 INHIBIT_PACKAGE_STRIP = "1"
-INHIBIT_PACKAGE_DEBUG_SPLIT = "1"
+INHIBIT_PACKAGE_DEBUG_SPLIT = True
 INSANE_SKIP:${PN} = "already-stripped"
 INSANE_SKIP:libklibc-dev = "dev-elf"
 KLIBC_ARCH = "${TARGET_ARCH}"

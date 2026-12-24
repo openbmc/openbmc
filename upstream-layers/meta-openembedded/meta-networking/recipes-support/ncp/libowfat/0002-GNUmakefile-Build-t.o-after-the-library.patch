@@ -1,0 +1,34 @@
+From 7fbcf8dc9c8c874dd8eac1e49f17532510be9d71 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Sat, 28 Nov 2026 13:50:07 -0800
+Subject: [PATCH] GNUmakefile: Build t.o after the library
+
+t.o has no dependency list, so it is built with the generic %.o rule
+as soon as make starts. t.c includes headers that are generated for the
+library, such as libowfat/io.h and haveepoll.h, so building t.o alone or
+early in a parallel build fails:
+
+  ./iob.h:16:10: fatal error: 'libowfat/io.h' file not found
+
+Make t.o depend on libowfat.a, which depends on all of them.
+
+Upstream-Status: Pending
+AI-Generated: Uses Claude Code
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ GNUmakefile | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/GNUmakefile b/GNUmakefile
+index 1ecd201..43812e1 100644
+--- a/GNUmakefile
++++ b/GNUmakefile
+@@ -667,6 +667,8 @@ CFLAGS_OPT+=-I.
+ t: t.o libowfat.a libsocket
+ 	$(DIET) $(CCC) -g -o $@ t.o libowfat.a `cat libsocket` -lpthread $(LDFLAGS)
+ 
++t.o: libowfat.a
++
+ .PHONY: all clean tar install rename
+ clean:
+ 	rm -f *.o *.obj *.a *.lib *.da *.bbg *.bb *.plist core t \

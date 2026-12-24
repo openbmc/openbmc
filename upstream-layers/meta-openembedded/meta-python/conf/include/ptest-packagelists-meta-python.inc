@@ -48,7 +48,6 @@ PTESTS_FAST_META_PYTHON = "\
     python3-hyperframe \
     python3-inflection \
     python3-inotify \
-    python3-intervals \
     python3-ipy \
     python3-iso3166 \
     python3-jdcal \

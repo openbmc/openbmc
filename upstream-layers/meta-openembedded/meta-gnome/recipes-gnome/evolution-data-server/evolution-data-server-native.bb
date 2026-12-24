@@ -5,7 +5,7 @@ inherit_defer native
 DEPENDS = "glib-2.0-native"
 
 # build native helpers
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 do_compile() {
     cd ${S}/src/camel

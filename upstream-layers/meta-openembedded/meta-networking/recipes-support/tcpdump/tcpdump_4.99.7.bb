@@ -21,7 +21,7 @@ RDEPENDS:${PN}-ptest += " make perl \
 "
 
 SRC_URI = " \
-    http://www.tcpdump.org/release/${BP}.tar.xz \
+    https://www.tcpdump.org/release/${BP}.tar.xz \
     file://add-ptest.patch \
     file://run-ptest \
 "

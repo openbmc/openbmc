@@ -18,7 +18,7 @@ inherit cmake ptest
 
 EXTRA_OECMAKE = "\
     -DBUILD_SHARED_LIBS=ON \
-    ${@bb.utils.contains('PTEST_ENABLED', '1', '-DBUILD_TESTING=ON -DUTF8PROC_ENABLE_TESTING=ON ', '', d)} \
+    ${@'-DBUILD_TESTING=ON -DUTF8PROC_ENABLE_TESTING=ON ' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
 "
 
 do_install_ptest() {

@@ -1,0 +1,4 @@
+require python3-django.inc
+inherit python_setuptools_build_meta
+
+SRC_URI[sha256sum] = "15426d60693e8d1cdeb73cbbb776a2222a6953cf9e16de32e303bd9581e3cbef"

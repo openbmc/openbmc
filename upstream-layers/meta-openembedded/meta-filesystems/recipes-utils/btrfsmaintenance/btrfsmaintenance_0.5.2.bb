@@ -21,8 +21,8 @@ UPSTREAM_CHECK_REGEX = "${BPN}/releases/tag/v(?P<pver>\d+(?:\.\d+)*)"
 RDEPENDS:${PN} = "bash btrfs-tools"
 
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 
 do_install() {
     install -Dm0644 ${S}/btrfsmaintenance-refresh.path \

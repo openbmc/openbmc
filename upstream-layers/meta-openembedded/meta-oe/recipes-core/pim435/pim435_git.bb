@@ -13,7 +13,7 @@ SRC_URI = "git://gitlab.eclipse.org/eclipse/oniro-blueprints/core/pim435;protoco
 SRCREV = "445ed623ec8d3ecbb1d566900b4ef3fb3031d689"
 
 # Upstream repo does not tag
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 DEPENDS = "i2c-tools"

@@ -61,4 +61,4 @@ SYSTEMD_SERVICE:${PN} = "xscreensaver.service"
 
 RDEPENDS:${PN}-perl = "perl"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True

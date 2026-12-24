@@ -1,5 +1,5 @@
 SUMMARY = "Linear Algebra PACKage"
-URL = "http://www.netlib.org/lapack"
+URL = "https://www.netlib.org/lapack"
 LICENSE = "BSD-3-Clause"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=d0e7a458f9fcbf0a3ba97cef3128b85d"
 
@@ -12,13 +12,13 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=d0e7a458f9fcbf0a3ba97cef3128b85d"
 #RUNTIMETARGET:append:pn-gcc-runtime = " libquadmath"
 
 DEPENDS = "libgfortran \
-           ${@bb.utils.contains('PTEST_ENABLED', '1', 'rsync-native', '', d)} \
+           ${@'rsync-native' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
           "
 RDEPENDS:${PN}-ptest += "cmake"
 
 SRCREV = "5ebe92156143a341ab7b14bf76560d30093cfc54"
 SRC_URI = "git://github.com/Reference-LAPACK/lapack.git;protocol=https;branch=master \
-           ${@bb.utils.contains('PTEST_ENABLED', '1', 'file://run-ptest', '', d)} \
+           ${@'file://run-ptest' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
           "
 
 PACKAGECONFIG ?= ""
@@ -26,12 +26,12 @@ PACKAGECONFIG[lapacke] = "-DLAPACKE=ON,-DLAPACKE=OFF"
 PACKAGECONFIG[cblas] = "-DCBLAS=ON,-DCBLAS=OFF"
 
 EXTRA_OECMAKE = " -DBUILD_SHARED_LIBS=ON \
-                  ${@bb.utils.contains('PTEST_ENABLED', '1', ' -DBUILD_TESTING=ON', '', d)} \
+                  ${@' -DBUILD_TESTING=ON' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
                 "
 OECMAKE_GENERATOR = "Unix Makefiles"
 
 inherit cmake pkgconfig ptest
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 # The `xerbla.o` file contains an absolute path in `xerbla.f.o`, but the options
 # `-fdebug-prefix-map` and `-ffile-prefix-map` cannot be used because gfortran does
@@ -68,7 +68,7 @@ do_configure:append(){
                 while read src obj; do echo "$(realpath --relative-to="$src" "$obj")"; done)\2#g" $file
          done
     done
-    if ${@bb.utils.contains('PTEST_ENABLED', '1', 'true', 'false', d)} ; then
+    if ${@'true' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else 'false'} ; then
         for file in `find . -name build.make -path '*TESTING*' -not -path '*MATGEN*'`; do
             sed -i -e "s#\(.*-c \)\(${WORKDIR}\)\(.*.[f|F] \)#\1../../..\3#g" $file
         done

@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Mon, 30 Nov 2026 15:09:08 -0800
+Subject: [PATCH] tools/check-syzos.sh: Accept 0x-prefixed targets from
+ llvm-objdump
+
+For amd64 the script takes the target address of each RIP-relative
+instruction from the objdump comment. GNU objdump prints it without a
+prefix ("# 2cf730 <__start_guest>"), llvm-objdump with one
+("# 0x2cf730 <__start_guest>"). hex2dec() rejects the "x", so with
+llvm-objdump every RIP-relative instruction in the guest section is
+reported, including references inside the section:
+
+  [FAIL] Found problematic data access instructions in 'guest'.
+    In function <_ZL28guest_handle_set_irq_handlerP10api_call_2>:
+      2d0018: 48 8d 15 11 f7 ff ff  leaq -0x8ef(%rip), %rdx  # 0x2cf730 <__start_guest>
+
+Strip an optional 0x prefix before converting the address.
+
+Upstream-Status: Pending
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ tools/check-syzos.sh | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/tools/check-syzos.sh b/tools/check-syzos.sh
+index 3f1b6a9..d66a068 100644
+--- a/tools/check-syzos.sh
++++ b/tools/check-syzos.sh
+@@ -181,6 +181,8 @@ amd64|arm64|loong64)
+         if (!sub(/^.*#[[:space:]]*/, "", target_hex))
+             next
+         sub(/[[:space:]].*$/, "", target_hex)
++        # llvm-objdump prints the target as 0x<hex>, GNU objdump as <hex>.
++        sub(/^0[xX]/, "", target_hex)
+         target = hex2dec(target_hex)
+         if (target < 0 || target < guest_start || target >= guest_end)
+             report(0)

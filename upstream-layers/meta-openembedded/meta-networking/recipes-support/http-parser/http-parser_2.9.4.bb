@@ -17,7 +17,7 @@ SRCREV = "2343fd6b5214b2ded2cdcf76de2bf60903bb90cd"
 
 EXTRA_OEMAKE = "PLATFORM=linux"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 do_compile() {
     oe_runmake library package

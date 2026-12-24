@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "H. Peter Anvin" <hpa@zytor.com>
+Date: Mon, 12 Oct 2026 14:01:57 -0700
+Subject: [PATCH] tftp: fix type of r_timeout
+
+r_timeout should be uintmax_t, not unsigned long. This would break
+compiling on 32-bit platforms.
+
+Reported-by: Chris Hofstaedtler <zeha@github.com>
+Fixes: https://github.com/hpax/tftp-hpa/issues/9
+Signed-off-by: H. Peter Anvin <hpa@zytor.com>
+
+Upstream-Status: Backport [https://git.kernel.org/pub/scm/network/tftp/tftp-hpa.git/commit/?id=f2d2b5d88ca3f329abe32f6366eae78a2ccb0ae7]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ tftp/tftp.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tftp/tftp.c b/tftp/tftp.c
+index 2fd4bdf..964bf5c 100644
+--- a/tftp/tftp.c
++++ b/tftp/tftp.c
+@@ -280,7 +280,7 @@ int tftp_sendfile(int fd, const char *name, const char *mode)
+     bool convert = !strcmp(mode, "netascii");
+     struct optreq optreq, optack;
+     uint16_t ap_opcode, ap_block;
+-    unsigned long r_timeout;
++    uintmax_t r_timeout;
+     volatile uintmax_t amount = 0;
+     struct stat st;
+ 

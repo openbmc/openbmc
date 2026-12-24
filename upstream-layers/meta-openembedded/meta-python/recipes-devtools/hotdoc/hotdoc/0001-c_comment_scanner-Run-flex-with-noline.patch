@@ -1,0 +1,28 @@
+From 59b7c5d26d6141039b7c1ceb74500f8dfffd3a2d Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Sun, 29 Nov 2026 08:51:37 -0800
+Subject: [PATCH] c_comment_scanner: Run flex with --noline
+
+Without it the generated scanner.c contains #line directives with the
+absolute path of scanner.l, which end up in the debug info and trip the
+buildpaths QA check.
+
+Upstream-Status: Inappropriate [oe-specific]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ hotdoc/parsers/c_comment_scanner/meson.build | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/hotdoc/parsers/c_comment_scanner/meson.build b/hotdoc/parsers/c_comment_scanner/meson.build
+index 37f2caf..2fe0c75 100644
+--- a/hotdoc/parsers/c_comment_scanner/meson.build
++++ b/hotdoc/parsers/c_comment_scanner/meson.build
+@@ -3,7 +3,7 @@ flex = find_program('flex', native: true)
+ scanner_c = custom_target(
+     input: 'scanner.l',
+     output: 'scanner.c',
+-    command: [flex, '-o', '@OUTPUT@', '@INPUT@'],
++    command: [flex, '--noline', '-o', '@OUTPUT@', '@INPUT@'],
+ )
+ 
+ py.extension_module('c_comment_scanner',

@@ -8,12 +8,12 @@ SRC_URI = "git://gitlab.freedesktop.org/mesa/parallel-deqp-runner.git;protocol=h
 
 # Modify these as desired
 PV = "2020.06.15+git"
-SRCREV = "e1642fb691d29b1462504b58916f7f514a963e80"
+SRCREV = "7b210ecac9453682bc64d569c2a4f756b90f5e4e"
 
 # Upstream only has mesa-ci-YYYY-MM-DD tags, which the default tag regex
 # truncates to the year (e.g. "2020") and which use "-" separators that do not
 # compare against the dotted PV; track commits instead.
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 inherit pkgconfig meson

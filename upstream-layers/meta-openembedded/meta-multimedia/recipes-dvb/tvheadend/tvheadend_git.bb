@@ -31,7 +31,7 @@ EXTRA_OECONF += "--arch=${TARGET_ARCH} \
 EXTRA_OECONF:append:libc-musl = " --disable-execinfo"
 
 EXTRA_OEMAKE = "CFLAGS_NO_WERROR=yes"
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 do_configure:append() {
     sed -i -e "s|${WORKDIR}|<TOPDIR>|g" ${B}/build.linux/build.c

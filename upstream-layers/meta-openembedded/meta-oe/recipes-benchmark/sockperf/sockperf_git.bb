@@ -11,7 +11,7 @@ SRC_URI = "git://github.com/Mellanox/sockperf;branch=sockperf_v2;protocol=https 
            "
 SRCREV = "3c65ad99cd385e18f8a2a655c19826e81a4d17e8"
 
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 # musl lacks glibc's backtrace()/backtrace_symbols(); configure.ac uses
 # AC_SEARCH_LIBS([backtrace], [execinfo], ...) which errors out with

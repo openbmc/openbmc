@@ -26,8 +26,8 @@ ALLOW_EMPTY:${PN} = "1"
 
 # Nothing is fetched, unpacked, configured or compiled: every file is generated
 # in do_install from MEMORY_CONTROL_SERVICES.
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 do_install[dirs] = "${D}"
 do_install[vardeps] += "MEMORY_CONTROL_SERVICES"
 

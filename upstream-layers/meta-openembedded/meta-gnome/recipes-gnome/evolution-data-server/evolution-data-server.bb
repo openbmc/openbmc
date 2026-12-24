@@ -27,7 +27,7 @@ LKSTRFTIME:libc-musl = "HAVE_LKSTRFTIME=OFF"
 EXTRA_OECMAKE = " \
     -DSYSCONF_INSTALL_DIR=${sysconfdir} \
     -DVAPIGEN=${STAGING_BINDIR_NATIVE}/vapigen \
-    ${@bb.utils.contains('GI_DATA_ENABLED', 'True', '-DENABLE_INTROSPECTION=ON -DENABLE_VALA_BINDINGS=ON', '-DENABLE_INTROSPECTION=OFF', d)} \
+    ${@'-DENABLE_INTROSPECTION=ON -DENABLE_VALA_BINDINGS=ON' if d.getBool('GI_DATA_ENABLED') else '-DENABLE_INTROSPECTION=OFF'} \
     -D${LKSTRFTIME} \
     -DLIB_SUFFIX=${@d.getVar('baselib').replace('lib', '')} \
     -DENABLE_GTK=OFF \
@@ -56,7 +56,7 @@ PACKAGECONFIG[weather] = "-DENABLE_WEATHER=ON,-DENABLE_WEATHER=OFF,libgweather4"
 LDFLAGS += "-lpthread -lgmodule-2.0 -lgthread-2.0"
 
 # invokes libraries from build host
-GI_DATA_ENABLED:libc-musl = "False"
+GI_DATA_ENABLED:libc-musl = False
 
 do_configure:append () {
     cp ${UNPACKDIR}/iconv-detect.h ${S}/src

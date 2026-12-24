@@ -9,6 +9,8 @@ SRCREV = "b0e4be94c0b8f68d4e912402b93a130063c34e17"
 
 SRC_URI = "git://git.netfilter.org/libnetfilter_log;protocol=https;branch=master"
 
+UPSTREAM_CHECK_GITTAGREGEX = "libnetfilter_log-(?P<pver>\d+(\.\d+)+)"
+
 # See https://www.netfilter.org/mirrors.html#git
 PREMIRRORS:append = " git://git.netfilter.org/libnetfilter_log git://repo.or.cz/libnetfilter_log.git"
 

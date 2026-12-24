@@ -4,16 +4,15 @@ LIC_FILES_CHKSUM = "file://LGPL;md5=2d5025d4aa3495befef8f17206a5b0a1"
 
 DEPENDS = "udev"
 
-SRCREV = "de6258940960443038b4c1651dfda3620075e870"
-SRC_URI = "git://git.0pointer.net/libatasmart.git;protocol=http;branch=master \
+SRC_URI = "http://0pointer.de/public/${BP}.tar.xz \
            file://0001-Makefile.am-add-CFLAGS-and-LDFLAGS-definiton.patch \
 "
+SRC_URI[sha256sum] = "61f0ea345f63d28ab2ff0dc352c22271661b66bf09642db3a4049ac9dbdb0f8d"
 
-# Upstream defunct: 0.19 (2012) is the last release and git.0pointer.net no
-# longer serves the repo (all requests redirect to a placeholder page), so
-# there is no listing or tag source to check.
-UPSTREAM_VERSION_UNKNOWN = "1"
-
+# Upstream defunct: 0.19 (2012) is the last release. git.0pointer.net no longer
+# serves the repo and the 0pointer.de/public/ listing returns 403, so there is
+# nothing to check against.
+UPSTREAM_VERSION_UNKNOWN = True
 
 inherit autotools lib_package pkgconfig
 

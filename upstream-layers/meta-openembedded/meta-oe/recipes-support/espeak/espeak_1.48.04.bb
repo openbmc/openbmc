@@ -3,7 +3,7 @@ SECTION = "base"
 LICENSE = "GPL-3.0-only"
 LIC_FILES_CHKSUM = "file://License.txt;md5=cb7a20edb4c9f5f478de6523dcd7362c"
 
-SRC_URI = "http://downloads.sourceforge.net/espeak/espeak-1.48.04-source.zip \
+SRC_URI = "https://downloads.sourceforge.net/espeak/espeak-1.48.04-source.zip \
            file://0001-Fix-build-of-shared-library-on-architectures-needing.patch \
            file://0002-tr_languages-cast-string_ordinal-init-values.patch \
            file://0001-Drop-using-register-keyword-for-storage-classifier.patch \

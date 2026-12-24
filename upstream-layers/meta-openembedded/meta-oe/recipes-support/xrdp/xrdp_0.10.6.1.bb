@@ -24,7 +24,7 @@ UPSTREAM_CHECK_REGEX = "releases/tag/v(?P<pver>\d+(\.\d+)+)"
 
 CFLAGS += " -Wno-deprecated-declarations"
 
-PACKAGECONFIG ??= "fuse ${@bb.utils.contains('PTEST_ENABLED', '1', 'test', '', d)}"
+PACKAGECONFIG ??= "fuse ${@'test' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 PACKAGECONFIG[fuse] = " --enable-fuse, --disable-fuse, fuse3"
 PACKAGECONFIG[test] = " --enable-tests, , libcheck cmocka"
 

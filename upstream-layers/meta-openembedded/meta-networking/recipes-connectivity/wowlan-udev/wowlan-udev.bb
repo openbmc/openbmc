@@ -12,5 +12,5 @@ do_install() {
         ${D}${sysconfdir}/udev/rules.d/
 }
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 RDEPENDS:${PN} = "iw udev"

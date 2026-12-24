@@ -60,7 +60,7 @@ FILES:${PN} += "/boot/*"
 CMDLINE ?= ""
 CMDLINE_DEBUG ?= "quiet"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 # Note: for qvga the label is currently limited to about 24 chars
 KEXECBOOT_LABEL ?= "${@d.getVar('DISTRO') or d.getVar('DISTRO_VERSION')}-${MACHINE}"

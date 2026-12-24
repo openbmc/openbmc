@@ -33,11 +33,11 @@ inherit cmake pkgconfig ptest
 
 CXXFLAGS:append:toolchain-clang = " -Wno-error=c++11-narrowing-const-reference"
 
-LIBATOMIC:mips = "${@bb.utils.contains('PTEST_ENABLED', '1', '-DCEREAL_THREAD_LIBS="-latomic"', '', d)}"
-LIBATOMIC:riscv32 = "${@bb.utils.contains('PTEST_ENABLED', '1', '-DCEREAL_THREAD_LIBS="-latomic"', '', d)}"
-LIBATOMIC:powerpc = "${@bb.utils.contains('PTEST_ENABLED', '1', '-DCEREAL_THREAD_LIBS="-latomic"', '', d)}"
+LIBATOMIC:mips = "${@'-DCEREAL_THREAD_LIBS="-latomic"' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
+LIBATOMIC:riscv32 = "${@'-DCEREAL_THREAD_LIBS="-latomic"' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
+LIBATOMIC:powerpc = "${@'-DCEREAL_THREAD_LIBS="-latomic"' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
-PACKAGECONFIG ??= "${@bb.utils.contains('PTEST_ENABLED', '1', 'with-tests', '', d)}"
+PACKAGECONFIG ??= "${@'with-tests' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 PACKAGECONFIG[with-tests] = "-DWITH_WERROR=OFF -DBUILD_TESTS=ON ${LIBATOMIC},,"
 EXTRA_OECMAKE = "${@bb.utils.contains('DISTRO_FEATURES', 'ptest', '', '-DJUST_INSTALL_CEREAL=ON', d)} \
                  ${@['','-DSKIP_PORTABILITY_TEST=ON'][d.getVar('SITEINFO_BITS') != '32']}"

@@ -4,7 +4,7 @@ HOMEPAGE = "http://savannah.nongnu.org/projects/xforms/"
 LICENSE = "LGPL-2.1-or-later"
 LIC_FILES_CHKSUM = "file://COPYING.LIB;md5=ade9a053df81f5b9408d2f4f5546df86"
 
-SRC_URI = "http://download.savannah.nongnu.org/releases/xforms/xforms-${PV}.tar.gz \
+SRC_URI = "https://download.savannah.nongnu.org/releases/xforms/xforms-${PV}.tar.gz \
            file://fix-link-to-xforms-man.patch \
            file://add-absolute-path-for-include-dir.patch \
            file://fix-path-fdesign_LDADD.patch \

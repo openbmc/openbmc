@@ -16,7 +16,7 @@ SRC_URI = "git://github.com/PADL/pam_ccreds;branch=master;protocol=https \
            "
 
 # Upstream repo does not tag
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 inherit autotools

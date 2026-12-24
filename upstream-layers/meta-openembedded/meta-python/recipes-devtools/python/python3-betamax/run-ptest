@@ -10,5 +10,7 @@ fi
 
 # tests/integration/test_hooks.py records live https://httpbin.org requests
 # (no cassettes are shipped for it) and fails whenever the service resets
-# the connection, so leave it out.
-pytest --automake --ignore=tests/integration/test_hooks.py
+# the connection, so leave it out. test_gzip_compression.py likewise records
+# api.github.com on every run.
+pytest --automake --ignore=tests/integration/test_hooks.py \
+    --ignore=tests/regression/test_gzip_compression.py

@@ -4,14 +4,11 @@ LICENSE = "GPL-3.0-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=8f0e2cd40e05189ec81232da84bd6e1a"
 
 GTKIC_VERSION = "4"
-inherit gnomebase gsettings pkgconfig gtk-icon-cache gettext
+inherit gnomebase gsettings gtk-icon-cache gettext
 REQUIRED_DISTRO_FEATURES = "opengl"
 
-DEPENDS = " \
-    desktop-file-utils-native \
-    gtk4-native \
+DEPENDS += " \
     glib-2.0 \
-    gsettings-desktop-schemas \
     gtk4 \
     json-glib \
     libadwaita \
@@ -23,5 +20,3 @@ SRC_URI += "file://0001-application-Define-W_EXITCODE-if-libc-lacks-it.patch"
 SRC_URI[archive.sha256sum] = "73f4b76480644b2840415859a51d20cd7487b0619714f8defcd38212c3ddcffe"
 
 FILES:${PN} += "${datadir}"
-
-RDEPENDS:${PN} += "hicolor-icon-theme"

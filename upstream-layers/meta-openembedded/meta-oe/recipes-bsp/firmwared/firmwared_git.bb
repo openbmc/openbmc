@@ -11,10 +11,10 @@ SRC_URI = "git://github.com/teg/firmwared.git;branch=master;protocol=https \
            file://firmwared.service"
 
 PV = "0+git"
-SRCREV = "2e6b5db43d63a5c0283a4cae9a6a20b7ad107a04"
+SRCREV = "9ce5eaa216ad1fe9fab3af7c3b51fd48f4e33c6b"
 
 # Upstream repo does not tag
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 DEPENDS = "glib-2.0 systemd"

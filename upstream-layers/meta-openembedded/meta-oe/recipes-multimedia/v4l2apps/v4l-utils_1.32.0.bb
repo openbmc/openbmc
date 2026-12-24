@@ -1,8 +1,10 @@
 SUMMARY = "v4l2 and IR applications"
 HOMEPAGE = "https://git.linuxtv.org/v4l-utils.git"
-LICENSE = "GPL-2.0-only AND LGPL-2.1-only"
+LICENSE = "GPL-2.0-only AND LGPL-2.1-only AND MIT"
+LICENSE:edid-decode = "MIT"
 LIC_FILES_CHKSUM = "file://COPYING;md5=0ebceacbd7029b5e7051e9f529542b7c \
-                    file://COPYING.libv4l;md5=88b8889c2c4329d4cf18ce5895e64c16"
+                    file://COPYING.libv4l;md5=88b8889c2c4329d4cf18ce5895e64c16 \
+                    file://utils/edid-decode/LICENSE;md5=de537142868e19a8ec361b70bd96aa8c"
 PROVIDES = "libv4l media-ctl"
 
 DEPENDS = "jpeg \
@@ -40,11 +42,14 @@ EXTRA_OEMESON += "-Dgconv=disabled"
 
 VIRTUAL-RUNTIME_ir-keytable-keymaps ?= "rc-keymaps"
 
-PACKAGES =+ "media-ctl ir-keytable rc-keymaps libv4l libv4l-dev qv4l2 qvidcap"
+PACKAGES =+ "media-ctl ir-keytable rc-keymaps libv4l libv4l-dev qv4l2 qvidcap edid-decode"
 
 RPROVIDES:${PN}-dbg += "libv4l-dbg"
 
 FILES:media-ctl = "${bindir}/media-ctl ${libdir}/libmediactl.so.*"
+
+SUMMARY:edid-decode = "Decode EDID data in human-readable format"
+FILES:edid-decode = "${bindir}/edid-decode"
 FILES:qv4l2 = "\
     ${bindir}/qv4l2 \
     ${datadir}/applications/qv4l2.desktop \

@@ -1,0 +1,78 @@
+From 2c89d7756ec8c8b9683ff1b5f0e19b44b4fc35aa Mon Sep 17 00:00:00 2001
+From: Harish Sadineni <Harish.Sadineni@windriver.com>
+Date: Mon, 7 Dec 2026 22:19:31 -0800
+Subject: [PATCH 1/4] src/cc: find the leaf type by size
+
+BPFModule::annotate() takes the key and leaf types from the LLVM IR type
+of the map's global variable and assumes they are elements 0 and 1.
+
+Since clang 20, clang zero-initializes padding in C initializers and
+emits it as explicit [N x i8] fields (llvm-project commit 7a086e1b2dc0,
+"[clang][CodeGen] Zero init unspecified fields in initializers in C").
+The map globals are defined with an initializer, so with an int key and
+an 8-byte aligned leaf the global becomes:
+
+  @st = global { i32, [4 x i8], %struct.anon, ptr, ... }
+
+so elements()[1] is the padding. The generated reader and writer then
+treat the leaf as a 4-byte char string: a { u64 a; u64 b; } leaf is
+printed as "\x02" and only the first field is read back.
+
+This breaks "test bpf percpu tables" in test_libbcc and test_sscanf in
+test_clang.py.
+
+Pick the first element after the key whose allocation size equals
+table.leaf_size instead. Padding before the leaf is always smaller than
+the leaf's alignment, and therefore smaller than the leaf, so it can
+never match. Without padding the leaf is still elements()[1], and if
+nothing matches fall back to elements()[1] as before.
+
+Upstream-Status: Submitted [https://github.com/iovisor/bcc/pull/5613]
+
+AI-Generated: kiro-cli
+
+Signed-off-by: Harish Sadineni <Harish.Sadineni@windriver.com>
+---
+ src/cc/bpf_module_rw_engine.cc | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+
+diff --git a/src/cc/bpf_module_rw_engine.cc b/src/cc/bpf_module_rw_engine.cc
+index 9db67160..4ff55f94 100644
+--- a/src/cc/bpf_module_rw_engine.cc
++++ b/src/cc/bpf_module_rw_engine.cc
+@@ -18,6 +18,7 @@
+ #include <vector>
+ 
+ #include <llvm/ExecutionEngine/MCJIT.h>
++#include <llvm/IR/DataLayout.h>
+ #include <llvm/IR/IRBuilder.h>
+ #include <llvm/Support/TargetSelect.h>
+ 
+@@ -454,7 +455,24 @@ int BPFModule::annotate() {
+       if (st) {
+         if (st->getNumElements() < 2) continue;
+         Type *key_type = st->elements()[0];
++        // Since clang 20 there can be explicit [N x i8] padding between
++        // the key and the leaf, so the leaf is not always elements()[1].
++        // Find it by size instead. Padding before the leaf is always smaller
++        // than the leaf's alignment, so it can never match leaf_size.
+         Type *leaf_type = st->elements()[1];
++        const DataLayout &DL = mod_->getDataLayout();
++        for (unsigned i = 1; i < st->getNumElements(); ++i) {
++          Type *t = st->elements()[i];
++#if LLVM_VERSION_MAJOR >= 16
++          uint64_t sz = DL.getTypeAllocSize(t).getFixedValue();
++#else
++          uint64_t sz = DL.getTypeAllocSize(t);
++#endif
++          if (sz == table.leaf_size) {
++            leaf_type = t;
++            break;
++          }
++        }
+ 
+         using std::placeholders::_1;
+         using std::placeholders::_2;
+-- 
+2.49.0
+

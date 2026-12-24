@@ -31,8 +31,10 @@ RDEPENDS:packagegroup-meta-python3 = "\
     python3-argcomplete \
     python3-argexec \
     python3-argh \
+    python3-argparse-manpage \
     python3-arpeggio \
     python3-asciitree \
+    python3-ast-serialize \
     python3-aspectlib \
     python3-astor \
     python3-astroid \
@@ -79,6 +81,7 @@ RDEPENDS:packagegroup-meta-python3 = "\
     python3-contextlib2 \
     python3-coverage \
     python3-cppy \
+    python3-cramjam \
     python3-crcmod \
     python3-croniter \
     python3-cson \
@@ -124,6 +127,7 @@ RDEPENDS:packagegroup-meta-python3 = "\
     python3-fasteners \
     python3-fastjsonschema \
     python3-fastnumbers \
+    python3-feedgen \
     python3-fields \
     python3-flask \
     python3-flask-babel \
@@ -190,7 +194,6 @@ RDEPENDS:packagegroup-meta-python3 = "\
     python3-inflection \
     python3-inotify \
     python3-intelhex \
-    python3-intervals \
     python3-ipaddress \
     python3-ipy \
     python3-ipython \
@@ -218,6 +221,7 @@ RDEPENDS:packagegroup-meta-python3 = "\
     python3-langtable \
     python3-lazy-object-proxy \
     python3-libconf \
+    python3-librt \
     python3-license-expression \
     python3-ldap \
     python3-lockfile \
@@ -286,6 +290,7 @@ RDEPENDS:packagegroup-meta-python3 = "\
     python3-pocketsphinx \
     python3-polyline \
     python3-portalocker \
+    python3-portion \
     python3-posix-ipc \
     python3-prctl \
     python3-precise-runner \
@@ -296,8 +301,9 @@ RDEPENDS:packagegroup-meta-python3 = "\
     python3-prompt-toolkit \
     python3-protobuf \
     python3-ptyprocess \
-    python3-pulsectl \
+    python3-puremagic \
     python3-py-cpuinfo \
+    python3-py-ecc \
     python3-py-ubjson \
     python3-pyalsaaudio \
     python3-pyasn1-modules \
@@ -333,6 +339,7 @@ RDEPENDS:packagegroup-meta-python3 = "\
     python3-pynacl \
     python3-pynetlinux \
     python3-pyparted \
+    python3-pypdf \
     python3-pyperclip \
     python3-pyperf \
     python3-pyrad \
@@ -419,6 +426,7 @@ RDEPENDS:packagegroup-meta-python3 = "\
     python3-textparser \
     python3-texttable \
     python3-thrift \
+    python3-tibs \
     python3-tinyrecord \
     python3-tornado \
     python3-toolz \
@@ -488,7 +496,6 @@ RDEPENDS:packagegroup-meta-python3-ptest = "\
     python3-hexbytes \
     python3-html2text-ptest \
     python3-inflection-ptest \
-    python3-intervals-ptest \
     python3-ipy-ptest \
     python3-iso3166-ptest \
     python3-jdcal-ptest \
@@ -504,6 +511,7 @@ RDEPENDS:packagegroup-meta-python3-ptest = "\
     python3-parse-type-ptest \
     python3-pint-ptest \
     python3-polyline-ptest \
+    python3-portion-ptest \
     python3-precise-runner-ptest \
     python3-prettytable-ptest \
     python3-ptyprocess-ptest \
@@ -536,4 +544,4 @@ RDEPENDS:packagegroup-meta-python3-ptest = "\
     python3-pyasn1-ptest \
 "
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

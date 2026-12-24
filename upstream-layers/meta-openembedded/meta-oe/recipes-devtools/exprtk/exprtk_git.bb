@@ -9,7 +9,7 @@ SRC_URI = "git://github.com/ArashPartow/exprtk.git;branch=release;protocol=https
 
 # PV is just "git", so it can never be compared against the upstream 0.0.x
 # tags. SRCREV is pinned to the release branch HEAD (== tag 0.0.3).
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 # other packages commonly reference the file directly as "exprtk.hpp"

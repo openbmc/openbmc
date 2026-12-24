@@ -9,9 +9,9 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=7b694e603a996c3bfdc6093ed1f70c8f"
 SRC_URI = " \
     git://github.com/armlabs/ssd1306_linux.git;protocol=https;branch=master \
 "
-SRCREV = "19128ed4b6108408fea05b9d0551236b6d638dbc"
+SRCREV = "7ea348e41accda62c9d5febb74812ac90e5e44cf"
 # Upstream repo has no tags/releases; track commits.
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 # coreutils provides fmt which is used in the Makefile

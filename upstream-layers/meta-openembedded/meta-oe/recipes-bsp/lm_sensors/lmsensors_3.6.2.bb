@@ -20,7 +20,7 @@ SRCREV = "5c3ba50f806dea27c3b1e368966191c735459111"
 # "." (not "-"), so the parsed version stays dash-separated and cannot be
 # compared against the dotted PV; marked unknown until that can resolve.
 UPSTREAM_CHECK_GITTAGREGEX = "V(?P<pver>\d+(-\d+)+)"
-UPSTREAM_VERSION_UNKNOWN = "1"
+UPSTREAM_VERSION_UNKNOWN = True
 
 inherit update-rc.d systemd
 

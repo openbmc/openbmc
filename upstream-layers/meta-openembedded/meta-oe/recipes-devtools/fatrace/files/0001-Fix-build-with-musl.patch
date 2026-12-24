@@ -1,0 +1,40 @@
+From 0939541903cb7165dc473bcd7b8d4e671d127ccd Mon Sep 17 00:00:00 2001
+From: Alex Kiernan <alex.kiernan@gmail.com>
+Date: Sat, 12 Dec 2026 11:42:54 +0000
+Subject: [PATCH] Fix build with musl
+
+glibc's <sys/fanotify.h> includes <linux/fanotify.h>, but musl has its
+own copy of the constants, which lacks FAN_REPORT_TARGET_FID and
+FAN_REPORT_DFID_NAME_TARGET. This broke the build:
+
+    fatrace.c:863:47: error: 'FAN_REPORT_DFID_NAME_TARGET' undeclared
+
+Define them if the C library does not.
+
+Upstream-Status: Submitted [https://github.com/martinpitt/fatrace/pull/77]
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Alex Kiernan <alex.kiernan@gmail.com>
+---
+ fatrace.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/fatrace.c b/fatrace.c
+index 35c0a779f727..1ffca0a712e2 100644
+--- a/fatrace.c
++++ b/fatrace.c
+@@ -50,6 +50,14 @@
+ 
+ #include "event.h"
+ 
++/* musl's <sys/fanotify.h> does not have these; values from <linux/fanotify.h> */
++#ifndef FAN_REPORT_TARGET_FID
++#define FAN_REPORT_TARGET_FID 0x00001000
++#endif
++#ifndef FAN_REPORT_DFID_NAME_TARGET
++#define FAN_REPORT_DFID_NAME_TARGET (FAN_REPORT_DFID_NAME | FAN_REPORT_FID | FAN_REPORT_TARGET_FID)
++#endif
++
+ #define BUFSIZE 256*1024
+ 
+ #define DEBUG 0

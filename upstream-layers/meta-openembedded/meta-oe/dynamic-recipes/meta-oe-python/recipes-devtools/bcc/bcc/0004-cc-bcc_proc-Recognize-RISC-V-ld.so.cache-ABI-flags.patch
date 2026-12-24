@@ -1,0 +1,54 @@
+From 9c0adc9d503d75641cf4d55195f6d6a0c36deeda Mon Sep 17 00:00:00 2001
+From: Harish Sadineni <Harish.Sadineni@windriver.com>
+Date: Mon, 7 Dec 2026 23:59:16 -0800
+Subject: [PATCH 2/4] src/cc: Recognize RISC-V ld.so.cache ABI flags
+
+match_so_flags() only accepts a 64-bit ld.so.cache entry when its ABI
+flag is one of the known 64-bit ones. RISC-V is missing, so on riscv64
+every entry (flags 0x1003, libc6,double-float) falls through to the
+32-bit check and is rejected. As a result bcc_procutils_which_so() and
+bcc_resolve_symname() cannot find libraries such as libc via the
+ldconfig cache.
+
+Add glibc's FLAG_RISCV_FLOAT_ABI_SOFT (0x0f00) and
+FLAG_RISCV_FLOAT_ABI_DOUBLE (0x1000) to the 64-bit cases.
+
+Fixes these tests on riscv64:
+  shared object resolution with the generalized function
+  versioned shared object resolution with the generalized function
+  resolve symbol name in external library
+
+Upstream-Status: Submitted [https://github.com/iovisor/bcc/pull/5614]
+
+Assisted-by: kiro-cli
+
+Signed-off-by: Harish Sadineni <Harish.Sadineni@windriver.com>
+---
+ src/cc/bcc_proc.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/cc/bcc_proc.c b/src/cc/bcc_proc.c
+index fe1d6c84..767177fc 100644
+--- a/src/cc/bcc_proc.c
++++ b/src/cc/bcc_proc.c
+@@ -447,6 +447,8 @@ static int load_ld_cache(const char *cache_path) {
+ #define ABI_S390_LIB64 0x0400
+ #define ABI_POWERPC_LIB64 0x0500
+ #define ABI_AARCH64_LIB64 0x0a00
++#define ABI_RISCV_FLOAT_ABI_SOFT 0x0f00
++#define ABI_RISCV_FLOAT_ABI_DOUBLE 0x1000
+ #define ABI_LARCH_FLOAT_ABI_SOFT 0x1100
+ #define ABI_LARCH_FLOAT_ABI_DOUBLE 0x1200
+ 
+@@ -461,6 +463,8 @@ static bool match_so_flags(int flags) {
+   case ABI_S390_LIB64:
+   case ABI_POWERPC_LIB64:
+   case ABI_AARCH64_LIB64:
++  case ABI_RISCV_FLOAT_ABI_SOFT:
++  case ABI_RISCV_FLOAT_ABI_DOUBLE:
+   case ABI_LARCH_FLOAT_ABI_SOFT:
+   case ABI_LARCH_FLOAT_ABI_DOUBLE:
+     return (sizeof(void *) == 8);
+-- 
+2.49.0
+

@@ -3,7 +3,7 @@ LICENSE = "LGPL-2.1-only"
 LIC_FILES_CHKSUM = "file://COPYING.LGPL;md5=4fbd65380cdd255951079008b364516c"
 
 SRC_URI = " \
-    git://git.infradead.org/users/dwmw2/openconnect.git;branch=master \
+    git://gitlab.com/openconnect/openconnect.git;protocol=https;branch=master \
 "
 SRCREV = "8b702bf2dbaf11302ed98629214b1df5d50a12aa"
 

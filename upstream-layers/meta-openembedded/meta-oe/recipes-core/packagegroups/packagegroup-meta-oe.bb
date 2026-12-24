@@ -53,7 +53,7 @@ RDEPENDS:packagegroup-meta-oe = "\
 RDEPENDS:packagegroup-meta-oe-benchmarks = "\
     bonnie++ \
     coremark-pro \
-    cpupower \
+    cpupower-bench \
     dbench \
     dhrystone \
     fio \
@@ -98,7 +98,6 @@ RDEPENDS:packagegroup-meta-oe-benchmarks:remove:riscv32 = "libhugetlbfs"
 
 RDEPENDS:packagegroup-meta-oe-bsp = "\
     acpitool \
-    cpufrequtils \
     edac-utils \
     ${@bb.utils.contains("DISTRO_FEATURES", "systemd", "firmwared", "", d)} \
     flashrom \
@@ -198,6 +197,7 @@ RDEPENDS:packagegroup-meta-oe-core:remove:riscv64 = "safec"
 RDEPENDS:packagegroup-meta-oe-core:remove:riscv32 = "safec"
 
 RDEPENDS:packagegroup-meta-oe-crypto = "\
+    agec \
     botan \
     cryptsetup \
     fsverity-utils \
@@ -214,6 +214,7 @@ RDEPENDS:packagegroup-meta-oe-dbs = "\
     libdbi \
     lmdb \
     mariadb \
+    pg-cron \
     postgresql \
     psqlodbc \
     rocksdb \
@@ -221,6 +222,9 @@ RDEPENDS:packagegroup-meta-oe-dbs = "\
 "
 RDEPENDS:packagegroup-meta-oe-dbs:remove:libc-musl:powerpc = "rocksdb"
 RDEPENDS:packagegroup-meta-oe-dbs:remove:riscv32 = "influxdb"
+# The prebuilt Python UDF component of influxdb3 exists only for these
+RDEPENDS:packagegroup-meta-oe-dbs:append:aarch64 = " influxdb3"
+RDEPENDS:packagegroup-meta-oe-dbs:append:x86-64 = " influxdb3"
 
 RDEPENDS:packagegroup-meta-oe-devtools = "\
     abseil-cpp \
@@ -239,7 +243,7 @@ RDEPENDS:packagegroup-meta-oe-devtools = "\
     debootstrap \
     dmalloc \
     ${@bb.utils.contains("PACKAGE_CLASSES", "package_rpm", "dnf-plugin-tui", "", d)} \
-    doxygen \
+    fatrace \
     flatbuffers \
     ${@bb.utils.contains("DISTRO_FEATURES", "x11", "geany-plugins geany", "", d)} \
     giflib \
@@ -270,6 +274,7 @@ RDEPENDS:packagegroup-meta-oe-devtools = "\
     libxerces-c \
     lshw \
     ltrace \
+    lua-std-normalize \
     luajit \
     luaposix \
     mcpp \
@@ -410,6 +415,7 @@ RDEPENDS:packagegroup-meta-oe-extended = "\
     smartmontools \
     s-nail \
     snappy \
+    stdbuf \
     tipcutils \
     tiptop \
     tmate \
@@ -539,11 +545,6 @@ RDEPENDS:packagegroup-meta-oe-graphics = "\
     ttf-dejavu-sans-mono \
     ttf-dejavu-serif \
     ttf-dejavu-serif-condensed \
-    ttf-droid-sans \
-    ttf-droid-sans-fallback \
-    ttf-droid-sans-japanese \
-    ttf-droid-sans-mono \
-    ttf-droid-serif \
     ttf-gentium \
     ttf-hunky-sans \
     ttf-hunky-serif \
@@ -668,7 +669,6 @@ RDEPENDS:packagegroup-meta-oe-multimedia = "\
     live555-examples \
     live555-mediaserver \
     ${@bb.utils.contains("LICENSE_FLAGS_ACCEPTED", "commercial", "mpv", "", d)} \
-    ${@bb.utils.contains("DISTRO_FEATURES", "x11", "pavucontrol", "", d)} \
     sound-theme-freedesktop \
     v4l-utils \
     wavpack \
@@ -723,7 +723,6 @@ RDEPENDS:packagegroup-meta-oe-support = "\
     ${@bb.utils.contains("DISTRO_FEATURES", "polkit gobject-introspection-data", "colord", "", d)} \
     consolation \
     c-periphery \
-    ctapi-common \
     daemonize \
     daemontools \
     devmem2 \
@@ -877,6 +876,7 @@ RDEPENDS:packagegroup-meta-oe-support = "\
     ssiapi \
     stm32flash \
     ${@bb.utils.contains("DISTRO_FEATURES", "x11", "remmina synergy", "", d)} \
+    sysledctl \
     syslog-ng \
     tbb \
     thin-provisioning-tools \
@@ -980,4 +980,4 @@ RDEPENDS:packagegroup-meta-oe-fortran-packages = "\
 
 # rsyslog conflicts with syslog-ng so its not included here
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

@@ -10,7 +10,7 @@ SRC_URI = "git://github.com/alban/dbus-daemon-proxy;branch=master;protocol=https
            "
 
 # Upstream repo does not tag
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 inherit pkgconfig

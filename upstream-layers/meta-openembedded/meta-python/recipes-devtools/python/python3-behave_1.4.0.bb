@@ -4,8 +4,10 @@ LICENSE = "BSD-2-Clause"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=1fca0a9c7e4e4148d675b4dafd5c1e80"
 
 PV .= "+git${SRCREV}"
-SRCREV = "aca602b4410163fe4be045ce86c9d76ec34a717a"
+SRCREV = "b566aca44e77dfa54f16ba97d1973de30042d0e0"
 SRC_URI += "git://github.com/behave/behave;branch=main;protocol=https"
+
+UPSTREAM_CHECK_COMMITS = True
 
 
 inherit python_setuptools_build_meta

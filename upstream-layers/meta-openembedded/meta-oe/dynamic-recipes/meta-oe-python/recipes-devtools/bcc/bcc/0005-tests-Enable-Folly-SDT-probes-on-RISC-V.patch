@@ -1,0 +1,62 @@
+From c00934cba71f3af4f458754115e566a294890a3c Mon Sep 17 00:00:00 2001
+From: Harish Sadineni <Harish.Sadineni@windriver.com>
+Date: Tue, 8 Dec 2026 00:07:37 -0800
+Subject: [PATCH 3/4] tests/python: Enable Folly SDT probes on RISC-V
+
+The bundled Folly StaticTracepoint.h enables SDT probes only on x86,
+x86_64, arm and aarch64. On riscv64, FOLLY_SDT() and related macros
+therefore expand to empty statements. As a result, the test binaries
+have no .note.stapsdt section, and USDT tests that look for
+sample_probe_1/2 fail.
+
+Enable the ELF implementation when __riscv is defined, using "nop" as
+the probe instruction, as on the other supported architectures. No
+change to argument parsing is needed, since bcc already handles
+RISC-V USDT arguments through ArgumentParser_riscv64.
+
+Fixes these tests on riscv64:
+  test finding a probe in our own process
+  test find a probe in our own binary with C++ API
+  test find probes in our own binary with C++ API
+  test find a probe in our process with C++ API
+  test find a probe in our process' shared libs with C++ API
+  test uprobe refcnt semaphore activation
+  test usdt partial init with fail init_usdt
+
+Upstream-Status: Submitted [https://github.com/iovisor/bcc/pull/5615]
+
+Signed-off-by: Harish Sadineni <Harish.Sadineni@windriver.com>
+---
+ tests/python/include/folly/tracing/StaticTracepoint-ELF.h | 2 ++
+ tests/python/include/folly/tracing/StaticTracepoint.h     | 2 +-
+ 2 files changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/tests/python/include/folly/tracing/StaticTracepoint-ELF.h b/tests/python/include/folly/tracing/StaticTracepoint-ELF.h
+index 47828309..d26e2389 100644
+--- a/tests/python/include/folly/tracing/StaticTracepoint-ELF.h
++++ b/tests/python/include/folly/tracing/StaticTracepoint-ELF.h
+@@ -29,6 +29,8 @@
+ #define FOLLY_SDT_NOP                 nop
+ #elif defined(__aarch64__) || defined(__arm__)
+ #define FOLLY_SDT_NOP                 nop
++#elif defined(__riscv)
++#define FOLLY_SDT_NOP                 nop
+ #else
+ #error "Unsupported architecture"
+ #endif
+diff --git a/tests/python/include/folly/tracing/StaticTracepoint.h b/tests/python/include/folly/tracing/StaticTracepoint.h
+index 86f8e40c..f8051bdb 100644
+--- a/tests/python/include/folly/tracing/StaticTracepoint.h
++++ b/tests/python/include/folly/tracing/StaticTracepoint.h
+@@ -16,7 +16,7 @@
+ 
+ #pragma once
+ 
+-#if defined(__ELF__) && (defined(__x86_64__) || defined(__i386__) || defined(__aarch64__) || defined(__arm__)) && \
++#if defined(__ELF__) && (defined(__x86_64__) || defined(__i386__) || defined(__aarch64__) || defined(__arm__) || defined(__riscv)) && \
+     !FOLLY_DISABLE_SDT
+ 
+ #include <folly/tracing/StaticTracepoint-ELF.h>
+-- 
+2.49.0
+

@@ -7,8 +7,10 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=464282cfb405b005b9637f11103a7325"
 SRC_URI = "git://chromium.googlesource.com/libyuv/libyuv;protocol=https;branch=main \
            file://0001-CMakeLists.txt-use-GNUInstallDirs-for-install-destin.patch \
            "
-SRCREV = "5a17753597d77dee881d9d93097ca2c2079e9409"
+SRCREV = "a149f27525784c9f820a2ff0a536a72cec24e73c"
 PV = "0.1+git"
+
+UPSTREAM_CHECK_COMMITS = True
 
 inherit cmake
 

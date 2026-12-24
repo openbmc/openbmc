@@ -45,7 +45,7 @@ Signed-off-by: Khem Raj <raj.khem@gmail.com>
  num-derive = "0.4"
  num-traits = "0.2"
 +portable-atomic = "1.11"
- quick-xml = "0.38"
+ quick-xml = "0.42"
  rand = "0.9"
  rangemap = "1.6"
 --- a/src/cache/writeback.rs

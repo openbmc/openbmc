@@ -9,12 +9,12 @@ LIC_FILES_CHKSUM = "file://COPYRIGHT;md5=9a825c63897c53f487ef900598c31527"
 SRCREV = "b6b2ce5f9f87a09b14499cb00c600c601f022634"
 PV = "20110206+git"
 
-SRC_URI = "git://git.musl-libc.org/libc-bench;branch=master \
+SRC_URI = "git://git.musl-libc.org/git/libc-bench;protocol=https;branch=master \
            file://0001-build-Do-not-override-ldflags-from-environment.patch \
            "
 
 # Upstream repo does not tag
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 # i686-yoe-linux-ld.lld: error: undefined symbol: __addtf3
 LDFLAGS:append:libc-glibc:toolchain-clang:x86 = " --rtlib=libgcc --unwindlib=libgcc"

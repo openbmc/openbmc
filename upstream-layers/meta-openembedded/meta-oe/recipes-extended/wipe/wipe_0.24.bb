@@ -22,4 +22,4 @@ do_install() {
     make install DESTDIR=${D}
 }
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True

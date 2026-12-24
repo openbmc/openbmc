@@ -22,7 +22,7 @@ SYSTEMD_SERVICE:${PN} = "${BPN}.service"
 inherit meson pkgconfig systemd features_check ptest
 
 PACKAGECONFIG ??= "${@bb.utils.contains('DISTRO_FEATURES', 'selinux', 'audit selinux', '', d)} \
-                   ${@bb.utils.contains('PTEST_ENABLED', '1', 'test', '', d)}"
+                   ${@'test' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 PACKAGECONFIG[audit] = "-Daudit=true, -Daudit=false, audit (>= 3.0)"
 PACKAGECONFIG[selinux] = "-Dselinux=true, -Dselinux=false, libselinux (>= 3.2)"
 PACKAGECONFIG[test] = "-Dtests=true, -Dtests=false"
@@ -43,4 +43,4 @@ FILES:${PN} += "${systemd_user_unitdir}"
 FILES:${PN}-ptest += "${nonarch_libdir}/${PN}/tests"
 
 # test-sockopt fails to compile with musl without this flag
-CFLAGS:append:libc-musl = "${@bb.utils.contains('PTEST_ENABLED', '1', ' -Wno-error=incompatible-pointer-types ', '', d)}"
+CFLAGS:append:libc-musl = "${@' -Wno-error=incompatible-pointer-types ' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"

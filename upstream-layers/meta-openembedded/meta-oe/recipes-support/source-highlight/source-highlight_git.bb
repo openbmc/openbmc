@@ -9,6 +9,8 @@ SRCREV = "894cacd0799ca60afa359a63782729dec76cbb79"
 PV = "3.1.9+git"
 SRC_URI = "git://git.savannah.gnu.org/git/src-highlite.git;protocol=https;branch=master"
 
+UPSTREAM_CHECK_GITTAGREGEX = "rel_(?P<pver>\d+([._]\d+)+)$"
+
 inherit autotools pkgconfig
 
 DEPENDS:append = " bison-native boost"

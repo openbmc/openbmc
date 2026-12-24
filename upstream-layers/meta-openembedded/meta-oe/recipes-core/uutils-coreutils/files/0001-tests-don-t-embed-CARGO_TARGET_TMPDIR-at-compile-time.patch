@@ -1,0 +1,113 @@
+From be87db44fd40ac8bb2403a0cd6f5ce980f98f536 Mon Sep 17 00:00:00 2001
+From: Etienne Cordonnier <ecordonnier@snap.com>
+Date: Mon, 7 Dec 2026 21:36:49 +0100
+Subject: [PATCH] tests: don't embed CARGO_TARGET_TMPDIR at compile time
+
+
+Four tests (cp, install, mkdir, mkfifo) used env!("CARGO_TARGET_TMPDIR"),
+which bakes the build machine's target/tmp path into the test binaries.
+When the binaries are run standalone instead of via cargo test (e.g.
+under ptest in an embedded image), that path does not exist on the
+target and the tests panic.
+
+Add uutests::util::target_tmpdir() which prefers the runtime
+CARGO_TARGET_TMPDIR environment variable, then the compile-time value
+if it exists, and finally falls back to the system temp dir, and use
+it in the four call sites.
+
+Upstream-Status: Submitted [https://github.com/uutils/coreutils/pull/17285]
+AI-Generated: Uses Mistral Vibe (mistral-large-4-0)
+Signed-off-by: Etienne Cordonnier <ecordonnier@snap.com>
+---
+ tests/by-util/test_cp.rs      |  2 +-
+ tests/by-util/test_install.rs |  2 +-
+ tests/by-util/test_mkdir.rs   |  2 +-
+ tests/by-util/test_mkfifo.rs  |  2 +-
+ tests/uutests/src/lib/util.rs | 19 +++++++++++++++++++
+ 5 files changed, 23 insertions(+), 4 deletions(-)
+
+diff --git a/tests/by-util/test_cp.rs b/tests/by-util/test_cp.rs
+index 779ade480b..3995204df7 100644
+--- a/tests/by-util/test_cp.rs
++++ b/tests/by-util/test_cp.rs
+@@ -9293,7 +9293,7 @@ fn test_cp_xattr_failure_keeps_dest_contents() {
+     let big_value = "y".repeat(9_100);
+     let pid = std::process::id();
+     let source = format!("/dev/shm/cp_keep_dest_{pid}");
+-    let dest_dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("cp_keep_dest_{pid}"));
++    let dest_dir = uutests::util::target_tmpdir().join(format!("cp_keep_dest_{pid}"));
+     if std_fs::write(&source, "kept content").is_err() || std_fs::create_dir(&dest_dir).is_err() {
+         return; // skip: no usable /dev/shm or target/tmp
+     }
+diff --git a/tests/by-util/test_install.rs b/tests/by-util/test_install.rs
+index 00dcea0afb..cbb89ff0b7 100644
+--- a/tests/by-util/test_install.rs
++++ b/tests/by-util/test_install.rs
+@@ -2652,7 +2652,7 @@ fn selinux_scene_in_policy_default_dir() -> Option<(TestScenario, tempfile::Temp
+         println!("Skipping SELinux test: SELinux is not enabled");
+         return None;
+     }
+-    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
++    let dir = tempfile::tempdir_in(uutests::util::target_tmpdir()).unwrap();
+     fs::create_dir(dir.path().join("parent")).unwrap();
+     let ctx = String::from("root:object_r:etc_t:s0");
+     if set_selinux_security_context(&dir.path().join("parent"), Some(&ctx)).is_err() {
+diff --git a/tests/by-util/test_mkdir.rs b/tests/by-util/test_mkdir.rs
+index 491b34857c..0af25f4ce2 100644
+--- a/tests/by-util/test_mkdir.rs
++++ b/tests/by-util/test_mkdir.rs
+@@ -612,7 +612,7 @@ fn test_selinux_default_context_relative_name() {
+     }
+     // The policy has no default under /tmp, so both names would inherit there;
+     // target/tmp is usually under $HOME, which has one.
+-    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
++    let dir = tempfile::tempdir_in(uutests::util::target_tmpdir()).unwrap();
+     let at = AtPath::new(dir.path());
+     let scene = TestScenario::new(util_name!());
+     // A type the policy won't hand out here, so a missed lookup shows as inheritance.
+diff --git a/tests/by-util/test_mkfifo.rs b/tests/by-util/test_mkfifo.rs
+index 13d4247a98..9bd18ba476 100644
+--- a/tests/by-util/test_mkfifo.rs
++++ b/tests/by-util/test_mkfifo.rs
+@@ -234,7 +234,7 @@ fn test_mkfifo_selinux_default_context_relative_name() {
+     }
+     // The policy has no default under /tmp, so both names would inherit there;
+     // target/tmp is usually under $HOME, which has one.
+-    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
++    let dir = tempfile::tempdir_in(uutests::util::target_tmpdir()).unwrap();
+     let at = AtPath::new(dir.path());
+     let scene = TestScenario::new(util_name!());
+     // A type the policy won't hand out here, so a missed lookup shows as inheritance.
+diff --git a/tests/uutests/src/lib/util.rs b/tests/uutests/src/lib/util.rs
+index 25d2f657f8..9f18a884d0 100644
+--- a/tests/uutests/src/lib/util.rs
++++ b/tests/uutests/src/lib/util.rs
+@@ -178,6 +178,25 @@ pub fn path() -> OsString {
+     env::var_os("PATH").unwrap_or_default()
+ }
+ 
++/// The scratch directory for tests that must live on a real filesystem
++///
++/// Like [`path`], the value must not be read at compile time with
++/// `env!("CARGO_TARGET_TMPDIR")`: that would embed the build machine's
++/// `target/tmp` path in the test binaries, which does not exist where the
++/// tests are run when the binaries are executed standalone (e.g. under
++/// ptest in an embedded image). Prefer the runtime environment variable,
++/// then the compile-time value if it happens to exist, and finally fall
++/// back to the system temp dir.
++pub fn target_tmpdir() -> PathBuf {
++    if let Some(dir) = env::var_os("CARGO_TARGET_TMPDIR") {
++        return PathBuf::from(dir);
++    }
++    match option_env!("CARGO_TARGET_TMPDIR") {
++        Some(dir) if Path::new(dir).is_dir() => PathBuf::from(dir),
++        _ => env::temp_dir(),
++    }
++}
++
+ /// Default environment variables to run the commands with
+ const DEFAULT_ENV: [(&str, &str); 2] = [("LC_ALL", "C"), ("TZ", "UTC")];
+ 
+-- 
+2.53.0
+

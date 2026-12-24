@@ -11,7 +11,7 @@ SRC_URI += "\
 
 inherit pypi setuptools3 ptest
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 RDEPENDS:${PN} += " \
         python3 \

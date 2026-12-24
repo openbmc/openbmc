@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hiroshi Miura <miurahr@linux.com>
+Date: Thu, 29 Oct 2026 10:42:01 +0900
+Subject: [PATCH] chore: replace `pycryptodomex` with `pycryptodome`
+
+- Updated dependency in `pyproject.toml` to `pycryptodome`.
+- cryptodomex package is no longer released from the pycryptodome project, so migrate to the main package.
+- Replaced imports from `Cryptodome` to `Crypto` in relevant modules and tests to align with the new library.
+
+Upstream-Status: Backport [https://github.com/miurahr/py7zr/commit/a03eb532b36a9742d0e9a2f999d3d76a61a99778]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ py7zr/compressor.py        | 4 ++--
+ pyproject.toml             | 2 +-
+ tests/test_extra_codecs.py | 2 +-
+ 3 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/py7zr/compressor.py b/py7zr/compressor.py
+index 0f367fbe..09ed8383 100644
+--- a/py7zr/compressor.py
++++ b/py7zr/compressor.py
+@@ -33,8 +33,8 @@
+ import bcj
+ import inflate64
+ import pyppmd
+-from Cryptodome.Cipher import AES
+-from Cryptodome.Random import get_random_bytes
++from Crypto.Cipher import AES
++from Crypto.Random import get_random_bytes
+ 
+ from py7zr.exceptions import PasswordRequired, UnsupportedCompressionMethodError
+ from py7zr.helpers import calculate_crc32, calculate_key
+diff --git a/pyproject.toml b/pyproject.toml
+index 01ee2281..3b749655 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -27,7 +27,7 @@ classifiers = [
+ ]
+ dependencies = [
+       "texttable",
+-      "pycryptodomex>=3.20.0",
++      "pycryptodome>=3.20.0",
+       'brotli>=1.2.0;platform_python_implementation=="CPython"',
+       'brotlicffi>=1.2.0.0;platform_python_implementation=="PyPy"',
+       'psutil;sys_platform!="cygwin"',
+diff --git a/tests/test_extra_codecs.py b/tests/test_extra_codecs.py
+index 6138b4eb..66b5ffab 100644
+--- a/tests/test_extra_codecs.py
++++ b/tests/test_extra_codecs.py
+@@ -7,7 +7,7 @@
+ import zlib
+ 
+ import pytest
+-from Cryptodome.Cipher import AES
++from Crypto.Cipher import AES
+ 
+ import py7zr
+ import py7zr.compressor

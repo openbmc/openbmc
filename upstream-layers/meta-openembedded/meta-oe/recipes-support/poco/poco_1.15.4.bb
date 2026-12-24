@@ -17,7 +17,7 @@ SRC_URI = "git://github.com/pocoproject/poco.git;branch=poco-${PV};protocol=http
            "
 SRCREV = "6a5667f432e1c5fe5591025ab03a2f8df37116b4"
 
-UPSTREAM_CHECK_GITTAGREGEX = "poco-(?P<pver>\d+(\.\d+)+)"
+UPSTREAM_CHECK_GITTAGREGEX = "^poco-(?P<pver>\d+(\.\d+)+)-release$"
 
 
 inherit cmake ptest
@@ -28,10 +28,15 @@ inherit cmake ptest
 PACKAGECONFIG ??= "XML JSON PDF Util Net NetSSL Crypto JWT Data DataPostgreSQL DataSQLite DNSSDAvahi Zip Encodings Prometheus FastLogger"
 # MongoDB does not build for all architectures yet keep in sync with COMPATIBLE_HOST list in mongodb recipe
 # and mongodb needs meta-python enabled as well
+PACKAGECONFIG:remove:arm = "MongoDB"
+PACKAGECONFIG:remove:i586 = "MongoDB"
+PACKAGECONFIG:remove:i686 = "MongoDB"
+PACKAGECONFIG:remove:loongarch64 = "MongoDB"
 PACKAGECONFIG:remove:riscv32 = "MongoDB"
 PACKAGECONFIG:remove:riscv64 = "MongoDB"
 PACKAGECONFIG:remove:mipsarch = "MongoDB"
 PACKAGECONFIG:remove:powerpc = "MongoDB"
+PACKAGECONFIG:remove:powerpc64 = "MongoDB"
 # Following options have dependencies on recipes which don't have native variant
 PACKAGECONFIG:remove:class-native = "MongoDB DataODBC DataPostgreSQL DNSSDAvahi"
 
@@ -69,7 +74,7 @@ PACKAGECONFIG[SevenZip] = "-DENABLE_SEVENZIP=ON,-DENABLE_SEVENZIP=OFF"
 
 EXTRA_OECMAKE = "-DCMAKE_BUILD_TYPE=RelWithDebInfo -DPOCO_UNBUNDLED=ON \
                   -DLIB_SUFFIX=${@d.getVar('baselib').replace('lib', '')} \
-                 ${@bb.utils.contains('PTEST_ENABLED', '1', '-DENABLE_TESTS=ON ', '', d)}"
+                 ${@'-DENABLE_TESTS=ON ' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
 # For the native build we want to use the bundled version
 EXTRA_OECMAKE:append:class-native = " -DPOCO_UNBUNDLED=OFF"

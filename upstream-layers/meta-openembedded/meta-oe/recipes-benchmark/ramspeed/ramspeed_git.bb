@@ -7,7 +7,7 @@ LIC_FILES_CHKSUM = "file://LICENCE;md5=92cffec6695a20eab8d0e4770f4e9353"
 SRC_URI = "git://github.com/cruvolo/ramspeed.git;protocol=https;branch=master"
 SRCREV = "f3a766dc4f89cee97b5283d5c6bdf8b8e3474813"
 
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 do_compile() {
     ${CC} ${CFLAGS} ${LDFLAGS} \

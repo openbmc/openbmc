@@ -3,7 +3,7 @@ From: Theodore Ni <3806110+tjni@users.noreply.github.com>
 Date: Sun, 13 Aug 2023 09:21:49 -0700
 Subject: [PATCH] Unpin flit-core dependency
 
-Upstream-Status: Submitted [https://github.com/sethmlarson/socksio/pull/61]
+Upstream-Status: Backport [https://github.com/sethmlarson/socksio/commit/b326406915fd98a8185c1c160165c5b8963b30c1]
 ---
  pyproject.toml | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)

@@ -7,4 +7,6 @@ Type=oneshot
 RemainAfterExit=yes
 TimeoutStartSec=30sec
 ExecStart=@LIBEXECDIR@/zram-swap-init /dev/zram0
+# Trigger device discovery after the swap signature is written.
+ExecStartPost=-@BASE_BINDIR@/udevadm trigger --action=change /sys/block/zram0
 ExecStop=@LIBEXECDIR@/zram-swap-deinit /dev/zram0

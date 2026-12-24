@@ -1,0 +1,30 @@
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Tue, 1 Dec 2026 23:10:00 -0800
+Subject: [PATCH] setup.py: Do not read requirements files missing from the sdist
+
+setup.py reads requirements/requirements.txt and requirements/tests.txt,
+but MANIFEST.in only includes LICENSE, so the msm 0.9.0 sdist does not
+ship them and the build fails with FileNotFoundError. List the runtime
+requirements inline and drop tests_require.
+
+Upstream-Status: Inactive-Upstream [lastcommit: 2022-02-01 lastrelease: 2021-05-20]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ setup.py | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+--- a/setup.py
++++ b/setup.py
+@@ -41,8 +41,10 @@
+     name='msm',
+     version='0.9.0',
+     packages=['msm'],
+-    install_requires=required('requirements/requirements.txt'),
+-    tests_require=required('requirements/tests.txt'),
++    install_requires=[
++        'GitPython', 'fasteners', 'lazy', 'pako', 'pyxdg', 'pyyaml',
++        'requests'
++    ],
+     python_requires='>=3.6',
+     url='https://github.com/MycroftAI/mycroft-skills-manager',
+     license='Apache-2.0',

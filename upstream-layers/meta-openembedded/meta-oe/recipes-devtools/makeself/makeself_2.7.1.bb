@@ -15,8 +15,8 @@ SRC_URI = "\
 SRCREV = "3815292f7359a4ccab8e27bdbe8a844947c51e4c"
 
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 
 do_install() {
     install -d ${D}${bindir}

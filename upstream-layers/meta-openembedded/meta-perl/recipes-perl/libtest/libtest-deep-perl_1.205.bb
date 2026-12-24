@@ -35,12 +35,15 @@ S = "${UNPACKDIR}/Test-Deep-${PV}"
 inherit cpan ptest-perl
 
 RDEPENDS:${PN} += " \
+    perl-module-base \
     perl-module-dynaloader \
     perl-module-exporter \
     perl-module-fcntl \
     perl-module-list-util \
+    perl-module-overload \
     perl-module-scalar-util \
     perl-module-strict \
+    perl-module-test-builder \
     perl-module-vars \
     perl-module-warnings \
 "

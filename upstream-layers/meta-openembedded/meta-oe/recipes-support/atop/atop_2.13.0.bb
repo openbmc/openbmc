@@ -17,7 +17,7 @@ inherit pkgconfig
 
 DEPENDS = "ncurses zlib glib-2.0"
 
-SRC_URI = "http://www.atoptool.nl/download/${BP}.tar.gz \
+SRC_URI = "https://www.atoptool.nl/download/${BP}.tar.gz \
            ${@bb.utils.contains('DISTRO_FEATURES', 'systemd', 'file://volatiles.atop.conf', 'file://volatiles.99_atop', d)} \
            file://fix-permissions.patch \
            file://sysvinit-implement-status.patch \

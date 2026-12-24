@@ -1,0 +1,45 @@
+From 69d60935e8b8f6880c02168963c99c10963480f1 Mon Sep 17 00:00:00 2001
+From: Leon Anavi <leon.anavi@konsulko.com>
+Date: Wed, 2 Dec 2026 14:23:28 +0200
+Subject: [PATCH] configure.ac: use pkg-config to detect libdrm
+
+Do not hardcode the host include path /usr/include/drm/ in CPPFLAGS.
+The correct include directory for libdrm is ${includedir}/libdrm, which
+is what pkg-config reports, so use PKG_CHECK_MODULES to obtain both the
+cflags and the libs.
+
+Fixes the following issue when cross-compiling caused because the build
+host headers are used instead of these for the the target build:
+
+  C preprocessor "...gcc -E ..." fails sanity check
+
+Upstream-Status: Submitted [https://github.com/LibVNC/x11vnc/pull/297]
+
+Signed-off-by: Leon Anavi <leon.anavi@konsulko.com>
+---
+ configure.ac | 9 +++------
+ 1 file changed, 3 insertions(+), 6 deletions(-)
+
+diff --git a/configure.ac b/configure.ac
+index 2fd443a..2fab01d 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -71,12 +71,9 @@ AC_ARG_WITH(drm,
+ if test "x$with_drm" != "xno"; then
+ 	AC_CHECK_FUNCS([drm], HAVE_LIBC_DRM="true")
+ 	if test -z "$HAVE_LIBC_DRM"; then
+-		AC_CHECK_LIB(drm, drmModeGetResources,
+-			DRM_LIBS="-ldrm"
+-			[AC_DEFINE(HAVE_LIBDRM) HAVE_LIBDRM="true"], ,)
+-
+-
+-		CPPFLAGS="$saved_CPPFLAGS -I/usr/include/drm/"
++		PKG_CHECK_MODULES(DRM, [libdrm],
++			[AC_DEFINE(HAVE_LIBDRM) HAVE_LIBDRM="true"
++			CPPFLAGS="$CPPFLAGS $DRM_CFLAGS"], [:])
+ 	fi
+ fi
+ AC_SUBST(DRM_LIBS)
+-- 
+2.53.0
+

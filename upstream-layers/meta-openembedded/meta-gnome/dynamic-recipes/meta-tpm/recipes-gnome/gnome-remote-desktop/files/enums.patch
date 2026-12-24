@@ -1,0 +1,31 @@
+From 3f33fd6d1cc8d59aa5f02e0895d4d3fdf90ae12d Mon Sep 17 00:00:00 2001
+From: Ross Burton <ross@burtonini.com>
+Date: Mon, 14 Dec 2026 11:03:20 +0000
+Subject: [PATCH] grd-enum-types.c.in: use basename instead of filename
+
+Using @filename@ puts the full build path into the generated source, which results in unreproducible builds. Use @basename@ instead.
+
+Upstream-Status: Submitted [https://gitlab.gnome.org/GNOME/gnome-remote-desktop/-/merge_requests/476/]
+Signed-off-by: Ross Burton <ross.burton@arm.com>
+---
+ src/grd-enum-types.c.in | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/grd-enum-types.c.in b/src/grd-enum-types.c.in
+index 9e2cf0e52..64d516e9b 100644
+--- a/src/grd-enum-types.c.in
++++ b/src/grd-enum-types.c.in
+@@ -6,8 +6,8 @@
+ 
+ /*** BEGIN file-production ***/
+ 
+-/* enumerations from "@filename@" */
+-#include "@filename@"
++/* enumerations from "@basename@" */
++#include "@basename@"
+ 
+ /*** END file-production ***/
+ 
+-- 
+GitLab
+

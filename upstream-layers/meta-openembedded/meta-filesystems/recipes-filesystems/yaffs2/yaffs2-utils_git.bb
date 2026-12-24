@@ -23,7 +23,7 @@ SRC_URI = "git://github.com/Aleph-One-Ltd/yaffs2;protocol=https;branch=master \
 
 SRCREV = "474b3acb927d27b2305618aaf24456b9d33fe91b"
 
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 CFLAGS:append = " -I.. -DCONFIG_YAFFS_UTIL -DCONFIG_YAFFS_DEFINES_TYPES"
@@ -49,4 +49,4 @@ BBCLASSEXTEND = "native"
 #make -C /lib/modules/4.4.0-112-generic/build M=<snip>
 #make: *** /lib/modules/4.4.0-112-generic/build: No such file or directory.  Stop.
 #make: *** [clean] Error 2
-CLEANBROKEN = "1"
+CLEANBROKEN = True

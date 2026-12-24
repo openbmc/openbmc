@@ -1,0 +1,96 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Mon, 30 Nov 2026 15:38:30 -0800
+Subject: [PATCH] tcp: build with OpenSSL 4.1
+
+OpenSSL 4.0 makes X509_get_issuer_name() and X509_get_subject_name()
+return a const X509_NAME *, and OpenSSL 4.1 deprecates
+ASN1_STRING_length() in favour of ASN1_STRING_get_length(). With
+-Werror, the build fails with:
+
+  src/tcp.c:395:14: error: 'ASN1_STRING_length' is deprecated: Since OpenSSL 4.1; use ASN1_STRING_get_length() [-Werror,-Wdeprecated-declarations]
+  src/tcp.c:485:22: error: passing 'const X509_NAME *' (aka 'const struct X509_name_st *') to parameter of type 'X509_NAME *' (aka 'struct X509_name_st *') discards qualifiers [-Werror,-Wincompatible-pointer-types-discards-qualifiers]
+
+This takes the two corresponding changes from upstream PR #360: the
+relpOsslAsn1StrLen() helper, with the SAN length as a size_t, and a
+const X509_NAME * for relpTcpCertNameText(). The PR is stacked on #354,
+which drops support for OpenSSL older than 1.1.1, so its hunks do not
+apply to 1.15.0. Here the older code paths are kept, and
+X509_NAME_oneline() gets a cast for OpenSSL before 1.1.0, where it takes
+a non-const name. The rest of the PR (SSL_get1_peer_certificate(), the
+SSL_CTX_set_ecdh_auto() removal and a CI job) is not needed to build.
+
+Upstream-Status: Submitted [https://github.com/rsyslog/librelp/pull/360]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ src/tcp.c | 28 ++++++++++++++++++++++++----
+ 1 file changed, 24 insertions(+), 4 deletions(-)
+
+diff --git a/src/tcp.c b/src/tcp.c
+index e748b3f..d6b3aeb 100644
+--- a/src/tcp.c
++++ b/src/tcp.c
+@@ -338,6 +338,21 @@ finalize_it:
+ 	LEAVE_RELPFUNC;
+ }
+ 
++/* Length of an ASN1_STRING. OpenSSL 4.1 deprecates ASN1_STRING_length()
++ * in favour of ASN1_STRING_get_length(). A negative legacy result maps to
++ * SIZE_MAX, which callers reject as too long.
++ */
++static size_t
++relpOsslAsn1StrLen(const ASN1_STRING *const str)
++{
++#if OPENSSL_VERSION_NUMBER >= 0x40100000L && !defined(LIBRESSL_VERSION_NUMBER)
++	return ASN1_STRING_get_length(str);
++#else
++	const int len = ASN1_STRING_length(str);
++	return (len < 0) ? SIZE_MAX : (size_t) len;
++#endif
++}
++
+ /* Check the peer's ID in name auth mode. */
+ static int
+ relpTcpChkPeerName_ossl(relpTcp_t *const pThis, void *vcert)
+@@ -357,7 +372,7 @@ relpTcpChkPeerName_ossl(relpTcp_t *const pThis, void *vcert)
+ 	int gtype;
+ 	ASN1_STRING *asDnsName;
+ 	const unsigned char *sanData;
+-	int sanLen;
++	size_t sanLen;
+ 	char sanName[1024];
+ 
+ 	ENTER_RELPFUNC;
+@@ -392,14 +407,14 @@ relpTcpChkPeerName_ossl(relpTcp_t *const pThis, void *vcert)
+ 					continue;
+ 				if(asDnsName == NULL)
+ 					ABORT_FINALIZE(RELP_RET_AUTH_CERT_INVL);
+-				sanLen = ASN1_STRING_length(asDnsName);
++				sanLen = relpOsslAsn1StrLen(asDnsName);
+ 
+ #				if OPENSSL_VERSION_NUMBER >= 0x10100000L
+ 				sanData = ASN1_STRING_get0_data(asDnsName);
+ #				else
+ 				sanData = ASN1_STRING_data(asDnsName);
+ #				endif
+-				if(sanLen <= 0 || (size_t)sanLen >= sizeof(sanName) || sanData == NULL
++				if(sanLen == 0 || sanLen >= sizeof(sanName) || sanData == NULL
+ 				   || memchr(sanData, '\0', sanLen) != NULL)
+ 					ABORT_FINALIZE(RELP_RET_AUTH_CERT_INVL);
+ 				memcpy(sanName, sanData, sanLen);
+@@ -448,9 +463,14 @@ finalize_it:
+  * A missing certificate or name yields "(none)".
+  */
+ static void
+-relpTcpCertNameText(X509_NAME *const name, char *const buf, const size_t lenBuf)
++relpTcpCertNameText(const X509_NAME *const name, char *const buf, const size_t lenBuf)
+ {
++#	if OPENSSL_VERSION_NUMBER >= 0x10100000L
+ 	if(name == NULL || X509_NAME_oneline(name, buf, (int) lenBuf) == NULL) {
++#	else
++	/* before OpenSSL 1.1.0, X509_NAME_oneline() takes a non-const name */
++	if(name == NULL || X509_NAME_oneline((X509_NAME *) name, buf, (int) lenBuf) == NULL) {
++#	endif
+ 		snprintf(buf, lenBuf, "(none)");
+ 	}
+ }

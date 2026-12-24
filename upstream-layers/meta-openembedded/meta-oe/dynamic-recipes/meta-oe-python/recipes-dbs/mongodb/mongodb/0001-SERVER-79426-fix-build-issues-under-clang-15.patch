@@ -1,0 +1,108 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Colin Stolley <colin.stolley@mongodb.com>
+Date: Mon, 31 Jul 2023 16:27:55 +0000
+Subject: [PATCH] SERVER-79426: fix build issues under clang-15.
+
+Upstream-Status: Backport [https://github.com/mongodb/mongo/commit/eb02e5a121019b7dcdc28ebd4ec96e777075141e]
+
+The near.cpp, write_op.h, ssl_types.h and abseil parts are already in 7.0.50.
+
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+
+diff --git a/src/mongo/db/cst/c_node.h b/src/mongo/db/cst/c_node.h
+index af77b493..0ac1f8b7 100644
+--- a/src/mongo/db/cst/c_node.h
++++ b/src/mongo/db/cst/c_node.h
+@@ -218,34 +218,37 @@ public:
+     using Fieldname = stdx::variant<KeyFieldname, UserFieldname, FieldnamePath>;
+     using ArrayChildren = std::vector<CNode>;
+     using ObjectChildren = std::vector<std::pair<Fieldname, CNode>>;
+-    stdx::variant<ArrayChildren,
+-                  ObjectChildren,
+-                  CompoundInclusionKey,
+-                  CompoundExclusionKey,
+-                  CompoundInconsistentKey,
+-                  KeyValue,
+-                  NonZeroKey,
+-                  ValuePath,
+-                  UserDouble,
+-                  UserString,
+-                  UserBinary,
+-                  UserUndefined,
+-                  UserObjectId,
+-                  UserBoolean,
+-                  UserDate,
+-                  UserNull,
+-                  UserRegex,
+-                  UserDBPointer,
+-                  UserJavascript,
+-                  UserSymbol,
+-                  UserJavascriptWithScope,
+-                  UserInt,
+-                  UserTimestamp,
+-                  UserLong,
+-                  UserDecimal,
+-                  UserMinKey,
+-                  UserMaxKey>
+-        payload;
++    using Payload = stdx::variant<ArrayChildren,
++                                  ObjectChildren,
++                                  CompoundInclusionKey,
++                                  CompoundExclusionKey,
++                                  CompoundInconsistentKey,
++                                  KeyValue,
++                                  NonZeroKey,
++                                  ValuePath,
++                                  UserDouble,
++                                  UserString,
++                                  UserBinary,
++                                  UserUndefined,
++                                  UserObjectId,
++                                  UserBoolean,
++                                  UserDate,
++                                  UserNull,
++                                  UserRegex,
++                                  UserDBPointer,
++                                  UserJavascript,
++                                  UserSymbol,
++                                  UserJavascriptWithScope,
++                                  UserInt,
++                                  UserTimestamp,
++                                  UserLong,
++                                  UserDecimal,
++                                  UserMinKey,
++                                  UserMaxKey>;
++    Payload payload;
++
++    CNode() = default;
++    CNode(Payload p) : payload(std::move(p)){};
+ 
+     /*
+      * Returns whether this fieldname is the key fieldname representing the _id syntax.
+diff --git a/src/mongo/db/query/optimizer/cascades/logical_rewriter.cpp b/src/mongo/db/query/optimizer/cascades/logical_rewriter.cpp
+index 17052b69..ad68ce61 100644
+--- a/src/mongo/db/query/optimizer/cascades/logical_rewriter.cpp
++++ b/src/mongo/db/query/optimizer/cascades/logical_rewriter.cpp
+@@ -149,7 +149,7 @@ std::pair<GroupIdType, NodeIdSet> LogicalRewriter::addNode(const ABT& node,
+             continue;
+         }
+ 
+-        for (const auto [type, priority] : _activeRewriteSet) {
++        for (const auto& [type, priority] : _activeRewriteSet) {
+             auto& groupQueue = _memo.getLogicalRewriteQueue(nodeMemoId._groupId);
+             groupQueue.push(std::make_unique<LogicalRewriteEntry>(priority, type, nodeMemoId));
+ 
+diff --git a/src/mongo/db/query/stats/max_diff.cpp b/src/mongo/db/query/stats/max_diff.cpp
+index 93b33499..a27d5364 100644
+--- a/src/mongo/db/query/stats/max_diff.cpp
++++ b/src/mongo/db/query/stats/max_diff.cpp
+@@ -245,7 +245,7 @@ DataDistribution getDataDistribution(const std::vector<SBEValue>& sortedInput) {
+ 
+     // Compute normalized areas.
+     size_t i = 0;
+-    for (const auto [endIdx, area] : result.typeClassBounds) {
++    for (const auto& [endIdx, area] : result.typeClassBounds) {
+         // We ensure above that the area for the current type bracket is never 0.
+         tassert(7299703, str::stream() << "maximum area for type bracket is zero", area != 0.0);
+         // Iterate over all values in the current type bracket.

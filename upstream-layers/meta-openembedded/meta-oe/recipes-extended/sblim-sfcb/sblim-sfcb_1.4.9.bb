@@ -14,7 +14,7 @@ DEPENDS = "curl libpam openssl sblim-sfc-common unzip-native"
 inherit features_check
 REQUIRED_DISTRO_FEATURES = "pam"
 
-SRC_URI = "http://downloads.sourceforge.net/sblim/${BP}.tar.bz2 \
+SRC_URI = "https://downloads.sourceforge.net/sblim/${BP}.tar.bz2 \
            file://sfcb.service \
            file://sblim-sfcb-1.3.9-sfcbrepos-schema-location.patch \
            file://sblim-sfcb-1.3.15-fix-provider-debugging.patch \

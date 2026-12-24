@@ -1,0 +1,53 @@
+From 80c93b77f2abba2fd63f04ee8902754d00cdfe39 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Mon, 30 Nov 2026 23:28:21 -0800
+Subject: [PATCH] build: fix parallel make race for vendored libvalkey and inih
+ sources
+
+libvalkey and libpcp_web symlink the vendored libvalkey and inih sources
+into deps/ and add the dependency with
+
+  %.o: $(LIBVALKEY_XFILES)
+
+A pattern rule without a recipe is ignored by GNU make, so the objects
+only depend on their .c file through the built-in rule. With parallel
+make an object can be compiled before the headers are linked:
+
+  deps/libvalkey/src/adlist.c:30:10: fatal error: adlist.h: No such file or directory
+  make[3]: *** [<builtin>: deps/libvalkey/src/adlist.o] Error 1
+
+Make $(OBJECTS) depend on the linked files instead.
+
+Upstream-Status: Submitted [https://github.com/performancecopilot/pcp/pull/2816]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ src/libpcp_web/src/GNUmakefile | 2 +-
+ src/libvalkey/src/GNUmakefile  | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/libpcp_web/src/GNUmakefile b/src/libpcp_web/src/GNUmakefile
+index 759c372..20b00d3 100644
+--- a/src/libpcp_web/src/GNUmakefile
++++ b/src/libpcp_web/src/GNUmakefile
+@@ -164,7 +164,7 @@ $(LIBTARGET): $(VERSION_SCRIPT) $(XFILES) $(INIH_XFILES) \
+ 		$(TOPDIR)/src/libvalkey/src/libvalkey.a
+ endif
+ 
+-%.o: $(INIH_XFILES)
++$(OBJECTS): $(INIH_XFILES)
+ 
+ jsmn.o:		jsmn.c jsmn.h
+ discover.o:	discover.h discover.c
+diff --git a/src/libvalkey/src/GNUmakefile b/src/libvalkey/src/GNUmakefile
+index c1608bb..03270c7 100644
+--- a/src/libvalkey/src/GNUmakefile
++++ b/src/libvalkey/src/GNUmakefile
+@@ -48,7 +48,7 @@ deps/libvalkey/include/valkey/adapters deps/libvalkey/include/valkey deps/libval
+ $(LIBVALKEY_XFILES): | deps/libvalkey/include/valkey/adapters deps/libvalkey/include/valkey deps/libvalkey/src
+ 	$(LN_S) -f $(realpath $(TOPDIR))/vendor/github.com/valkey-io/$(@:deps/%=%) $@
+ 
+-%.o: $(LIBVALKEY_XFILES)
++$(OBJECTS): $(LIBVALKEY_XFILES)
+ 
+ install: default
+ 	$(INSTALL) -m 755 $(STATICLIBTARGET) $(PCP_LIB_DIR)/$(STATICLIBTARGET)

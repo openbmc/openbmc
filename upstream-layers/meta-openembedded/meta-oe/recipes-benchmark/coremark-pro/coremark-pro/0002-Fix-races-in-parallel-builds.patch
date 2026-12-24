@@ -1,0 +1,152 @@
+From ab3a92769eaf6bcd0fd0580e057af579b5cf31e4 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Sun, 29 Nov 2026 08:21:49 -0800
+Subject: [PATCH] Fix races in parallel builds
+
+Object files and benchmark sub-builds are written into directories that
+are only listed as sibling prerequisites of done.build or of the image,
+so make -j can run them before the directories exist:
+
+  Fatal error: can't create al/src/th_al.o: No such file or directory
+  cd .../obj/bench/core: No such file or directory
+
+Make the directories order-only prerequisites of what is built in them.
+Reproducible with "make TARGET=linux64 -j16 --shuffle=reverse build".
+
+Upstream-Status: Pending
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ mith/Makefile                                | 5 ++++-
+ workloads/cjpeg-rose7-preset/Makefile        | 2 +-
+ workloads/core/Makefile                      | 2 +-
+ workloads/linear_alg-mid-100x100-sp/Makefile | 2 +-
+ workloads/loops-all-mid-10k-sp/Makefile      | 2 +-
+ workloads/nnet_test/Makefile                 | 2 +-
+ workloads/parser-125k/Makefile               | 2 +-
+ workloads/radix2-big-64k/Makefile            | 2 +-
+ workloads/sha-test/Makefile                  | 2 +-
+ workloads/zip-test/Makefile                  | 2 +-
+ 10 files changed, 13 insertions(+), 10 deletions(-)
+
+diff --git a/mith/Makefile b/mith/Makefile
+index faeaea1..4aa4066 100644
+--- a/mith/Makefile
++++ b/mith/Makefile
+@@ -54,4 +54,7 @@ print-%:
+ 	@echo $* = $($*)  
+ 	@echo [Defined at $(origin $*)] 
+ 
+-$(TH_OBJS) : $(TH_HDRS)	
+\ No newline at end of file
++$(TH_OBJS) : $(TH_HDRS)	
++
++# Objects are written into $(MYDIRS); create them first for parallel builds
++$(TH_OBJS) $(TH_EXTRA_OBJS): | $(MYDIRS)
+diff --git a/workloads/cjpeg-rose7-preset/Makefile b/workloads/cjpeg-rose7-preset/Makefile
+index 8d09b49..8f44ecb 100644
+--- a/workloads/cjpeg-rose7-preset/Makefile
++++ b/workloads/cjpeg-rose7-preset/Makefile
+@@ -67,6 +67,6 @@ $(IMAGE): $(MYDIRS) $(MYOBJD) $(LIB_TH)
+ $(MYDIRS):
+ 	$(MDIR) $@
+ 
+-$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD)
++$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD) | $(DIR_BENCH)/%
+ 	cd $(DIR_BENCH)/$* && $(MAKE) -f $(TOPDIR)benchmarks/$*/$(KMPATH)Makefile build
+ 
+diff --git a/workloads/core/Makefile b/workloads/core/Makefile
+index 4c1aedf..9da6f8b 100644
+--- a/workloads/core/Makefile
++++ b/workloads/core/Makefile
+@@ -63,6 +63,6 @@ $(IMAGE): $(MYDIRS) $(MYOBJD) $(LIB_TH)
+ $(MYDIRS):
+ 	$(MDIR) $@
+ 
+-$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD)
++$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD) | $(DIR_BENCH)/%
+ 	cd $(DIR_BENCH)/$* && $(MAKE) -f $(TOPDIR)benchmarks/$*/$(KMPATH)Makefile build
+ 
+diff --git a/workloads/linear_alg-mid-100x100-sp/Makefile b/workloads/linear_alg-mid-100x100-sp/Makefile
+index df5d77d..910647f 100644
+--- a/workloads/linear_alg-mid-100x100-sp/Makefile
++++ b/workloads/linear_alg-mid-100x100-sp/Makefile
+@@ -67,6 +67,6 @@ $(IMAGE): $(MYDIRS) $(MYOBJD) $(LIB_TH)
+ $(MYDIRS):
+ 	$(MDIR) $@
+ 
+-$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD)
++$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD) | $(DIR_BENCH)/%
+ 	cd $(DIR_BENCH)/$* && $(MAKE) -f $(TOPDIR)benchmarks/$*/$(KMPATH)Makefile build
+ 
+diff --git a/workloads/loops-all-mid-10k-sp/Makefile b/workloads/loops-all-mid-10k-sp/Makefile
+index 38113d0..a9557cf 100644
+--- a/workloads/loops-all-mid-10k-sp/Makefile
++++ b/workloads/loops-all-mid-10k-sp/Makefile
+@@ -67,6 +67,6 @@ $(IMAGE): $(MYDIRS) $(MYOBJD) $(LIB_TH)
+ $(MYDIRS):
+ 	$(MDIR) $@
+ 
+-$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD)
++$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD) | $(DIR_BENCH)/%
+ 	cd $(DIR_BENCH)/$* && $(MAKE) -f $(TOPDIR)benchmarks/$*/$(KMPATH)Makefile build
+ 
+diff --git a/workloads/nnet_test/Makefile b/workloads/nnet_test/Makefile
+index 8f1b5ee..f3442d7 100644
+--- a/workloads/nnet_test/Makefile
++++ b/workloads/nnet_test/Makefile
+@@ -63,6 +63,6 @@ $(IMAGE): $(MYDIRS) $(MYOBJD) $(LIB_TH)
+ $(MYDIRS):
+ 	$(MDIR) $@
+ 
+-$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD)
++$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD) | $(DIR_BENCH)/%
+ 	cd $(DIR_BENCH)/$* && $(MAKE) -f $(TOPDIR)benchmarks/$*/$(KMPATH)Makefile build
+ 
+diff --git a/workloads/parser-125k/Makefile b/workloads/parser-125k/Makefile
+index 2152a03..01ed094 100644
+--- a/workloads/parser-125k/Makefile
++++ b/workloads/parser-125k/Makefile
+@@ -63,6 +63,6 @@ $(IMAGE): $(MYDIRS) $(MYOBJD) $(LIB_TH)
+ $(MYDIRS):
+ 	$(MDIR) $@
+ 
+-$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD)
++$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD) | $(DIR_BENCH)/%
+ 	cd $(DIR_BENCH)/$* && $(MAKE) -f $(TOPDIR)benchmarks/$*/$(KMPATH)Makefile build
+ 
+diff --git a/workloads/radix2-big-64k/Makefile b/workloads/radix2-big-64k/Makefile
+index 5856d73..a70db0e 100644
+--- a/workloads/radix2-big-64k/Makefile
++++ b/workloads/radix2-big-64k/Makefile
+@@ -67,6 +67,6 @@ $(IMAGE): $(MYDIRS) $(MYOBJD) $(LIB_TH)
+ $(MYDIRS):
+ 	$(MDIR) $@
+ 
+-$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD)
++$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD) | $(DIR_BENCH)/%
+ 	cd $(DIR_BENCH)/$* && $(MAKE) -f $(TOPDIR)benchmarks/$*/$(KMPATH)Makefile build
+ 
+diff --git a/workloads/sha-test/Makefile b/workloads/sha-test/Makefile
+index 475d9b9..a977d52 100644
+--- a/workloads/sha-test/Makefile
++++ b/workloads/sha-test/Makefile
+@@ -63,6 +63,6 @@ $(IMAGE): $(MYDIRS) $(MYOBJD) $(LIB_TH)
+ $(MYDIRS):
+ 	$(MDIR) $@
+ 
+-$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD)
++$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD) | $(DIR_BENCH)/%
+ 	cd $(DIR_BENCH)/$* && $(MAKE) -f $(TOPDIR)benchmarks/$*/$(KMPATH)Makefile build
+ 
+diff --git a/workloads/zip-test/Makefile b/workloads/zip-test/Makefile
+index d7744f0..cafb92a 100644
+--- a/workloads/zip-test/Makefile
++++ b/workloads/zip-test/Makefile
+@@ -63,6 +63,6 @@ $(IMAGE): $(MYDIRS) $(MYOBJD) $(LIB_TH)
+ $(MYDIRS):
+ 	$(MDIR) $@
+ 
+-$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD)
++$(DIR_BENCH)/%/done.build: $(FORCE_REBUILD) | $(DIR_BENCH)/%
+ 	cd $(DIR_BENCH)/$* && $(MAKE) -f $(TOPDIR)benchmarks/$*/$(KMPATH)Makefile build
+ 

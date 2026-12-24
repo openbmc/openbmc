@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Sun, 29 Nov 2026 01:36:35 -0800
+Subject: [PATCH] tools/check-syzos.sh: Use $OBJDUMP when it is set
+
+check-syzos.sh looks for <arch>-linux-gnu-objdump and otherwise uses the
+generic objdump. When the executor is cross-compiled, for example for
+arm64 on an x86-64 build host, the host objdump usually cannot
+disassemble the target binary, so "make target" fails in check_syzos.
+
+Let the build environment name the target objdump through the OBJDUMP
+variable, as build systems such as OpenEmbedded export it for the cross
+toolchain in use.
+
+Upstream-Status: Pending
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ tools/check-syzos.sh | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/tools/check-syzos.sh b/tools/check-syzos.sh
+index 865eb23..3f1b6a9 100644
+--- a/tools/check-syzos.sh
++++ b/tools/check-syzos.sh
+@@ -76,6 +76,11 @@ else
+ fi
+ echoerr "--> Detected architecture: $ARCH"
+ 
++# A cross toolchain can name the objdump that matches the target.
++if [ -n "$OBJDUMP" ] && command -v "$OBJDUMP" > /dev/null; then
++    OBJDUMP_CMD="$OBJDUMP"
++fi
++
+ if [ -z "$OBJDUMP_CMD" ]; then
+     echoerr "--> Arch-specific objdump not found, falling back to generic 'objdump'..."
+     if command -v objdump > /dev/null; then

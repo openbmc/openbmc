@@ -46,9 +46,9 @@ PACKAGECONFIG[refclocks] = "--refclock=all,,pps-tools"
 PACKAGECONFIG[seccomp] = "--enable-seccomp,,libseccomp"
 PACKAGECONFIG[systemd] = ",,systemd"
 
-CC[unexport] = "1"
-CFLAGS[unexport] = "1"
-LDFLAGS[unexport] = "1"
+CC[unexport] = True
+CFLAGS[unexport] = True
+LDFLAGS[unexport] = True
 
 export PYTHON_VERSION = "${PYTHON_BASEVERSION}"
 export PYTAG = "cpython${@ d.getVar('PYTHON_BASEVERSION').replace('.', '')}"

@@ -16,7 +16,7 @@ inherit gobject-introspection gtk-doc manpages meson ptest-gnome vala
 
 PACKAGECONFIG ??= "\
     ${@bb.utils.contains('USE_NLS', 'yes', 'nls', '', d)} \
-    ${@bb.utils.contains('PTEST_ENABLED', '1', 'tests', '', d)} \
+    ${@'tests' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
 "
 PACKAGECONFIG[manpages] = ""
 PACKAGECONFIG[nls] = "-Dnls=true,-Dnls=false"

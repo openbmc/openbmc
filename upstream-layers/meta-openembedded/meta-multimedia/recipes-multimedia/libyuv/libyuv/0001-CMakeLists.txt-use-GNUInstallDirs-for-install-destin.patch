@@ -18,7 +18,7 @@ Signed-off-by: Kanksha Paturi <Kanksha.Paturi@windriver.com>
  1 file changed, 5 insertions(+), 4 deletions(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 77e0527f..9bec3ced 100644
+index 6bb297a..068629e 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -4,6 +4,7 @@
@@ -27,9 +27,9 @@ index 77e0527f..9bec3ced 100644
  project ( YUV C CXX )	# "C" is required even for C++ projects
 +include ( GNUInstallDirs )
  option( UNIT_TEST "Built unit tests" OFF )
- 
- include(CheckCSourceCompiles)
-@@ -242,10 +243,10 @@ endif()
+ option( LIBYUV_DISABLE_JPEG "Disable JPEG support" OFF )
+ option( LIBYUV_DISABLE_ASM "Disable inline assembly" OFF )
+@@ -326,10 +327,10 @@ endif()
  
  
  # install the conversion tool, .so, .a, and all the header files

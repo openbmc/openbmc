@@ -1,0 +1,41 @@
+From a221c908398b2c2e88ddaeb3d5c229fd0add7fb8 Mon Sep 17 00:00:00 2001
+From: Babanpreet Singh <bbnpreetsingh@gmail.com>
+Date: Fri, 11 Dec 2026 13:54:07 -0700
+Subject: [PATCH] cmake : add option to disable building talk-llama
+
+Adding an option to allow users to chose talk-llama when building with SDL2 enabled. This is also useful to complete the port of whisper.cpp with SDL2 in openembedded meta-oe layer.
+
+Upstream-Status: Submitted [https://github.com/ggml-org/whisper.cpp/pull/4252]
+Signed-off-by: Babanpreet Singh <bbnpreetsingh@gmail.com>
+---
+ CMakeLists.txt          | 1 +
+ examples/CMakeLists.txt | 4 +++-
+ 2 files changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 491266db..603c8ff0 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -88,6 +88,7 @@ option(WHISPER_ALL_WARNINGS_3RD_PARTY "whisper: enable all compiler warnings in
+ option(WHISPER_FATAL_WARNINGS   "whisper: enable -Werror flag"                    OFF)
+ option(WHISPER_USE_SYSTEM_GGML  "whisper: use system-installed GGML library"      OFF)
+ option(WHISPER_USE_SYSTEM_LLAMA "whisper: use system-installed llama.cpp library" OFF)
++option(WHISPER_BUILD_TALK_LLAMA "whisper: build the talk-llama example"           ON)
+ 
+ if (WHISPER_USE_SYSTEM_LLAMA AND NOT WHISPER_USE_SYSTEM_GGML)
+     message(STATUS "WHISPER_USE_SYSTEM_LLAMA=ON: setting WHISPER_USE_SYSTEM_GGML=ON")
+diff --git a/examples/CMakeLists.txt b/examples/CMakeLists.txt
+index 7aedb9df..039cc483 100644
+--- a/examples/CMakeLists.txt
++++ b/examples/CMakeLists.txt
+@@ -112,7 +112,9 @@ else()
+     if (WHISPER_SDL2)
+         add_subdirectory(stream)
+         add_subdirectory(command)
+-        add_subdirectory(talk-llama)
++        if (WHISPER_BUILD_TALK_LLAMA)
++            add_subdirectory(talk-llama)
++        endif()
+         add_subdirectory(lsp)
+         if (GGML_SYCL)
+             add_subdirectory(sycl)

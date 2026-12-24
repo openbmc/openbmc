@@ -1,0 +1,103 @@
+From 9e799790a87a3faafa2348e2c8415ffe2b6434fe Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Thu, 17 Dec 2026 11:31:37 -0800
+Subject: [PATCH] tests: edge-event: wait for all events in the index
+ out of bounds test
+
+The test toggles one simulated line three times with a 500us sleep after
+each toggle and then expects a single read of up to three events to
+return all of them. On a slow or loaded machine (e.g. a QEMU guest
+running the test suite) this fails:
+
+  tests-edge-event.c:721:...: assertion failed (ret == 3): (2 == 3)
+
+This is the same pair of races as in the test reading more events than
+the queue contains. gpio-sim raises the line interrupts through irq_sim,
+so two changes of the same line that happen before the interrupt is
+handled are delivered as one interrupt and one edge is lost. And the
+events are queued asynchronously, so the last ones may not be there yet
+when the read happens.
+
+Generate one edge on each of three lines instead of three edges on one
+line, and read until all three events have arrived, waiting for an event
+to be pending before each read. The test is only about retrieving an
+event with an index beyond the number of events in the buffer, which
+index 5 still is.
+
+Upstream-Status: Pending
+AI-Generated: Uses Claude Code
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ tests/tests-edge-event.c | 42 ++++++++++++++++++++++++++--------------
+ 1 file changed, 28 insertions(+), 14 deletions(-)
+
+diff --git a/tests/tests-edge-event.c b/tests/tests-edge-event.c
+index 6c7ce20..9841892 100644
+--- a/tests/tests-edge-event.c
++++ b/tests/tests-edge-event.c
+@@ -678,7 +678,8 @@ GPIOD_TEST_CASE(null_buffer)
+ 
+ GPIOD_TEST_CASE(get_edge_event_index_out_of_bounds)
+ {
+-	static const guint offset = 2;
++	static const guint offsets[] = { 0, 1, 2 };
++	static const gint num_events = G_N_ELEMENTS(offsets);
+ 
+ 	g_autoptr(GPIOSimChip) sim = g_gpiosim_chip_new("num-lines", 8, NULL);
+ 	g_autoptr(struct_gpiod_chip) chip = NULL;
+@@ -687,7 +688,8 @@ GPIOD_TEST_CASE(get_edge_event_index_out_of_bounds)
+ 	g_autoptr(struct_gpiod_line_request) request = NULL;
+ 	g_autoptr(struct_gpiod_edge_event_buffer) buffer = NULL;
+ 	struct gpiod_edge_event *event;
+-	gint ret;
++	gint ret, total = 0;
++	guint i;
+ 
+ 	chip = gpiod_test_open_chip_or_fail(g_gpiosim_chip_get_dev_path(sim));
+ 	settings = gpiod_test_create_line_settings_or_fail();
+@@ -697,21 +699,33 @@ GPIOD_TEST_CASE(get_edge_event_index_out_of_bounds)
+ 	gpiod_line_settings_set_direction(settings, GPIOD_LINE_DIRECTION_INPUT);
+ 	gpiod_line_settings_set_edge_detection(settings, GPIOD_LINE_EDGE_BOTH);
+ 
+-	gpiod_test_line_config_add_line_settings_or_fail(line_cfg, &offset, 1,
+-							 settings);
++	gpiod_test_line_config_add_line_settings_or_fail(line_cfg, offsets,
++							 num_events, settings);
+ 
+ 	request = gpiod_test_chip_request_lines_or_fail(chip, NULL, line_cfg);
+ 
+-	g_gpiosim_chip_set_pull(sim, 2, G_GPIOSIM_PULL_UP);
+-	g_usleep(500);
+-	g_gpiosim_chip_set_pull(sim, 2, G_GPIOSIM_PULL_DOWN);
+-	g_usleep(500);
+-	g_gpiosim_chip_set_pull(sim, 2, G_GPIOSIM_PULL_UP);
+-	g_usleep(500);
+-
+-	ret = gpiod_line_request_read_edge_events(request, buffer, 3);
+-	g_assert_cmpint(ret, ==, 3);
+-	gpiod_test_return_if_failed();
++	/*
++	 * Generate one edge per line and read until all of them have arrived:
++	 * the simulator merges changes of the same line that happen before its
++	 * interrupt is handled and the events are queued asynchronously, so on
++	 * a slow machine a single read may return fewer events than expected.
++	 */
++	for (i = 0; i < G_N_ELEMENTS(offsets); i++)
++		g_gpiosim_chip_set_pull(sim, offsets[i], G_GPIOSIM_PULL_UP);
++
++	while (total < num_events) {
++		ret = gpiod_line_request_wait_edge_events(request,
++							  1000000000);
++		g_assert_cmpint(ret, ==, 1);
++		gpiod_test_return_if_failed();
++
++		ret = gpiod_line_request_read_edge_events(request, buffer,
++							  num_events - total);
++		g_assert_cmpint(ret, >, 0);
++		gpiod_test_return_if_failed();
++
++		total += ret;
++	}
+ 
+ 	event = gpiod_edge_event_buffer_get_event(buffer, 5);
+ 	g_assert_null(event);

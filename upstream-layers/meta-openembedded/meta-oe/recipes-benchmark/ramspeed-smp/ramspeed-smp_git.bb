@@ -7,7 +7,7 @@ LIC_FILES_CHKSUM = "file://LICENCE;md5=92cffec6695a20eab8d0e4770f4e9353"
 SRC_URI = "git://github.com/cruvolo/ramspeed-smp.git;protocol=https;branch=master"
 SRCREV = "2011a256caa6a0ccdb88cb8c6b1e69c8f782b729"
 
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 do_compile() {
     ${CC} ${CFLAGS} ${LDFLAGS} \

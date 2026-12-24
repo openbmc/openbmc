@@ -1,0 +1,120 @@
+From 551472db5280128c1666d5b862d31f6f76c92d00 Mon Sep 17 00:00:00 2001
+From: Tristan Partin <tristan@partin.io>
+Date: Mon, 24 Aug 2026 21:45:32 +0000
+Subject: [PATCH] css: track lessc dependencies via depfile instead of
+ depend_files
+
+depend_files requires files strictly within the current (sub)project.
+The parent hotdoc project passes a directory from its own source tree
+(outside this subproject) as less_include_path, which was being stuffed
+into depend_files alongside less_dep_files -- Meson >=1.12 now correctly
+rejects this as a sandbox violation:
+
+  ERROR: Sandbox violation: Tried to grab directory less from outside
+  current (sub)project.
+
+Beyond the crash, this was already a poor mechanism for tracking these
+dependencies: less_dep_files only listed two hardcoded files
+(frontend.less, sitenav.less), and less_include_path pointed at a
+directory, whose mtime only changes when files are added/removed
+directly inside it, not when an existing file's contents are edited --
+so real edits to shared .less partials were never reliably caught
+either before or after the Meson 1.12 change.
+
+Use lessc's own -M flag instead, which discovers every actual import a
+.less file touches (including anything found via --include-path) and
+emits it as a Makefile-style dependency list. lessc-compile.py wraps
+lessc to write both a depfile (from -M) and the real compiled CSS from
+a single custom_target invocation, mirroring how a C compiler emits
+e.g. foo.o and foo.o.d from one invocation. This gives precise,
+automatic, content-aware rebuild tracking with no manual file list to
+keep in sync, and no cross-subproject depend_files reference at all.
+
+Fixes: https://github.com/hotdoc/hotdoc/issues/328
+
+Upstream-Status: Backport [https://github.com/hotdoc/hotdoc_bootstrap_theme/commit/551472db5280128c1666d5b862d31f6f76c92d00]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com
+---
+ meson.build              |  1 +
+ src/css/lessc-compile.py | 13 +++++++++++++
+ src/css/meson.build      | 22 ++++++++++++----------
+ 3 files changed, 26 insertions(+), 10 deletions(-)
+ create mode 100644 src/css/lessc-compile.py
+
+diff --git a/meson.build b/meson.build
+index 9e358ff..679849a 100644
+--- a/meson.build
++++ b/meson.build
+@@ -13,6 +13,7 @@ if not get_option('offline')
+ endif
+ 
+ less = find_program('lessc', dirs: [meson.current_source_dir() / 'node_modules/less/bin/'], native: true)
++python = find_program('python3', native: true)
+ if get_option('less_include_path') != ''
+   less_options = ['--include-path=' + get_option('less_include_path')]
+ else
+diff --git a/src/css/lessc-compile.py b/src/css/lessc-compile.py
+new file mode 100644
+index 0000000..d68db9c
+--- /dev/null
++++ b/src/css/lessc-compile.py
+@@ -0,0 +1,13 @@
++import subprocess
++import sys
++
++lessc, input_file, output, depfile, *options = sys.argv[1:]
++
++deps = subprocess.run(
++    [lessc, "--depends", *options, input_file, output],
++    check=True, capture_output=True, text=True,
++).stdout
++with open(depfile, "w", encoding="utf-8") as f:
++    f.write(deps)
++
++subprocess.run([lessc, *options, input_file, output], check=True)
+diff --git a/src/css/meson.build b/src/css/meson.build
+index 7ca0139..f7df304 100644
+--- a/src/css/meson.build
++++ b/src/css/meson.build
+@@ -5,29 +5,31 @@ less_files = files(
+     'light-sitenav.less',
+ )
+ 
+-less_dep_files = files(
+-    'frontend.less',
+-    'sitenav.less',
+-)
+-
+ css_files = files(
+   npm_files_dir / 'malihu-custom-scrollbar-plugin/jquery.mCustomScrollbar.css',
+   npm_files_dir / 'bootstrap-toc/dist/bootstrap-toc.min.css',
+ )
+ 
+ foreach css: less_files
++    # lessc can either compile a file or emit its dependency list (--depends),
++    # but not both in a single invocation. Wrap it (see lessc-compile.py) to do
++    # both from one custom_target, mirroring how a C compiler emits e.g. foo.o
++    # and foo.o.d from a single invocation: the depfile discovers every actual
++    # less import, including ones only reachable via less_include_path, without
++    # needing to hardcode a (possibly incomplete) file list, and without
++    # registering a cross-subproject file as a Meson dependency input.
+     targets += [
+       custom_target(
+-        command: [less] + less_options + ['@INPUT@', '@OUTPUT0@'],
+         input: css,
+         output: '@BASENAME@.css',
++        depfile: '@BASENAME@.css.d',
++        command: [
++          python, files('lessc-compile.py'),
++          less.full_path(), '@INPUT@', '@OUTPUT@', '@DEPFILE@',
++        ] + less_options,
+         build_by_default: true,
+         install: get_option('install'),
+         install_dir: install_dir / 'css',
+-        depend_files: [
+-          get_option('less_include_path'),
+-          less_dep_files
+-        ],
+       )
+     ]
+ endforeach

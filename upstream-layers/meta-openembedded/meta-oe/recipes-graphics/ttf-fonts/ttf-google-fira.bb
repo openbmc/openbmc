@@ -11,23 +11,23 @@ LIC_FILES_CHKSUM = " \
 
 SRCREV_FORMAT = "firamono_firacode_firasans_firasanscondensed_firasansextracondensed"
 
-SRCREV_firamono = "701bd391b1a4b3238de193a8523009ecef1be42c"
-SRCREV_firacode = "701bd391b1a4b3238de193a8523009ecef1be42c"
-SRCREV_firasans = "701bd391b1a4b3238de193a8523009ecef1be42c"
-SRCREV_firasanscondensed = "701bd391b1a4b3238de193a8523009ecef1be42c"
-SRCREV_firasansextracondensed = "701bd391b1a4b3238de193a8523009ecef1be42c"
+SRCREV_firamono = "5026800714d07231937d92eb4cceabf06e05d74e"
+SRCREV_firacode = "5026800714d07231937d92eb4cceabf06e05d74e"
+SRCREV_firasans = "5026800714d07231937d92eb4cceabf06e05d74e"
+SRCREV_firasanscondensed = "5026800714d07231937d92eb4cceabf06e05d74e"
+SRCREV_firasansextracondensed = "5026800714d07231937d92eb4cceabf06e05d74e"
 
-SRC_URI = "git://github.com/google/fonts.git;protocol=https;branch=main;subpath=ofl/firamono;name=firamono \
-           git://github.com/google/fonts.git;protocol=https;branch=main;subpath=ofl/firacode;name=firacode \
-           git://github.com/google/fonts.git;protocol=https;branch=main;subpath=ofl/firasans;name=firasans \
-           git://github.com/google/fonts.git;protocol=https;branch=main;subpath=ofl/firasanscondensed;name=firasanscondensed \
-           git://github.com/google/fonts.git;protocol=https;branch=main;subpath=ofl/firasansextracondensed;name=firasansextracondensed"
+SRC_URI = "git://github.com/google/fonts.git;protocol=https;branch=main;lfs=0;subpath=ofl/firamono;name=firamono \
+           git://github.com/google/fonts.git;protocol=https;branch=main;lfs=0;subpath=ofl/firacode;name=firacode \
+           git://github.com/google/fonts.git;protocol=https;branch=main;lfs=0;subpath=ofl/firasans;name=firasans \
+           git://github.com/google/fonts.git;protocol=https;branch=main;lfs=0;subpath=ofl/firasanscondensed;name=firasanscondensed \
+           git://github.com/google/fonts.git;protocol=https;branch=main;lfs=0;subpath=ofl/firasansextracondensed;name=firasansextracondensed"
 
 S = "${UNPACKDIR}"
 
 # google/fonts is a rolling monorepo; its v0.x.y tags version the tooling, not
 # the fonts, so track new commits instead.
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 do_install:append() {
     install -d ${D}${datadir}/fonts/truetype/

@@ -26,4 +26,4 @@ do_install:append() {
 # | make[1]: *** No rule to make target 'flite_voice_list.c', needed by 'all'.  Stop.
 PARALLEL_MAKE = ""
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True

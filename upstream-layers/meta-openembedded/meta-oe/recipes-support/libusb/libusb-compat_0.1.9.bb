@@ -36,7 +36,7 @@ BINCONFIG = "${bindir}/libusb-config"
 inherit autotools pkgconfig binconfig-disabled lib_package ptest
 
 # examples are used as ptest so enable them at configuration if needed
-EXTRA_OECONF += "${@bb.utils.contains('PTEST_ENABLED', '1', '--enable-examples-build', '', d)}"
+EXTRA_OECONF += "${@'--enable-examples-build' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
 # Move test binaries out of bindir to avoid clashing with a "real" lsusb.
 do_install_ptest() {

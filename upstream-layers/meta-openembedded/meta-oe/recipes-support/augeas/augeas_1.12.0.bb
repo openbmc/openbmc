@@ -5,7 +5,7 @@ BUGTRACKER = "https://fedorahosted.org/augeas/report/1"
 LICENSE = "LGPL-2.1-or-later"
 LIC_FILES_CHKSUM = "file://COPYING;md5=bbb461211a33b134d42ed5ee802b37ff"
 
-SRC_URI = "http://download.augeas.net/${BP}.tar.gz \
+SRC_URI = "https://download.augeas.net/${BP}.tar.gz \
            file://sepbuildfix.patch \
            file://0001-src-internal-Use-__GLIBC__-to-check-for-GNU-extentio.patch \
           "

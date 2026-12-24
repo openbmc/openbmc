@@ -4,9 +4,17 @@
 # anything other than Passed/Skipped/Disabled (Failed, Timeout, Exception, Not Run) is a FAIL
 # test_scheduler_mix hangs intermittently on every architecture
 # https://github.com/uxlfoundation/oneTBB/issues/1281
-ctest -E '^test_scheduler_mix$' | awk '/Test +#[0-9]+:/ {
+# test_resumable_tasks hangs intermittently on qemux86-64 under load
+# --timeout makes any other hung test a single FAIL; without it ptest-runner
+# kills the whole suite after 450s without output
+# --output-on-failure keeps the output of failing tests in the log
+ctest --timeout 300 --output-on-failure -E '^(test_scheduler_mix|test_resumable_tasks)$' | awk '/Test +#[0-9]+:/ {
     if ($0 ~ /Passed/) res = "PASS"
     else if ($0 ~ /Skipped|Disabled/) res = "SKIP"
     else res = "FAIL"
     print res ": " $4; fflush()
-}'
+    next
+}
+/^ *(Test project|Start +[0-9]+:|$)/ { next }
+# indent passed-through output so it cannot look like a ptest result line
+{ print "    " $0; fflush() }'

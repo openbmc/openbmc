@@ -1,0 +1,28 @@
+From 15b565112554c5ac2ab25a12c260f7f4821a255c Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Tue, 1 Dec 2026 16:54:47 -0800
+Subject: [PATCH] pyproject.toml: Do not pin versioneer to 0.29
+
+The build only needs versioneer to generate _version.py; any recent
+release works. The exact pin makes the build fail as soon as a newer
+versioneer is installed:
+
+  ERROR Unmet dependencies: versioneer[toml]==0.29 wanted, found: 0.30
+
+Upstream-Status: Inappropriate [oe-specific, newer versioneer in the build environment]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ pyproject.toml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/pyproject.toml b/pyproject.toml
+index 1f9877b..76d1948 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,5 +1,5 @@
+ [build-system]
+-requires = ["setuptools>=68.2", "versioneer[toml]==0.29"]
++requires = ["setuptools>=68.2", "versioneer[toml]"]
+ build-backend = "setuptools.build_meta"
+ 
+ [project]

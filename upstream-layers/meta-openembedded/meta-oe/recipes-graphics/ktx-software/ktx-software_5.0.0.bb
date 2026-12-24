@@ -19,7 +19,7 @@ SRCREV = "6269d2752ed04446c2d4749f54f3aad4f94555b5"
 # above, and the checker skips rc/alpha/beta tags, so the newest resolvable
 # release (4.4.2) is always lower than PV until 5.0.0 final is tagged.
 UPSTREAM_CHECK_GITTAGREGEX = "v(?P<pver>\d+(\.\d+)+)"
-UPSTREAM_VERSION_UNKNOWN = "1"
+UPSTREAM_VERSION_UNKNOWN = True
 
 inherit cmake
 

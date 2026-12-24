@@ -14,15 +14,10 @@ SRC_URI = "\
     git://github.com/lvgl/lvgl;protocol=https;branch=release/v9.6;tag=v9.6.0;name=lvgl;subdir=${BB_GIT_DEFAULT_DESTSUFFIX}/lvgl \
 "
 
-SRCREV_demo = "0728bc4eff0ff85ef787db3f557a654c5c7c9c41"
+SRCREV_demo = "ccc86c5afd83797a8ab112d68471076d4877d13e"
 SRCREV_lvgl = "80ca777e37a2b176770726a02e07a6fb79ef0b39"
 SRCREV_FORMAT = "demo_lvgl"
-# The version check runs against the first SRC_URI (the demo repo), whose tags
-# are "vX.Y.Z" but top out at v9.2.2 -- below PV 9.5.0+git, which follows the
-# bundled lvgl release. Regex is correct; marked unknown until the demo repo
-# tags a >=9.5.0 release.
-UPSTREAM_CHECK_GITTAGREGEX = "v(?P<pver>\d+(\.\d+)+)"
-UPSTREAM_VERSION_UNKNOWN = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 inherit cmake pkgconfig
 

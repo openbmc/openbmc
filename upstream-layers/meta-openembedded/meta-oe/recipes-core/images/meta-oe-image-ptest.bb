@@ -41,7 +41,7 @@ PTEST_RUNNER_TIMEOUT:virtclass-mcextend-kernel-selftest = "2400"
 TEST_SUITES = "ping ssh parselogs ptest"
 
 # Sadly at the moment the full set of ptests is not robust enough and sporadically fails in random places
-PTEST_EXPECT_FAILURE = "1"
+PTEST_EXPECT_FAILURE = True
 
 python () {
     if not d.getVar("MCNAME"):

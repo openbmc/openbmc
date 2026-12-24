@@ -10,7 +10,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=9d701a2fbb56039fd64afb2262008ddb"
 
 DEPENDS += "sg3-utils"
 
-SRC_URI = "http://sourceforge.net/projects/irstessi/files/${BPN}.${PV}.tgz \
+SRC_URI = "https://sourceforge.net/projects/irstessi/files/${BPN}.${PV}.tgz \
            file://0001-log-Avoid-shadowing-functions-from-std-lib.patch \
            file://0002-boost-Backport-clang-support.patch \
            file://0003-engine-Define-discover-const-String-path-in-base-cla.patch \

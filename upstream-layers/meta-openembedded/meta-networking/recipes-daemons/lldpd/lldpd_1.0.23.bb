@@ -26,6 +26,7 @@ EXTRA_OECONF += "--without-embedded-libevent \
                  --with-privsep-group=lldpd \
                  --with-systemdsystemunitdir=${systemd_system_unitdir} \
                  --without-sysusersdir \
+                 --enable-ld-version-script \
 "
 
 PACKAGECONFIG ??= "cdp fdp edp sonmp lldpmed dot1 dot3"
@@ -64,7 +65,7 @@ FILES:${PN}-zsh-completion += "${datadir}/zsh/"
 #RDEPENDS:${PN}-zsh-completion += "zsh"
 
 RDEPENDS:${PN}-ptest = "libcheck"
-DEPENDS += "${@bb.utils.contains('PTEST_ENABLED', '1', 'libcheck', '', d)}"
+DEPENDS += "${@'libcheck' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
 TESTDIR = "tests"
 do_compile_ptest () {

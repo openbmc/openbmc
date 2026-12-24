@@ -25,4 +25,4 @@ do_configure:prepend() {
 
 # gtk-doc generation doesn't work, so disable it:
 # ../keybinder-docs.sgml:26: element include: XInclude error : could not load ../xml/tree_index.sgml, and no fallback was found
-GTKDOC_ENABLED = "False"
+GTKDOC_ENABLED = False

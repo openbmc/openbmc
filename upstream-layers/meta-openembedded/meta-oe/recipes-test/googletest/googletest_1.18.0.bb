@@ -17,9 +17,9 @@ inherit cmake pkgconfig ptest
 #
 PACKAGECONFIG[shared] = "-DBUILD_SHARED_LIBS=ON,-DBUILD_SHARED_LIBS=OFF,,"
 
-EXTRA_OECMAKE += "${@bb.utils.contains('PTEST_ENABLED', '1', '-Dgtest_build_tests=ON -Dgmock_build_tests=ON', '', d)}"
+EXTRA_OECMAKE += "${@'-Dgtest_build_tests=ON -Dgmock_build_tests=ON' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
-DEPENDS += "${@bb.utils.contains('PTEST_ENABLED', '1', 'rsync-native', '', d)}"
+DEPENDS += "${@'rsync-native' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
 CXXFLAGS:append = " -fPIC"
 

@@ -9,7 +9,7 @@ SRC_URI = "git://gitlab.com/mbitsnbites/osbench.git;protocol=https;branch=master
 SRCREV = "c59c7c58649162c33250a326ca8fa582b520a29e"
 
 # Upstream repo does not tag or publish releases
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 inherit meson
 

@@ -1,0 +1,56 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          pgbouncer
+# Required-Start:    $local_fs $remote_fs $network
+# Required-Stop:     $local_fs $remote_fs $network
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Connection pooler for PostgreSQL
+### END INIT INFO
+
+DAEMON=/usr/bin/pgbouncer
+CONF=/etc/pgbouncer/pgbouncer.ini
+PIDFILE=/var/run/pgbouncer/pgbouncer.pid
+
+test -x $DAEMON || exit 0
+test -f $CONF || exit 0
+
+stop() {
+	start-stop-daemon -K -q -p $PIDFILE -x $DAEMON -s INT
+	for i in 1 2 3 4 5 6 7 8 9 10; do
+		[ -f $PIDFILE ] && kill -0 "$(cat $PIDFILE)" 2>/dev/null || return 0
+		sleep 1
+	done
+}
+
+case "$1" in
+start)
+	echo -n "Starting pgbouncer: "
+	mkdir -p /var/run/pgbouncer /var/log/pgbouncer
+	chown pgbouncer:pgbouncer /var/run/pgbouncer /var/log/pgbouncer
+	if start-stop-daemon -S -q -p $PIDFILE -c pgbouncer -x $DAEMON -- -d $CONF; then
+		echo "done"
+	else
+		echo "failed"
+		exit 1
+	fi
+	;;
+stop)
+	echo -n "Stopping pgbouncer: "
+	stop
+	echo "done"
+	;;
+reload)
+	start-stop-daemon -K -q -p $PIDFILE -x $DAEMON -s HUP
+	;;
+restart)
+	$0 stop
+	$0 start
+	;;
+*)
+	echo "Usage: $0 {start|stop|reload|restart}"
+	exit 1
+	;;
+esac
+
+exit 0

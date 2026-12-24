@@ -31,6 +31,6 @@ do_configure() {
         oe_runconf
 }
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 MULTILIB_SCRIPTS = "${PN}-dev:${bindir}/libmcrypt-config"

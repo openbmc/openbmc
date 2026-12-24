@@ -34,13 +34,13 @@ RDEPENDS:${PN} += "\
     perl-module-io-socket \
 "
 RDEPENDS:${PN}-ptest += " \
-    ${@bb.utils.contains('PTEST_ENABLED', '1', 'freeradius', '', d)} \
+    ${@'freeradius' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
 "
 
 BBCLASSEXTEND = "native"
 
 python() {
-    if bb.utils.contains('PTEST_ENABLED', '1', 'True', 'False', d) and \
-       'networking-layer' not in d.getVar('BBFILE_COLLECTIONS').split():
+    if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) and \
+       not bb.utils.have_layer('meta-oe-networking', d):
         raise bb.parse.SkipRecipe('ptest requires meta-networking to be present.')
 }

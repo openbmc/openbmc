@@ -17,7 +17,7 @@ inherit autotools pkgconfig vala
 # source tree, so build in-tree. The shipped maintainer GNUmakefile aborts on
 # "make clean" before configure, so skip the preconfigure clean.
 B = "${S}"
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 # zile ships a pre-generated aclocal.m4 with the pkg-config macros but does not
 # carry pkg.m4 in its m4/ macro dir. With newer autoconf/automake, autoreconf

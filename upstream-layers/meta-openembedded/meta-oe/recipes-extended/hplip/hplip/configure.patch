@@ -1,13 +1,15 @@
 Upstream-Status: Pending
 
+diff --git a/configure.in b/configure.in
+index 46f575c..36d643b 100644
 --- a/configure.in
 +++ b/configure.in
-@@ -32,7 +32,7 @@ AC_INIT([HP Linux Imaging and Printing], [3.26.4], [3.26.4], [hplip])
-
-
+@@ -36,7 +36,7 @@ AC_INIT([HP Linux Imaging and Printing], [3.26.10], [3.26.10], [hplip])
+ AC_CONFIG_MACRO_DIR([m4])
+ 
  #AM_INIT_AUTOMAKE([1.9 foreign])
 -AM_INIT_AUTOMAKE
 +AM_INIT_AUTOMAKE([foreign])
  AC_DISABLE_STATIC
-
+ #AM_INIT_AUTOMAKE([subdir-objects])
  # Checks for programs.

@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Sat, 28 Nov 2026 17:14:14 -0800
+Subject: [PATCH] build: Only create runtime directories inside the build tree
+
+Since the TLS backend rework, configure runs file(MAKE_DIRECTORY) on
+MK_PATH_CONF, MK_PATH_LOG and MK_PATH_PIDPATH. With install paths such
+as -DMK_PATH_CONF=/etc/monkey this tries to create /etc/monkey on the
+build host and fails when configuring as a normal user or for a
+cross-compiled target. The install rules already create these
+directories, so only pre-create the default ones under the build
+directory.
+
+Upstream-Status: Pending
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ CMakeLists.txt | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 340e634..40af6a2 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -249,9 +249,14 @@ set(MK_PATH_PIDPATH "${PROJECT_BINARY_DIR}/run" CACHE PATH
+ set(MK_PATH_WWW "${PROJECT_SOURCE_DIR}/htdocs" CACHE PATH
+     "Default Monkey document root")
+ 
+-file(MAKE_DIRECTORY "${MK_PATH_CONF}")
+-file(MAKE_DIRECTORY "${MK_PATH_LOG}")
+-file(MAKE_DIRECTORY "${MK_PATH_PIDPATH}")
++# Only pre-create the default in-tree directories; installed paths such as
++# /etc/monkey are created by the install rules.
++foreach(path "${MK_PATH_CONF}" "${MK_PATH_LOG}" "${MK_PATH_PIDPATH}")
++  string(FIND "${path}" "${PROJECT_BINARY_DIR}" pos)
++  if(pos EQUAL 0)
++    file(MAKE_DIRECTORY "${path}")
++  endif()
++endforeach()
+ 
+ # Default values for conf/monkey.conf
+ set(MK_CONF_LISTEN       "2001")

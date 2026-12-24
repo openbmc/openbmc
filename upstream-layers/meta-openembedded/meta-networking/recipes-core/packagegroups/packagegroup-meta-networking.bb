@@ -47,7 +47,7 @@ RDEPENDS:packagegroup-meta-networking-connectivity = "\
     vlan \
     vpnc \
     ez-ipupdate \
-    ${@bb.utils.contains("BBFILE_COLLECTIONS", "meta-python", "firewalld", "", d)} \
+    ${@bb.utils.have_layer('meta-oe-python', d, 'firewalld', '')} \
     freeradius \
     mbedtls \
     miniupnpd \
@@ -247,6 +247,6 @@ RDEPENDS:packagegroup-meta-networking-support:remove:riscv64 = "memcached"
 RDEPENDS:packagegroup-meta-networking-support:remove:riscv32 = "memcached"
 RDEPENDS:packagegroup-meta-networking-support:remove:libc-musl = "ypbind-mt"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 # Empty packages, only devel headers and libs
 # Use ntp and not chrony or ntimed

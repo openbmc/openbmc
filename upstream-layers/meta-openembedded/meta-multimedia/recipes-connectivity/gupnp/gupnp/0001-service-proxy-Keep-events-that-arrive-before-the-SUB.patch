@@ -1,0 +1,167 @@
+From d8805729fa5589ba507048d4c73471be71b59c18 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Sat, 5 Dec 2026 21:42:24 -0800
+Subject: [PATCH] service-proxy: Keep events that arrive before the SUBSCRIBE
+ response
+
+Commit 26259bd ("service-proxy: Fix endless loop on early notify") drops
+every NOTIFY that arrives while the SID is still unknown. That also
+drops the initial event (SEQ 0) when the device sends it right after the
+SUBSCRIBE response and the two messages, which travel on separate
+connections, are handled in the other order. The next event then has
+SEQ 1 while the proxy still expects 0, so it is treated as a missed
+event: the proxy re-subscribes and the new value is lost, because the
+initial event of the new subscription does not have to carry it.
+
+gupnp-igd's gupnp-simple-igd test hangs this way in
+/simpleigd/dispose_removes/thread: the ExternalIPAddress change it waits
+for never reaches the callback. A packet capture shows SEQ 0 and the
+SUBSCRIBE response within the same millisecond, then SEQ 1, then an
+UNSUBSCRIBE/SUBSCRIBE instead of the callback.
+
+Queue events that arrive while a subscription is in progress, as before
+26259bd, but do not schedule the idle handler while the SID is unknown,
+so nothing spins. The SUBSCRIBE response schedules the emission once it
+has stored the SID. Events of an earlier subscription are skipped before
+their SEQ is compared, since SEQ counts per subscription.
+
+Upstream-Status: Pending
+
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ libgupnp/gupnp-service-proxy.c | 71 +++++++++++++++++++++++-----------
+ 1 file changed, 48 insertions(+), 23 deletions(-)
+
+diff --git a/libgupnp/gupnp-service-proxy.c b/libgupnp/gupnp-service-proxy.c
+index b30e1e4..216afbc 100644
+--- a/libgupnp/gupnp-service-proxy.c
++++ b/libgupnp/gupnp-service-proxy.c
+@@ -105,6 +105,8 @@ static void
+ subscribe (GUPnPServiceProxy *proxy);
+ static void
+ unsubscribe (GUPnPServiceProxy *proxy);
++static void
++schedule_emit_notifications (GUPnPServiceProxy *proxy);
+ 
+ static void
+ callback_data_free (NotifyCallbackData *data)
+@@ -905,11 +907,12 @@ emit_notifications (gpointer user_data)
+         g_assert (user_data);
+ 
+         priv = gupnp_service_proxy_get_instance_private (proxy);
++        priv->notify_idle_src = NULL;
++
+         if (priv->sid == NULL)
+-                /* No SID */
+-                if (G_LIKELY (priv->subscribed))
+-                        /* subscription in progress, delay emision! */
+-                        return TRUE;
++                /* No SID yet: keep the events queued. The SUBSCRIBE response
++                 * schedules the emission again once it has set the SID. */
++                return G_SOURCE_REMOVE;
+ 
+         for (pending_notify = priv->pending_notifies->head;
+              pending_notify != NULL;
+@@ -918,6 +921,11 @@ emit_notifications (gpointer user_data)
+ 
+                 emit_notify_data = pending_notify->data;
+ 
++                /* SEQ counts per subscription: ignore events that belong to
++                 * an earlier subscription */
++                if (strcmp (emit_notify_data->sid, priv->sid) != 0)
++                        continue;
++
+                 if (emit_notify_data->seq > priv->seq) {
+                         /* Error procedure on missed event according to
+                          * UDA 1.0, section 4.2, §5:
+@@ -936,12 +944,8 @@ emit_notifications (gpointer user_data)
+                 else
+                         priv->seq = 1;
+ 
+-                if (G_LIKELY (priv->sid != NULL &&
+-                              strcmp (emit_notify_data->sid,
+-                                      priv->sid) == 0))
+-                        /* Our SID, entertain! */
+-                        emit_notifications_for_doc (proxy,
+-                                                    emit_notify_data->doc);
++                /* Our SID, entertain! */
++                emit_notifications_for_doc (proxy, emit_notify_data->doc);
+         }
+ 
+         /* Cleanup */
+@@ -953,9 +957,28 @@ emit_notifications (gpointer user_data)
+                 subscribe (proxy);
+         }
+ 
+-        priv->notify_idle_src = NULL;
++        return G_SOURCE_REMOVE;
++}
+ 
+-        return FALSE;
++static void
++schedule_emit_notifications (GUPnPServiceProxy *proxy)
++{
++        GUPnPServiceProxyPrivate *priv;
++
++        priv = gupnp_service_proxy_get_instance_private (proxy);
++        if (priv->notify_idle_src != NULL ||
++            g_queue_is_empty (priv->pending_notifies))
++                return;
++
++        priv->notify_idle_src = g_idle_source_new ();
++        g_source_set_callback (priv->notify_idle_src,
++                               emit_notifications,
++                               proxy,
++                               NULL);
++        g_source_attach (priv->notify_idle_src,
++                         g_main_context_get_thread_default ());
++
++        g_source_unref (priv->notify_idle_src);
+ }
+ 
+ /*
+@@ -1074,7 +1097,14 @@ server_handler (G_GNUC_UNUSED SoupServer *soup_server,
+         priv = gupnp_service_proxy_get_instance_private (proxy);
+         /* Get root propertyset element */
+         node = xmlDocGetRootElement (doc);
+-        if (node == NULL || strcmp ((char *) node->name, "propertyset") || priv->sid == NULL) {
++        /* A device may send the initial event before we have processed its
++         * SUBSCRIBE response (UDA forbids it, but the two travel on different
++         * connections, so they can also be reordered locally). Queue such
++         * events while the subscription is in progress; dropping them would
++         * make the next event look like a missed one and force a
++         * re-subscription that loses it. */
++        if (node == NULL || strcmp ((char *) node->name, "propertyset") ||
++            (priv->sid == NULL && !priv->subscribed)) {
+                 /* Empty or unsupported */
+                 xmlFreeDoc (doc);
+ 
+@@ -1091,16 +1121,8 @@ server_handler (G_GNUC_UNUSED SoupServer *soup_server,
+         emit_notify_data = emit_notify_data_new (hdr, seq, doc);
+ 
+         g_queue_push_tail (priv->pending_notifies, emit_notify_data);
+-        if (!priv->notify_idle_src) {
+-                priv->notify_idle_src = g_idle_source_new();
+-                g_source_set_callback (priv->notify_idle_src,
+-                                       emit_notifications,
+-                                       proxy, NULL);
+-                g_source_attach (priv->notify_idle_src,
+-                                 g_main_context_get_thread_default ());
+-
+-                g_source_unref (priv->notify_idle_src);
+-        }
++        if (priv->sid != NULL)
++                schedule_emit_notifications (proxy);
+ 
+         /* Everything went OK */
+         soup_server_message_set_status (msg, SOUP_STATUS_OK, NULL);
+@@ -1252,6 +1274,9 @@ subscribe_got_response (GObject *source, GAsyncResult *res, gpointer user_data)
+ 
+                 priv->sid = g_strdup (hdr);
+ 
++                /* Deliver events that arrived before this response */
++                schedule_emit_notifications (data->proxy);
++
+                 /* Figure out when the subscription times out */
+                 hdr = soup_message_headers_get_one (response_headers,
+                                                     "Timeout");

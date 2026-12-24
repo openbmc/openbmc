@@ -20,7 +20,7 @@ SRC_URI[sha256sum] = "d906acf9cc13b0e15b8e342ae9aab8b0680db336a382d0c42f5d5f465f
 UPSTREAM_CHECK_URI = "https://github.com/bluesabre/menulibre/releases"
 UPSTREAM_CHECK_REGEX = "releases/tag/menulibre-(?P<pver>\d+(\.\d+)+)"
 
-do_compile[noexec] = "1"
+do_compile[noexec] = True
 
 do_install:append() {
     sed -i 's:${D}::g' ${D}${datadir}/applications/menulibre.desktop

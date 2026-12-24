@@ -33,6 +33,7 @@ do_compile() {
 }
 
 RDEPENDS:${PN}-ptest += " \
+    perl-module-base \
     perl-module-file-copy \
     perl-module-test \
     perl-module-test-more \

@@ -1,0 +1,96 @@
+From 81c609b20802c5334a62afd12b679b6b3b20139a Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Fri, 18 Dec 2026 10:33:26 -0800
+Subject: [PATCH] [codec,video] probe the H.264 encoder with a frame
+
+video_probe took a successful h264_context_new(TRUE) as a working
+H.264 encoder. With FFmpeg that only looks the encoder up: it is
+opened at the first frame. An FFmpeg built without a software H.264
+encoder finds h264_v4l2m2m, which fails to open where there is no
+V4L2 memory-to-memory device (a VM, most boards). The H.264 output
+was still announced, so rdpecam offered it to the server and every
+frame failed to encode, and TestFreeRDPCodecVideo fails with
+"-> FREERDP_VIDEO_FORMAT_H264: announced, FAILS" for each source.
+
+Configure the probe context the way freerdp_video_context_reconfigure
+does and encode one 64x64 frame. Only an error from h264_compress
+counts, as an encoder may hold the first frame back.
+
+Upstream-Status: Pending
+AI-Generated: Uses Claude Code
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ libfreerdp/codec/video.c | 53 +++++++++++++++++++++++++++++++++++++---
+ 1 file changed, 50 insertions(+), 3 deletions(-)
+
+diff --git a/libfreerdp/codec/video.c b/libfreerdp/codec/video.c
+index 3ea103a83..92aed5dd0 100644
+--- a/libfreerdp/codec/video.c
++++ b/libfreerdp/codec/video.c
+@@ -146,6 +146,55 @@ static INIT_ONCE video_probe_once = INIT_ONCE_STATIC_INIT;
+ static BOOL video_mjpeg_decoder = FALSE;
+ static BOOL video_h264_encoder = FALSE;
+ 
++#if defined(WITH_OPENH264) || defined(WITH_VIDEO_FFMPEG) || defined(WITH_MEDIA_FOUNDATION) || \
++    defined(WITH_MEDIACODEC) || defined(WITH_APPLE_VIDEOTOOLBOX)
++/*
++ * h264_context_new only finds an encoder: FFmpeg opens it at the first frame. Where the only
++ * H.264 encoder of avcodec needs a device that is not there (h264_v4l2m2m without a V4L2
++ * memory-to-memory encoder), every frame then fails. Encode one small frame, with the options of
++ * freerdp_video_context_reconfigure.
++ */
++static BOOL video_probe_h264_encoder(void)
++{
++	const UINT32 width = 64;
++	const UINT32 height = 64;
++	BOOL rc = FALSE;
++	BYTE* yuvData[3] = WINPR_C_ARRAY_INIT;
++	UINT32 yuvStrides[3] = WINPR_C_ARRAY_INIT;
++	BYTE* h264Data = nullptr;
++	UINT32 h264Size = 0;
++
++	H264_CONTEXT* h264 = h264_context_new(TRUE);
++	if (!h264)
++		return FALSE;
++
++	if (!h264_context_set_option(h264, H264_CONTEXT_OPTION_USAGETYPE,
++	                             H264_CAMERA_VIDEO_REAL_TIME) ||
++	    !h264_context_set_option(h264, H264_CONTEXT_OPTION_FRAMERATE, 30) ||
++	    !h264_context_set_option(h264, H264_CONTEXT_OPTION_BITRATE,
++	                             video_get_h264_bitrate(WLog_Get(VTAG), height)) ||
++	    !h264_context_set_option(h264, H264_CONTEXT_OPTION_RATECONTROL, H264_RATECONTROL_CQP) ||
++	    !h264_context_set_option(h264, H264_CONTEXT_OPTION_QP, 26) ||
++	    !h264_context_set_option(h264, H264_CONTEXT_OPTION_HW_ACCEL, FALSE) ||
++	    !h264_context_reset(h264, width, height))
++		goto fail;
++
++	if (h264_get_yuv_buffer(h264, 0, width, height, yuvData, yuvStrides) < 0)
++		goto fail;
++
++	/* a grey frame: Y and the I420 chroma planes of half the height */
++	for (size_t i = 0; i < ARRAYSIZE(yuvData); i++)
++		memset(yuvData[i], 0x80, 1ull * yuvStrides[i] * ((i == 0) ? height : height / 2));
++
++	/* an encoder may hold the frame back: only an error tells it does not work */
++	rc = h264_compress(h264, &h264Data, &h264Size) >= 0;
++
++fail:
++	h264_context_free(h264);
++	return rc;
++}
++#endif
++
+ static BOOL CALLBACK video_probe(PINIT_ONCE once, PVOID param, PVOID* context)
+ {
+ 	WINPR_UNUSED(once);
+@@ -158,9 +207,7 @@ static BOOL CALLBACK video_probe(PINIT_ONCE once, PVOID param, PVOID* context)
+ 
+ #if defined(WITH_OPENH264) || defined(WITH_VIDEO_FFMPEG) || defined(WITH_MEDIA_FOUNDATION) || \
+     defined(WITH_MEDIACODEC) || defined(WITH_APPLE_VIDEOTOOLBOX)
+-	H264_CONTEXT* h264 = h264_context_new(TRUE);
+-	video_h264_encoder = h264 != nullptr;
+-	h264_context_free(h264);
++	video_h264_encoder = video_probe_h264_encoder();
+ #endif
+ 
+ 	WLog_Print(WLog_Get(VTAG), WLOG_DEBUG, "MJPEG decoder: %s, H.264 encoder: %s",

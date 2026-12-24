@@ -62,7 +62,7 @@ def signing_class_prepare(d):
     def export(role, k, v):
         k = k % (role, )
         d.setVar(k, v)
-        d.setVarFlag(k, "export", "1")
+        d.setVarFlag(k, "export", True)
 
     roles = set()
     roles |= (d.getVarFlags("SIGNING_PKCS11_URI") or {}).keys()

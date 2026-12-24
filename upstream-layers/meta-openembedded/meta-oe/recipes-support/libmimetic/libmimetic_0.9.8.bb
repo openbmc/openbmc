@@ -14,7 +14,7 @@ SRC_URI += "git://github.com/LadislavSopko/mimetic/;branch=master;protocol=https
             file://0001-mimetic-Check-for-MMAP_FAILED-return-from-mmap.patch \
            "
 
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 CXXFLAGS += "-Wno-narrowing -std=c++14"

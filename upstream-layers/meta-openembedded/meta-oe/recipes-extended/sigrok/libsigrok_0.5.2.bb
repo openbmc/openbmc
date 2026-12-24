@@ -17,7 +17,7 @@ PACKAGECONFIG ??= "serialport ftdi usb"
 
 inherit autotools pkgconfig mime
 
-SRC_URI = "http://sigrok.org/download/source/libsigrok/libsigrok-${PV}.tar.gz"
+SRC_URI = "https://sigrok.org/download/source/libsigrok/libsigrok-${PV}.tar.gz"
 
 SRC_URI[sha256sum] = "4d341f90b6220d3e8cb251dacf726c41165285612248f2c52d15df4590a1ce3c"
 

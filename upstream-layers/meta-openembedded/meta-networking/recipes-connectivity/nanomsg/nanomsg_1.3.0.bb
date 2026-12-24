@@ -21,7 +21,7 @@ inherit cmake pkgconfig ptest
 # not asciidoc, and currently there's no asciidoctor-native
 # recipe anywhere in openembedded-core or meta-openembedded
 EXTRA_OECMAKE = " -DNN_ENABLE_DOC=OFF \
-                  ${@bb.utils.contains('PTEST_ENABLED', '1', '-DNN_TESTS=ON', '', d)} \
+                  ${@'-DNN_TESTS=ON' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
                 "
 
 # we don't want nanomsg-tools to be renamed to libnanomsg-tools

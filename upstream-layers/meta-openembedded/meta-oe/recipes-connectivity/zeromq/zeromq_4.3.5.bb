@@ -6,7 +6,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=9741c346eef56131163e13b9db1241b3"
 PACKAGECONFIG ??= "libsodium"
 PACKAGECONFIG[libsodium] = "-DWITH_LIBSODIUM=ON,-DWITH_LIBSODIUM=OFF, libsodium"
 
-SRC_URI = "http://github.com/zeromq/libzmq/releases/download/v${PV}/zeromq-${PV}.tar.gz \
+SRC_URI = "https://github.com/zeromq/libzmq/releases/download/v${PV}/zeromq-${PV}.tar.gz \
     file://0001-CMakeLists-txt-Avoid-host-specific-path-to-libsodium.patch \
     file://0002-cmake_minimum_required-before-project.patch \
     file://0003-set-upper-bound-in-cmake_minimum_required.patch \
@@ -19,7 +19,7 @@ UPSTREAM_CHECK_REGEX = "releases/tag/v(?P<pver>\d+\.\d+\.\d+)"
 
 inherit cmake ptest pkgconfig
 
-EXTRA_OECMAKE = "${@bb.utils.contains('PTEST_ENABLED', '1', '-DBUILD_TESTS=ON', '-DBUILD_TESTS=OFF', d)} \
+EXTRA_OECMAKE = "${@'-DBUILD_TESTS=ON' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else '-DBUILD_TESTS=OFF'} \
                  -DCMAKE_SKIP_RPATH=ON \
 "
 

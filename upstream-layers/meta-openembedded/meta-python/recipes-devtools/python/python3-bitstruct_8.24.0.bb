@@ -7,5 +7,5 @@ SRC_URI[sha256sum] = "c72d8bd3b1762a5bcc9fde16bfa4d52800a4bc8d79f81bc7ee0e0bca5b
 
 inherit pypi python_setuptools_build_meta
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 

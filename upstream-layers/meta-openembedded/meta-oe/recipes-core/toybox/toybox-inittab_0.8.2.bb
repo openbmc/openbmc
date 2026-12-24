@@ -27,7 +27,7 @@ PACKAGECONFIG[getty] = "\
     enable_getty \
 "
 
-do_patch[noexec] = "1"
+do_patch[noexec] = True
 
 do_configure() {
 	# copy over files now to have a fresh start on each config
@@ -45,7 +45,7 @@ do_configure() {
 	done
 }
 
-do_compile[noexec] = "1"
+do_compile[noexec] = True
 
 do_install() {
 	install -d ${D}${sysconfdir}

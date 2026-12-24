@@ -1,0 +1,400 @@
+From 17aa04c7fa1d0ec2b2e8798abe41fcee01d4f7f7 Mon Sep 17 00:00:00 2001
+From: Etienne Cordonnier <ecordonnier@snap.com>
+Date: Mon, 14 Dec 2026 00:11:27 +0100
+Subject: [PATCH] tests: skip locale-dependent tests when the locale is not
+ installed
+
+Backport of the patch submitted upstream as
+https://github.com/uutils/coreutils/pull/17286, adapted to 0.13.0: the two
+collator-tie tests added after 0.13.0 are dropped.
+
+Several tests assert French output under LC_ALL=fr_FR.UTF-8 but fail on
+systems where that locale is not installed (minimal CI containers or
+cross-compiled test images), where release binaries also fall back to
+English-only output when no .ftl files are installed next to the
+executable.
+
+Make uutests::util::is_locale_available() cross-platform and add a
+uutests::skip_if_locale_unavailable!(locale) macro wrapping it with a
+skip message. Use it in the fr_FR/hu_HU/ja_JP dependent tests in
+test_localization_and_colors.rs, test_sort.rs, test_env.rs,
+test_ls.rs, test_df.rs and test_chmod.rs.
+
+Upstream-Status: Submitted [https://github.com/uutils/coreutils/pull/17286]
+AI-Generated: Uses Mistral Vibe (zai-glm-5-3)
+Signed-off-by: Etienne Cordonnier <ecordonnier@snap.com>
+---
+ tests/by-util/test_chmod.rs           | 23 +++++---
+ tests/by-util/test_df.rs              |  1 +
+ tests/by-util/test_env.rs             |  1 +
+ tests/by-util/test_ls.rs              |  5 ++
+ tests/by-util/test_sort.rs            | 85 +++++++++++++++++++--------
+ tests/test_localization_and_colors.rs |  9 +++
+ tests/uutests/src/lib/macros.rs       | 16 +++++
+ tests/uutests/src/lib/util.rs         |  9 +++
+ 8 files changed, 117 insertions(+), 32 deletions(-)
+
+diff --git a/tests/by-util/test_chmod.rs b/tests/by-util/test_chmod.rs
+index fe1c587358..b1162fa3cb 100644
+--- a/tests/by-util/test_chmod.rs
++++ b/tests/by-util/test_chmod.rs
+@@ -2228,15 +2228,20 @@ fn test_chmod_colored_output() {
+         .stderr_contains("\x1b[31merror\x1b[0m") // Red "error"
+         .stderr_contains("\x1b[33m--invalid-option\x1b[0m"); // Yellow invalid option
+ 
+-    // Test French localized colored error message
+-    new_ucmd!()
+-        .arg("--invalid-option")
+-        .env("CLICOLOR_FORCE", "1")
+-        .env("LANG", "fr_FR.UTF-8")
+-        .fails()
+-        .code_is(1)
+-        .stderr_contains("\x1b[31merreur\x1b[0m") // Red "erreur" in French
+-        .stderr_contains("\x1b[33m--invalid-option\x1b[0m"); // Yellow invalid option
++    // Test French localized colored error message (needs the locale installed
++    // on the system)
++    if uutests::util::is_locale_available("fr_FR.UTF-8") {
++        new_ucmd!()
++            .arg("--invalid-option")
++            .env("CLICOLOR_FORCE", "1")
++            .env("LANG", "fr_FR.UTF-8")
++            .fails()
++            .code_is(1)
++            .stderr_contains("\x1b[31merreur\x1b[0m") // Red "erreur" in French
++            .stderr_contains("\x1b[33m--invalid-option\x1b[0m"); // Yellow invalid option
++    } else {
++        println!("Skipping French case: locale fr_FR.UTF-8 is not available");
++    }
+ }
+ 
+ #[test]
+diff --git a/tests/by-util/test_df.rs b/tests/by-util/test_df.rs
+index 7f4ab55996..47e9e58145 100644
+--- a/tests/by-util/test_df.rs
++++ b/tests/by-util/test_df.rs
+@@ -1054,6 +1054,7 @@ fn test_file_column_width_if_filename_contains_unicode_chars() {
+ #[test]
+ fn test_column_width_if_header_contains_unicode_chars() {
+     // the French "Used" header "Utilisé" is 7 columns wide but 8 bytes long
++    uutests::skip_if_locale_unavailable!("fr_FR.UTF-8");
+     let output = new_ucmd!()
+         .env("LANG", "fr_FR.UTF-8")
+         .args(&["-h", "--output=used,target", "."])
+diff --git a/tests/by-util/test_env.rs b/tests/by-util/test_env.rs
+index b826de8a8a..ade87b90cd 100644
+--- a/tests/by-util/test_env.rs
++++ b/tests/by-util/test_env.rs
+@@ -2259,6 +2259,7 @@ fn test_simulation_of_terminal_pty_write_in_data_and_sends_eot_automatically() {
+ 
+ #[test]
+ fn test_env_french() {
++    uutests::skip_if_locale_unavailable!("fr_FR");
+     new_ucmd!()
+         .arg("--verbo")
+         .env("LANG", "fr_FR")
+diff --git a/tests/by-util/test_ls.rs b/tests/by-util/test_ls.rs
+index a6b80e2aa8..144e194bda 100644
+--- a/tests/by-util/test_ls.rs
++++ b/tests/by-util/test_ls.rs
+@@ -148,6 +148,11 @@ fn test_localized_possible_values() {
+     ];
+ 
+     for (locale, expected_strings) in test_cases {
++        // English strings are embedded; other locales must be installed on the system
++        if locale != "en_US.UTF-8" && !uutests::util::is_locale_available(locale) {
++            println!("Skipping {locale} case: locale not available on this system");
++            continue;
++        }
+         let result = new_ucmd!()
+             .env("LANG", locale)
+             .env("LC_ALL", locale)
+diff --git a/tests/by-util/test_sort.rs b/tests/by-util/test_sort.rs
+index 4d91fca0f9..6d3a411fe4 100644
+--- a/tests/by-util/test_sort.rs
++++ b/tests/by-util/test_sort.rs
+@@ -20,8 +20,9 @@ use rlimit::Resource;
+ use uutests::at_and_ucmd;
+ use uutests::new_ucmd;
+ use uutests::util::TestScenario;
+-#[cfg(unix)]
+-use uutests::util::is_locale_available;
++
++// Locale used by the French translation/color tests
++const FR_LOCALE: &str = "fr_FR.UTF-8";
+ 
+ fn test_helper(file_name: &str, possible_args: &[&str]) {
+     for args in possible_args {
+@@ -867,9 +868,7 @@ fn month_sort_input_expected(months: &[String]) -> (String, String) {
+ #[uutests::wasi_ignore(NoLocaleData)]
+ fn test_month_sort_french_locale() {
+     let locale = "fr_FR.UTF-8";
+-    if !is_locale_available(locale) {
+-        return;
+-    }
++    uutests::skip_if_locale_unavailable!(FR_LOCALE);
+     // spell-checker:disable
+     // On BSD-like, abbreviated month names vary across OS versions (different CLDR data),
+     // so we query the system dynamically. On other platforms, glibc values are stable.
+@@ -911,9 +910,7 @@ fn test_month_sort_french_locale() {
+ #[uutests::wasi_ignore(NoLocaleData)]
+ fn test_month_sort_hungarian_locale() {
+     let locale = "hu_HU.UTF-8";
+-    if !is_locale_available(locale) {
+-        return;
+-    }
++    uutests::skip_if_locale_unavailable!("hu_HU.UTF-8");
+     // spell-checker:disable
+     #[cfg(any(
+         target_vendor = "apple",
+@@ -955,9 +952,7 @@ fn test_month_sort_hungarian_locale() {
+ #[uutests::wasi_ignore(NoLocaleData)]
+ fn test_month_sort_french_embedded_blanks() {
+     let locale = "fr_FR.UTF-8";
+-    if !is_locale_available(locale) {
+-        return;
+-    }
++    uutests::skip_if_locale_unavailable!(FR_LOCALE);
+     // spell-checker:disable
+     // Pick three locale months (indices 2=March, 3=April, 5=June) and verify
+     // that inserting blanks into April's name causes a non-match.
+@@ -1020,9 +1015,7 @@ fn test_month_sort_french_embedded_blanks() {
+ #[uutests::wasi_ignore(NoLocaleData)]
+ fn test_month_sort_japanese_locale() {
+     let locale = "ja_JP.UTF-8";
+-    if !is_locale_available(locale) {
+-        return;
+-    }
++    uutests::skip_if_locale_unavailable!("ja_JP.UTF-8");
+     // On BSD-like, abbreviated month names may differ, so query dynamically.
+     #[cfg(any(
+         target_vendor = "apple",
+@@ -3124,6 +3117,8 @@ fn test_g_float_hex() {
+ // spell-checker:disable
+ #[test]
+ fn test_french_translations() {
++    uutests::skip_if_locale_unavailable!(FR_LOCALE);
++
+     // Test that French translations work for clap error messages
+     // Set LANG to French and test with an invalid argument
+     let result = new_ucmd!()
+@@ -3146,6 +3141,11 @@ fn test_argument_suggestion() {
+     ];
+ 
+     for (locale, expected_strings) in test_cases {
++        // English strings are embedded; other locales must be installed on the system
++        if locale != "en_US.UTF-8" && !uutests::util::is_locale_available(locale) {
++            println!("Skipping {locale} case: locale not available on this system");
++            continue;
++        }
+         let result = new_ucmd!()
+             .env("LANG", locale)
+             .env("LC_ALL", locale)
+@@ -3181,6 +3181,11 @@ fn test_clap_localization_unknown_argument() {
+     ];
+ 
+     for (locale, expected_strings) in test_cases {
++        // English strings are embedded; other locales must be installed on the system
++        if locale != "en_US.UTF-8" && !uutests::util::is_locale_available(locale) {
++            println!("Skipping {locale} case: locale not available on this system");
++            continue;
++        }
+         let result = new_ucmd!()
+             .env("LANG", locale)
+             .env("LC_ALL", locale)
+@@ -3208,16 +3213,20 @@ fn test_clap_localization_help_message() {
+     assert!(stdout_en.contains("Usage:"));
+     assert!(stdout_en.contains("Options:"));
+ 
+-    // Test help message in French
+-    let result_fr = new_ucmd!()
+-        .env("LANG", "fr_FR.UTF-8")
+-        .env("LC_ALL", "fr_FR.UTF-8")
+-        .arg("--help")
+-        .succeeds();
++    // Test help message in French (needs the locale installed on the system)
++    if uutests::util::is_locale_available(FR_LOCALE) {
++        let result_fr = new_ucmd!()
++            .env("LANG", "fr_FR.UTF-8")
++            .env("LC_ALL", "fr_FR.UTF-8")
++            .arg("--help")
++            .succeeds();
+ 
+-    let stdout_fr = result_fr.stdout_str();
+-    assert!(stdout_fr.contains("Utilisation:"));
+-    assert!(stdout_fr.contains("Options:"));
++        let stdout_fr = result_fr.stdout_str();
++        assert!(stdout_fr.contains("Utilisation:"));
++        assert!(stdout_fr.contains("Options:"));
++    } else {
++        println!("Skipping French case: locale {FR_LOCALE} is not available");
++    }
+ }
+ 
+ #[test]
+@@ -3244,6 +3253,11 @@ fn test_clap_localization_invalid_value() {
+     ];
+ 
+     for (locale, expected_message) in test_cases {
++        // English strings are embedded; other locales must be installed on the system
++        if locale != "en_US.UTF-8" && !uutests::util::is_locale_available(locale) {
++            println!("Skipping {locale} case: locale not available on this system");
++            continue;
++        }
+         let result = new_ucmd!()
+             .env("LANG", locale)
+             .env("LC_ALL", locale)
+@@ -3262,6 +3276,11 @@ fn test_help_colors_enabled() {
+     let test_cases = vec![("en_US.UTF-8", "Usage"), ("fr_FR.UTF-8", "Utilisation")];
+ 
+     for (locale, usage_word) in test_cases {
++        // English strings are embedded; other locales must be installed on the system
++        if locale != "en_US.UTF-8" && !uutests::util::is_locale_available(locale) {
++            println!("Skipping {locale} case: locale not available on this system");
++            continue;
++        }
+         let result = new_ucmd!()
+             .env("LANG", locale)
+             .env("LC_ALL", locale)
+@@ -3287,6 +3306,11 @@ fn test_help_colors_disabled() {
+     let test_cases = vec![("en_US.UTF-8", "Usage"), ("fr_FR.UTF-8", "Utilisation")];
+ 
+     for (locale, usage_word) in test_cases {
++        // English strings are embedded; other locales must be installed on the system
++        if locale != "en_US.UTF-8" && !uutests::util::is_locale_available(locale) {
++            println!("Skipping {locale} case: locale not available on this system");
++            continue;
++        }
+         let result = new_ucmd!()
+             .env("LANG", locale)
+             .env("LC_ALL", locale)
+@@ -3314,6 +3338,11 @@ fn test_error_colors_enabled() {
+     ];
+ 
+     for (locale, error_word, tip_word) in test_cases {
++        // English strings are embedded; other locales must be installed on the system
++        if locale != "en_US.UTF-8" && !uutests::util::is_locale_available(locale) {
++            println!("Skipping {locale} case: locale not available on this system");
++            continue;
++        }
+         let result = new_ucmd!()
+             .env("LANG", locale)
+             .env("LC_ALL", locale)
+@@ -3350,6 +3379,11 @@ fn test_error_colors_disabled() {
+     ];
+ 
+     for (locale, error_word, tip_word) in test_cases {
++        // English strings are embedded; other locales must be installed on the system
++        if locale != "en_US.UTF-8" && !uutests::util::is_locale_available(locale) {
++            println!("Skipping {locale} case: locale not available on this system");
++            continue;
++        }
+         let result = new_ucmd!()
+             .env("LANG", locale)
+             .env("LC_ALL", locale)
+@@ -3378,6 +3412,11 @@ fn test_argument_suggestion_colors_enabled() {
+     ];
+ 
+     for (locale, _tip_word, suggestion) in test_cases {
++        // English strings are embedded; other locales must be installed on the system
++        if locale != "en_US.UTF-8" && !uutests::util::is_locale_available(locale) {
++            println!("Skipping {locale} case: locale not available on this system");
++            continue;
++        }
+         let result = new_ucmd!()
+             .env("LANG", locale)
+             .env("LC_ALL", locale)
+diff --git a/tests/test_localization_and_colors.rs b/tests/test_localization_and_colors.rs
+index 58034835b9..79e84e782a 100644
+--- a/tests/test_localization_and_colors.rs
++++ b/tests/test_localization_and_colors.rs
+@@ -7,6 +7,9 @@ use std::collections::HashSet;
+ use std::process::Command;
+ use std::str;
+ 
++// Locale used by the French translation/color tests
++const FR_LOCALE: &str = "fr_FR.UTF-8";
++
+ // Use the same binary as other tests
+ #[ctor::ctor(unsafe)]
+ fn init() {
+@@ -172,6 +175,8 @@ fn test_error_messages_have_colors() {
+ /// Test that help messages are translated to French
+ #[test]
+ fn test_help_messages_french_translation() {
++    uutests::skip_if_locale_unavailable!(FR_LOCALE);
++
+     let utilities = get_all_enabled_utilities();
+     let skip_utilities = get_utilities_to_skip();
+ 
+@@ -214,6 +219,8 @@ fn test_help_messages_french_translation() {
+ /// Test that error messages are translated to French
+ #[test]
+ fn test_error_messages_french_translation() {
++    uutests::skip_if_locale_unavailable!(FR_LOCALE);
++
+     let utilities = get_all_enabled_utilities();
+     let skip_utilities = get_utilities_to_skip();
+ 
+@@ -258,6 +265,8 @@ fn test_error_messages_french_translation() {
+ /// Test that colors work with French translations
+ #[test]
+ fn test_french_colored_error_messages() {
++    uutests::skip_if_locale_unavailable!(FR_LOCALE);
++
+     let utilities = get_all_enabled_utilities();
+     let skip_utilities = get_utilities_to_skip();
+ 
+diff --git a/tests/uutests/src/lib/macros.rs b/tests/uutests/src/lib/macros.rs
+index 4446ce7471..5c2102aa48 100644
+--- a/tests/uutests/src/lib/macros.rs
++++ b/tests/uutests/src/lib/macros.rs
+@@ -119,3 +119,19 @@ macro_rules! unwrap_or_return {
+         }
+     };
+ }
++
++/// Skip the current test when the given locale is not available on the
++/// system (e.g. minimal CI containers or cross-compiled test images).
++///
++/// Must be called from inside a `#[test]` function (it `return`s). To skip
++/// only a single case of a bilingual test instead, call
++/// `uutests::util::is_locale_available()` directly and `continue`.
++#[macro_export]
++macro_rules! skip_if_locale_unavailable {
++    ($locale:expr) => {
++        if !$crate::util::is_locale_available($locale) {
++            println!("Skipping test: locale {} is not available", $locale);
++            return;
++        }
++    };
++}
+diff --git a/tests/uutests/src/lib/util.rs b/tests/uutests/src/lib/util.rs
+index 2d196937c1..6d4b9f8c2c 100644
+--- a/tests/uutests/src/lib/util.rs
++++ b/tests/uutests/src/lib/util.rs
+@@ -177,6 +177,9 @@ pub fn is_ci() -> bool {
+ 
+ /// Check if a locale is available on the system by verifying that
+ /// `locale charmap` returns `"UTF-8"` when `LC_ALL` is set to the given locale.
++///
++/// On non-Unix targets there is no `locale` command, so this always returns
++/// `true` (locale-dependent behavior is Unix-specific anyway).
+ #[cfg(unix)]
+ pub fn is_locale_available(locale: &str) -> bool {
+     use std::process::Command;
+@@ -187,6 +190,12 @@ pub fn is_locale_available(locale: &str) -> bool {
+         .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == "UTF-8")
+ }
+ 
++/// Non-Unix stub: see the Unix version above.
++#[cfg(not(unix))]
++pub fn is_locale_available(_locale: &str) -> bool {
++    true
++}
++
+ /// Read a test scenario fixture, returning its bytes
+ fn read_scenario_fixture<S: AsRef<OsStr>>(tmpd: Option<&Rc<TempDir>>, file_rel_path: S) -> Vec<u8> {
+     let tmpdir_path = tmpd.as_ref().unwrap().as_ref().path();
+-- 
+2.53.0
+

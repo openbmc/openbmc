@@ -1,0 +1,14 @@
+#!/bin/sh
+# ptest-runner runs as root; permission tests expect EACCES/EPERM which root
+# bypasses, so re-exec as the ptest user created by the ptest-runner recipe.
+# Tests that genuinely need root use sudo via run_ucmd_as_root and skip when
+# it is unavailable.
+if [ "$(id -u)" = "0" ]; then
+    exec setpriv --reuid=ptest --regid=ptest --clear-groups "$0" "$@"
+fi
+
+# setpriv does not update these; the whoami test compares its output
+# against $USER/$LOGNAME
+USER=$(id -un)
+LOGNAME=$(id -un)
+export USER LOGNAME

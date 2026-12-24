@@ -66,4 +66,4 @@ FILES:${PN} += "${datadir}/metainfo"
 FILES:${PN}-dev += "${libdir}/${BPN}/${PV}/lib*${SOLIBSDEV}"
 
 # fortran is not enabled by default
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

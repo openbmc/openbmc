@@ -10,7 +10,7 @@ LIC_FILES_CHKSUM = " \
 DEPENDS = "bison-native flex-native libxml2 libxslt curl yajl"
 
 SRC_URI = " \
-    http://download.librdf.org/source/${BPN}-${PV}.tar.gz \
+    https://download.librdf.org/source/${BPN}-${PV}.tar.gz \
     file://0001-Remove-the-access-to-entities-checked-private-symbol.patch \
     file://raptor-2.0.16-dont_use_curl-config.patch \
     file://CVE-2024-57822.patch \

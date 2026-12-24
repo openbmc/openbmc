@@ -8,7 +8,7 @@ SRC_URI[sha256sum] = "239b5f9b2a53006cd54f83cf8495ee742083708ead947882c8dd2786de
 
 inherit pypi python_setuptools_build_meta
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 RDEPENDS:${PN} += " \
     python3-bcrypt \

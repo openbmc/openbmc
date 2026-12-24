@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Chris Hofstaedtler <zeha@debian.org>
+Date: Tue, 13 Oct 2026 13:14:11 +0200
+Subject: [PATCH] tftp: fix type of r_timeout
+
+Same as f2d2b5d88ca3f329abe32f6366eae78a2ccb0ae7 but in tftp_recv_file
+
+Signed-off-by: Chris Hofstaedtler <zeha@debian.org>
+
+Upstream-Status: Backport [https://github.com/hpax/tftp-hpa/commit/088dfef0979e7e5364c586b60ea49c8fbd3a679d]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ tftp/tftp.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tftp/tftp.c b/tftp/tftp.c
+index 964bf5c..a28ed9c 100644
+--- a/tftp/tftp.c
++++ b/tftp/tftp.c
+@@ -448,7 +448,7 @@ int tftp_recvfile(int fd, const char *name, const char *mode)
+     bool convert = !strcmp(mode, "netascii");
+     struct optreq optreq, optack;
+     uint16_t opcode;
+-    unsigned long r_timeout;
++    uintmax_t r_timeout;
+     volatile uintmax_t amount = 0;
+ 
+     optreq_init(&optreq);

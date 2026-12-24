@@ -18,7 +18,7 @@ EXTRA_OECMAKE = "-DBUILD_SHARED_LIBS=ON"
 # These ptest use ctest (provided by cmake)
 RDEPENDS:${PN}-ptest += "cmake"
 # Build tests only if ptest is enabled
-EXTRA_OECMAKE += "${@bb.utils.contains('PTEST_ENABLED', '1', '-DBUILD_TESTING=ON', '', d)}"
+EXTRA_OECMAKE += "${@'-DBUILD_TESTING=ON' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
 do_install_ptest() {
     install -d ${D}${PTEST_PATH}/test

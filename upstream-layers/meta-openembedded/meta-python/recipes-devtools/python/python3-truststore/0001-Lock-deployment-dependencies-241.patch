@@ -1,0 +1,21 @@
+From: Damian Shaw <damian.peter.shaw@gmail.com>
+Date: Mon, 2 Nov 2026 11:34:39 -0500
+Subject: [PATCH] Lock deployment dependencies (#241)
+
+[Only the flit_core bound in pyproject.toml; the rest of the commit
+changes CI files that are not in the sdist.]
+
+Upstream-Status: Backport [https://github.com/sethmlarson/truststore/commit/187fb20e410ee14d9911fc9ce879603674fc6879]
+Signed-off-by: Tim Orling <tim.orling@konsulko.com>
+---
+diff --git a/pyproject.toml b/pyproject.toml
+index 64c6a44..100d4dc 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,5 +1,5 @@
+ [build-system]
+-requires = ["flit_core >=3.11,<4"]
++requires = ["flit_core >=3.11,<5"]
+ build-backend = "flit_core.buildapi"
+ 
+ [project]

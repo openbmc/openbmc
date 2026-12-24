@@ -21,7 +21,6 @@ RDEPENDS:packagegroup-meta-filesystems = "\
     libisofs \
     libburn \
     libisoburn \
-    logfsprogs \
     fuse-exfat \
     owfs \
     ${@bb.utils.contains("DISTRO_FEATURES", "pam", "smbnetfs", "", d)} \
@@ -54,4 +53,4 @@ RDEPENDS:packagegroup-meta-filesystems-utils = "\
     xorriso \
 "
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

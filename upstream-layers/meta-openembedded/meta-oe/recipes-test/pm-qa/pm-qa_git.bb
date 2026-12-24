@@ -17,7 +17,7 @@ SRC_URI = " \
 
 # git.linaro.org no longer serves this repo (HTTP 504) and there is no
 # replacement upstream, so no version can be resolved.
-UPSTREAM_VERSION_UNKNOWN = "1"
+UPSTREAM_VERSION_UNKNOWN = True
 
 
 CFLAGS += "-pthread"

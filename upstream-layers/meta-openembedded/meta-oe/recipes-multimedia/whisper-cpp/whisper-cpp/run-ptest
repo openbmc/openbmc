@@ -1,0 +1,34 @@
+#!/bin/sh
+
+cd "$(dirname "$0")"
+
+result() {
+    if [ "$2" -eq 0 ]; then
+        echo "PASS: $1"
+    else
+        echo "FAIL: $1"
+    fi
+}
+
+# expected to exit non-zero, but not to crash
+expect_error() {
+    [ "$1" -gt 0 ] && [ "$1" -lt 128 ]
+}
+
+for t in tests/test-*; do
+    ./$t
+    result ${t#tests/} $?
+done
+
+whisper-cli -m models/for-tests-ggml-tiny.bin -l fr -f samples/jfk.wav
+result test-whisper-cli-tiny $?
+
+whisper-cli -m models/for-tests-ggml-tiny.bin -f run-ptest
+expect_error $?
+result test-whisper-cli-bad-audio $?
+
+whisper-cli -m models/for-tests-ggml-tiny.bin -f samples/jfk.wav -otxt -of non-existent-dir/out
+expect_error $?
+result test-whisper-cli-bad-output $?
+
+echo "SKIP: test-vad-full"

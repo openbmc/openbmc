@@ -21,14 +21,14 @@ Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/src/posix/platform/backtrace.cpp b/src/posix/platform/backtrace.cpp
-index 1111111..2222222 100644
+index 219412d..d4348da 100644
 --- a/src/posix/platform/backtrace.cpp
 +++ b/src/posix/platform/backtrace.cpp
-@@ -185,6 +185,6 @@ void platformBacktraceInit(void)
+@@ -187,6 +187,6 @@ void platformBacktraceInit(void)
      }
  }
- #else  // OPENTHREAD_POSIX_CONFIG_ANDROID_ENABLE || defined(__GLIBC__)
+ #else  // OPENTHREAD_POSIX_CONFIG_ANDROID_ENABLE || defined(__GLIBC__) || defined(__APPLE__)
 -void platformBacktraceInit(void) {}
 +void platformBacktraceInit(void) { OT_UNUSED_VARIABLE(sCrashCallback); }
- #endif // OPENTHREAD_POSIX_CONFIG_ANDROID_ENABLE || defined(__GLIBC__)
+ #endif // OPENTHREAD_POSIX_CONFIG_ANDROID_ENABLE || defined(__GLIBC__) || defined(__APPLE__)
  #endif // OPENTHREAD_POSIX_CONFIG_BACKTRACE_ENABLE

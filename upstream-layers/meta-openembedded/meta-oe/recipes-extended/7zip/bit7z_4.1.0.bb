@@ -7,7 +7,7 @@ SRC_URI = " \
     git://github.com/rikyoz/bit7z.git;protocol=https;branch=master;tag=v${PV} \
     file://0003-internal-replace-glibc-LFS64-names-with-portable-PO.patch \
     file://0004-bufferqueue-Use-size_t-for-the-memory-usage-counter.patch \
-    ${@bb.utils.contains('PTEST_ENABLED', '1', d.getVar('SRC_URI_PTEST'), 'file://0001-cmake-disable-dependency-inclusion.patch', d)} \
+    ${@d.getVar('SRC_URI_PTEST') if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else 'file://0001-cmake-disable-dependency-inclusion.patch'} \
 "
 
 SRCREV = "c81c6c1cbf44e148cd4b06f4bb69d7ea1e299742"
@@ -22,7 +22,7 @@ SRC_URI_PTEST = " \
     file://0001-cmake-disable-filesystem-gitclone.patch \
     file://0002-tests-CMakeLists.txt-Remove-reference-to-TMPDIR.patch \
 "
-SRCREV_FORMAT = "${@bb.utils.contains('PTEST_ENABLED', '1', 'default_filesystem_testdata_catch2', 'default', d)}"
+SRCREV_FORMAT = "${@'default_filesystem_testdata_catch2' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else 'default'}"
 SRCREV_filesystem = "b99c2aebd5ddd6fb2f190731ba80b949fc3842b5"
 SRCREV_testdata = "4a24af69edf59cd6e737e84e6477ce752ef77bdd"
 TAG_testdata = "1.18.2"
@@ -47,7 +47,7 @@ CXXFLAGS:append:toolchain-gcc = " -Wno-sfinae-incomplete"
 # ghc/filesystem.hpp are reported and the testsuite build enables -Werror.
 CXXFLAGS:append = " -isystem ${B}/cpm_cache/ghc_filesystem/include"
 
-PACKAGECONFIG ??= "${@bb.utils.contains('PTEST_ENABLED', '1', 'tests', '', d)}"
+PACKAGECONFIG ??= "${@'tests' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 PACKAGECONFIG[tests] = " \
     -DBIT7Z_BUILD_TESTS=ON -DBIT7Z_DISABLE_USE_STD_FILESYSTEM=ON \
     -DBIT7Z_TESTS_USE_SYSTEM_7ZIP=OFF -DBIT7Z_TESTS_7Z_LIBRARY_PATH=${libdir}/lib7z.so \
@@ -71,7 +71,7 @@ do_configure:prepend() {
         bbfatal "ERROR: dependency version mismatch, please update 'TAG_CPM'!"
     fi
 
-    if ${@bb.utils.contains('PTEST_ENABLED', '1', 'true', 'false', d)}; then
+    if ${@'true' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else 'false'}; then
         # use cache instead of download for CPM (CMake's missing package manager)
         mkdir -p ${B}/cpm_cache/cpm/
         cp ${UNPACKDIR}/CPM_${TAG_CPM}.cmake ${B}/cpm_cache/cpm/

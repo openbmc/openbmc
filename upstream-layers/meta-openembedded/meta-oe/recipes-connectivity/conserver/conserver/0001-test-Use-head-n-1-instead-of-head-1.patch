@@ -1,0 +1,119 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Tue, 15 Dec 2026 22:07:37 -0800
+Subject: [PATCH] test: Use head -n 1 instead of head -1
+
+head -1 is the obsolete historical form, which POSIX no longer
+specifies. BusyBox head rejects it ("head: invalid option -- '1'"), so
+the escapes, initdelay, ipmi, log-prefix, protocol, root-runas and tls
+tests fail when the installed tests run on a BusyBox system.
+
+Upstream-Status: Submitted [https://github.com/bstansell/conserver/pull/205]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ test/lib.sh          | 2 +-
+ test/t/escapes.sh    | 2 +-
+ test/t/initdelay.sh  | 2 +-
+ test/t/ipmi.sh       | 4 ++--
+ test/t/log-prefix.sh | 2 +-
+ test/t/root-runas.sh | 2 +-
+ test/t/tls.sh        | 2 +-
+ 7 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/test/lib.sh b/test/lib.sh
+index 86bb218..e0da9b0 100644
+--- a/test/lib.sh
++++ b/test/lib.sh
+@@ -97,7 +97,7 @@ wire() {
+ # group_port: the port of the server's first group process
+ group_port() {
+     printf 'L login dev\nL groups\n' | wire "$PORT" |
+-	sed -n 's/^  < \([0-9][0-9]*\)[0-9:]*$/\1/p' | head -1
++	sed -n 's/^  < \([0-9][0-9]*\)[0-9:]*$/\1/p' | head -n 1
+ }
+ 
+ # skip <reason>: stop here, and report the test as skipped
+diff --git a/test/t/escapes.sh b/test/t/escapes.sh
+index 044d781..abc27f4 100644
+--- a/test/t/escapes.sh
++++ b/test/t/escapes.sh
+@@ -5,7 +5,7 @@ echo "=== console -e: which escape characters are accepted"
+ for e in '^?c' '^Ac' 'M-^?c' '^[c' '^?' '^%c'; do
+     printf '%-7s ' "$e"
+     limit 15 /dev/null "$CONSOLE" -e "$e" -M 127.0.0.1 -p 1 -C /dev/null x 2>&1 |
+-	head -1 | sed 's/console: .*[Cc]onnect.*/accepted (then no server)/'
++	head -n 1 | sed 's/console: .*[Cc]onnect.*/accepted (then no server)/'
+ done
+ 
+ cat >c.cf <<'C'
+diff --git a/test/t/initdelay.sh b/test/t/initdelay.sh
+index fead92d..f34101f 100644
+--- a/test/t/initdelay.sh
++++ b/test/t/initdelay.sh
+@@ -52,7 +52,7 @@ access * { trusted 127.0.0.1; }
+ C
+ start_server c.cf || return
+ # the first one to start
+-first() { sed -n 's/.*\[\([a-d]\)\] pid .*/\1/p' server.log | head -1; }
++first() { sed -n 's/.*\[\([a-d]\)\] pid .*/\1/p' server.log | head -n 1; }
+ wait_for 10 grep -q '\] pid ' server.log
+ f=`first`
+ printf '\005cd\005c.' | con_in $f >/dev/null
+diff --git a/test/t/ipmi.sh b/test/t/ipmi.sh
+index 4cacce6..2a93a11 100644
+--- a/test/t/ipmi.sh
++++ b/test/t/ipmi.sh
+@@ -20,7 +20,7 @@ start_server c.cf || return
+ 
+ tries() { grep -c '\[i1\] on 127.0.0.1$' server.log; }
+ wait_for 10 test "`tries`" -ge 1
+-echo "-- logged: `grep '\[i1\] on ' server.log | strip_log | head -1`"
++echo "-- logged: `grep '\[i1\] on ' server.log | strip_log | head -n 1`"
+ 
+ echo "-- console -u while connecting"
+ con -u | tr -d '\r' | sed 's/  */ /g'
+@@ -36,7 +36,7 @@ echo "-- attached while connecting"
+ con_from waiting i1 | tr -d '\r'
+ 
+ echo "-- after the timeout"
+-grep 'connect timeout' server.log | strip_log | head -1
++grep 'connect timeout' server.log | strip_log | head -n 1
+ retried() { [ "`tries`" -ge 2 ]; }
+ wait_for 10 retried && echo "tried again" || echo "didn't try again"
+ 
+diff --git a/test/t/log-prefix.sh b/test/t/log-prefix.sh
+index f184570..249c09a 100644
+--- a/test/t/log-prefix.sh
++++ b/test/t/log-prefix.sh
+@@ -35,4 +35,4 @@ stop_server
+ grep -c '^\[' server.log
+ grep -e '^conserver.com version' -e '^started as' -e '^INFO: group #1' \
+     server.log | tidy
+-grep '^INFO: \[one\]' server.log | head -1 | tidy
++grep '^INFO: \[one\]' server.log | head -n 1 | tidy
+diff --git a/test/t/root-runas.sh b/test/t/root-runas.sh
+index e4151f2..113e806 100644
+--- a/test/t/root-runas.sh
++++ b/test/t/root-runas.sh
+@@ -46,7 +46,7 @@ wait_for 10 ran task_u
+ sleep 1
+ for f in e_none.log e_user.log e_usergrp.log e_grp.log e_baduser.log \
+     e_badgrp.log i_user i_baduser task_u task_b; do
+-    r=`grep -h uid= "out/$f" 2>/dev/null | tr -d '\r' | head -1 |
++    r=`grep -h uid= "out/$f" 2>/dev/null | tr -d '\r' | head -n 1 |
+ 	sed 's/[0-9]*(/(/g'`
+     printf '%-14s %s\n' "$f" "${r:-(didn't run)}"
+ done
+diff --git a/test/t/tls.sh b/test/t/tls.sh
+index 34f0196..2e2d09f 100644
+--- a/test/t/tls.sh
++++ b/test/t/tls.sh
+@@ -43,7 +43,7 @@ try() {
+ 	# out on its first read or write, whichever comes first
+ 	_r="refused: SSL error after the handshake"
+     else
+-	_r="refused: `grep -v '^ *[0-9]*:error:' client.out | tr -d '\r' | head -1`"
++	_r="refused: `grep -v '^ *[0-9]*:error:' client.out | tr -d '\r' | head -n 1`"
+     fi
+     printf '%-32s %s\n' "$_what" "$_r"
+ }

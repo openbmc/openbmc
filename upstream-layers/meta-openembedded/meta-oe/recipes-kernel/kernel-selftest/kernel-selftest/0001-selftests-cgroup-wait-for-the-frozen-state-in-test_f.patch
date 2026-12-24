@@ -1,0 +1,153 @@
+From 43430c7f97861f2f9e7b060b8712f537cb695f71 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Wed, 16 Dec 2026 05:04:46 -0800
+Subject: [PATCH] selftests/cgroup: wait for the frozen state in
+ test_freezer
+
+cg_freeze_wait() and cg_enter_and_wait_for_frozen() wake up on the first
+inotify event on cgroup.events and then check "frozen". kernfs sends the
+notifications from a workqueue, so the first event can be an older one:
+the "populated 1" from the task that was just moved into the cgroup.
+On a loaded host this happens often, and the test sees "frozen 0":
+
+  Cgroup /sys/fs/cgroup/cg_test_stopped isn't frozen
+  not ok 8 test_cgfreezer_stopped
+
+Neither helper reads the event, so poll() keeps returning at once and
+the retry loop in cg_enter_and_wait_for_frozen() can't wait for the
+next one.
+
+Add cg_wait_for_frozen(), which consumes each event and checks the state
+until it is the expected one, and use it in both helpers.
+
+test_cgfreezer_ptrace also checks "frozen 1" right after waitpid()
+returns for PTRACE_INTERRUPT. ptrace_stop() wakes up the tracer before
+the tracee calls cgroup_enter_frozen(), so the cgroup can still be
+unfrozen for a moment. Give it up to a second to settle.
+
+In a 4-vCPU KVM guest on a host with all CPUs busy, test_freezer failed
+15 of 20 runs (ptrace, stopped, vfork, tree, time_migrate). Draining the
+event fixed all but test_cgfreezer_ptrace, which failed 2 of 20 at its
+post-waitpid check.
+
+Upstream-Status: Pending
+AI-Generated: Uses Claude Code
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ tools/testing/selftests/cgroup/test_freezer.c | 68 ++++++++++++++-----
+ 1 file changed, 51 insertions(+), 17 deletions(-)
+
+diff --git a/tools/testing/selftests/cgroup/test_freezer.c b/tools/testing/selftests/cgroup/test_freezer.c
+index f28bb02..79fa4a7 100644
+--- a/tools/testing/selftests/cgroup/test_freezer.c
++++ b/tools/testing/selftests/cgroup/test_freezer.c
+@@ -44,6 +44,53 @@ static int cg_check_frozen(const char *cgroup, bool frozen)
+ 	return 0;
+ }
+ 
++/*
++ * Wait for cgroup.events to report the given frozen state. Any change of
++ * cgroup.events wakes up the inotify fd, and kernfs sends the notifications
++ * from a workqueue, so the event can be an older one, e.g. "populated 1"
++ * from the task that just entered the cgroup. Consume each event and check
++ * the state until it is the expected one.
++ */
++static int cg_wait_for_frozen(const char *cgroup, int fd, bool frozen)
++{
++	const char *state = frozen ? "frozen 1" : "frozen 0";
++	char buf[4096];
++	int attempts;
++
++	for (attempts = 0; attempts < 10; attempts++) {
++		if (cg_wait_for(fd))
++			return -1;
++
++		/* Consume the event, or poll() keeps returning at once */
++		if (read(fd, buf, sizeof(buf)) < 0)
++			return -1;
++
++		if (!cg_read_strstr(cgroup, "cgroup.events", state))
++			return 0;
++	}
++
++	return cg_check_frozen(cgroup, frozen);
++}
++
++/*
++ * Check that the cgroup is frozen, giving its tasks some time to re-enter
++ * the frozen state: a task leaves it briefly when it is woken up for a
++ * ptrace stop, and ptrace_stop() wakes up the tracer before the task
++ * enters the frozen state again.
++ */
++static int cg_check_frozen_settled(const char *cgroup)
++{
++	int attempts;
++
++	for (attempts = 0; attempts < 100; attempts++) {
++		if (!cg_read_strstr(cgroup, "cgroup.events", "frozen 1"))
++			return 0;
++		usleep(10000);
++	}
++
++	return cg_check_frozen(cgroup, true);
++}
++
+ /*
+  * Freeze the given cgroup.
+  */
+@@ -60,7 +107,6 @@ static int cg_enter_and_wait_for_frozen(const char *cgroup, int pid,
+ 					bool frozen)
+ {
+ 	int fd, ret = -1;
+-	int attempts;
+ 
+ 	fd = cg_prepare_for_wait(cgroup);
+ 	if (fd < 0)
+@@ -70,15 +116,7 @@ static int cg_enter_and_wait_for_frozen(const char *cgroup, int pid,
+ 	if (ret)
+ 		goto out;
+ 
+-	for (attempts = 0; attempts < 10; attempts++) {
+-		ret = cg_wait_for(fd);
+-		if (ret)
+-			break;
+-
+-		ret = cg_check_frozen(cgroup, frozen);
+-		if (ret)
+-			continue;
+-	}
++	ret = cg_wait_for_frozen(cgroup, fd, frozen);
+ 
+ out:
+ 	close(fd);
+@@ -104,11 +142,7 @@ static int cg_freeze_wait(const char *cgroup, bool freeze)
+ 		goto out;
+ 	}
+ 
+-	ret = cg_wait_for(fd);
+-	if (ret)
+-		goto out;
+-
+-	ret = cg_check_frozen(cgroup, freeze);
++	ret = cg_wait_for_frozen(cgroup, fd, freeze);
+ out:
+ 	close(fd);
+ 	return ret;
+@@ -616,7 +650,7 @@ static int test_cgfreezer_ptrace(const char *root)
+ 	 * Cgroup has to remain frozen, however the test task
+ 	 * is in traced state.
+ 	 */
+-	if (cg_check_frozen(cgroup, true))
++	if (cg_check_frozen_settled(cgroup))
+ 		goto cleanup;
+ 
+ 	if (ptrace(PTRACE_GETSIGINFO, pid, NULL, &siginfo))
+@@ -625,7 +659,7 @@ static int test_cgfreezer_ptrace(const char *root)
+ 	if (ptrace(PTRACE_DETACH, pid, NULL, NULL))
+ 		goto cleanup;
+ 
+-	if (cg_check_frozen(cgroup, true))
++	if (cg_check_frozen_settled(cgroup))
+ 		goto cleanup;
+ 
+ 	ret = KSFT_PASS;

@@ -1,0 +1,217 @@
+From 866ac7455329ac08bf570f76909a326f0dbba450 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Sat, 12 Dec 2026 06:13:05 -0800
+Subject: [PATCH] tests: edge-event: don't depend on event order in the seqno
+ tests
+
+The seqno tests in the core library and in the GLib bindings raise
+offsets 2 and 3 one millisecond apart and expect to read the event for
+offset 2 first. On a loaded QEMU guest the GLib test failed with the
+events swapped:
+
+  tests-edge-event.c:219:_gpiod_test_func_seqno: assertion failed (cb_data.first_offset == 2): (3 == 2)
+  tests-edge-event.c:223:_gpiod_test_func_seqno: assertion failed (cb_data.first_global_seqno == 1): (2 == 1)
+
+The sequence numbers themselves were right: offset 2 had global seqno 1
+and offset 3 had 2. The kernel assigns the global seqno in the hard
+interrupt handler (edge_irq_handler()) but queues the event from each
+line's interrupt thread (edge_irq_thread()), so events on two lines can
+be queued in a different order than their sequence numbers.
+
+Match the two events by offset instead of by arrival order, and keep
+checking that offset 2 got global seqno 1, offset 3 got 2, and that both
+have line seqno 1.
+
+Upstream-Status: Pending
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ bindings/glib/tests/tests-edge-event.c | 66 ++++++++++++-----------
+ tests/tests-edge-event.c               | 73 ++++++++++++--------------
+ 2 files changed, 70 insertions(+), 69 deletions(-)
+
+diff --git a/bindings/glib/tests/tests-edge-event.c b/bindings/glib/tests/tests-edge-event.c
+index 4368e0f..27b976d 100644
+--- a/bindings/glib/tests/tests-edge-event.c
++++ b/bindings/glib/tests/tests-edge-event.c
+@@ -114,38 +114,42 @@ GPIOD_TEST_CASE(read_both_events)
+ 
+ typedef struct {
+ 	gboolean failed;
+-	gboolean first;
+-	gboolean second;
+-	guint first_offset;
+-	guint second_offset;
+-	gulong first_line_seqno;
+-	gulong second_line_seqno;
+-	gulong first_global_seqno;
+-	gulong second_global_seqno;
++	guint num_events;
++	gboolean seen[2];
++	gulong line_seqno[2];
++	gulong global_seqno[2];
+ } SeqnoCallbackData;
+ 
++/*
++ * The kernel assigns the global sequence number in the hard interrupt handler
++ * but queues the event from the per-line interrupt thread, so edges on two
++ * lines may be read in either order. Match the events by offset.
++ */
+ static void on_seqno_edge_event(GpiodglibLineRequest *request G_GNUC_UNUSED,
+ 				GpiodglibEdgeEvent *event, gpointer data)
+ {
+ 	SeqnoCallbackData *cb_data = data;
++	guint offset, idx;
+ 
+-	if (!cb_data->first) {
+-		cb_data->first_offset =
+-			gpiodglib_edge_event_get_line_offset(event);
+-		cb_data->first_line_seqno =
+-			gpiodglib_edge_event_get_line_seqno(event);
+-		cb_data->first_global_seqno =
+-			gpiodglib_edge_event_get_global_seqno(event);
+-		cb_data->first = TRUE;
+-	} else {
+-		cb_data->second_offset =
+-			gpiodglib_edge_event_get_line_offset(event);
+-		cb_data->second_line_seqno =
+-			gpiodglib_edge_event_get_line_seqno(event);
+-		cb_data->second_global_seqno =
+-			gpiodglib_edge_event_get_global_seqno(event);
+-		cb_data->second = TRUE;
++	offset = gpiodglib_edge_event_get_line_offset(event);
++	if (offset != 2 && offset != 3) {
++		g_test_fail_printf("unexpected edge event on offset %u", offset);
++		cb_data->failed = TRUE;
++		return;
+ 	}
++
++	idx = offset - 2;
++	if (cb_data->seen[idx]) {
++		g_test_fail_printf("duplicate edge event on offset %u", offset);
++		cb_data->failed = TRUE;
++		return;
++	}
++
++	cb_data->line_seqno[idx] = gpiodglib_edge_event_get_line_seqno(event);
++	cb_data->global_seqno[idx] =
++		gpiodglib_edge_event_get_global_seqno(event);
++	cb_data->seen[idx] = TRUE;
++	cb_data->num_events++;
+ }
+ 
+ static gpointer rising_edge_events_on_two_offsets(gpointer data)
+@@ -210,16 +214,16 @@ GPIOD_TEST_CASE(seqno)
+ 			      rising_edge_events_on_two_offsets, sim);
+ 	g_thread_ref(thread);
+ 
+-	while (!cb_data.failed && (!cb_data.first || !cb_data.second))
++	while (!cb_data.failed && cb_data.num_events < 2)
+ 		g_main_context_iteration(NULL, TRUE);
+ 
+ 	g_source_remove(timeout_id);
+ 	g_thread_join(thread);
+ 
+-	g_assert_cmpuint(cb_data.first_offset, ==, 2);
+-	g_assert_cmpuint(cb_data.second_offset, ==, 3);
+-	g_assert_cmpuint(cb_data.first_line_seqno, ==, 1);
+-	g_assert_cmpuint(cb_data.second_line_seqno, ==, 1);
+-	g_assert_cmpuint(cb_data.first_global_seqno, ==, 1);
+-	g_assert_cmpuint(cb_data.second_global_seqno, ==, 2);
++	g_assert_true(cb_data.seen[0]);
++	g_assert_true(cb_data.seen[1]);
++	g_assert_cmpuint(cb_data.line_seqno[0], ==, 1);
++	g_assert_cmpuint(cb_data.line_seqno[1], ==, 1);
++	g_assert_cmpuint(cb_data.global_seqno[0], ==, 1);
++	g_assert_cmpuint(cb_data.global_seqno[1], ==, 2);
+ }
+diff --git a/tests/tests-edge-event.c b/tests/tests-edge-event.c
+index 6c7ce20..4ad12c0 100644
+--- a/tests/tests-edge-event.c
++++ b/tests/tests-edge-event.c
+@@ -458,7 +458,9 @@ GPIOD_TEST_CASE(seqno)
+ 	g_autoptr(GThread) thread = NULL;
+ 	g_autoptr(struct_gpiod_edge_event_buffer) buffer = NULL;
+ 	struct gpiod_edge_event *event;
+-	gint ret;
++	gboolean seen[2] = { FALSE, FALSE };
++	guint offset;
++	gint ret, i;
+ 
+ 	chip = gpiod_test_open_chip_or_fail(g_gpiosim_chip_get_dev_path(sim));
+ 	settings = gpiod_test_create_line_settings_or_fail();
+@@ -477,43 +479,38 @@ GPIOD_TEST_CASE(seqno)
+ 			      rising_edge_events_on_two_offsets, sim);
+ 	g_thread_ref(thread);
+ 
+-	/* First event. */
+-
+-	ret = gpiod_line_request_wait_edge_events(request, 1000000000);
+-	g_assert_cmpint(ret, >, 0);
+-	gpiod_test_join_thread_and_return_if_failed(thread);
+-
+-	ret = gpiod_line_request_read_edge_events(request, buffer, 1);
+-	g_assert_cmpint(ret, ==, 1);
+-	gpiod_test_join_thread_and_return_if_failed(thread);
+-
+-	g_assert_cmpuint(gpiod_edge_event_buffer_get_num_events(buffer), ==, 1);
+-	event = gpiod_edge_event_buffer_get_event(buffer, 0);
+-	g_assert_nonnull(event);
+-	gpiod_test_join_thread_and_return_if_failed(thread);
+-
+-	g_assert_cmpuint(gpiod_edge_event_get_line_offset(event), ==, 2);
+-	g_assert_cmpuint(gpiod_edge_event_get_global_seqno(event), ==, 1);
+-	g_assert_cmpuint(gpiod_edge_event_get_line_seqno(event), ==, 1);
+-
+-	/* Second event. */
+-
+-	ret = gpiod_line_request_wait_edge_events(request, 1000000000);
+-	g_assert_cmpint(ret, >, 0);
+-	gpiod_test_join_thread_and_return_if_failed(thread);
+-
+-	ret = gpiod_line_request_read_edge_events(request, buffer, 1);
+-	g_assert_cmpint(ret, ==, 1);
+-	gpiod_test_join_thread_and_return_if_failed(thread);
+-
+-	g_assert_cmpuint(gpiod_edge_event_buffer_get_num_events(buffer), ==, 1);
+-	event = gpiod_edge_event_buffer_get_event(buffer, 0);
+-	g_assert_nonnull(event);
+-	gpiod_test_join_thread_and_return_if_failed(thread);
+-
+-	g_assert_cmpuint(gpiod_edge_event_get_line_offset(event), ==, 3);
+-	g_assert_cmpuint(gpiod_edge_event_get_global_seqno(event), ==, 2);
+-	g_assert_cmpuint(gpiod_edge_event_get_line_seqno(event), ==, 1);
++	/*
++	 * The kernel assigns the global sequence number in the hard interrupt
++	 * handler but queues the event from the per-line interrupt thread, so
++	 * the two events may be read in either order. Match them by offset.
++	 */
++	for (i = 0; i < 2; i++) {
++		ret = gpiod_line_request_wait_edge_events(request, 1000000000);
++		g_assert_cmpint(ret, >, 0);
++		gpiod_test_join_thread_and_return_if_failed(thread);
++
++		ret = gpiod_line_request_read_edge_events(request, buffer, 1);
++		g_assert_cmpint(ret, ==, 1);
++		gpiod_test_join_thread_and_return_if_failed(thread);
++
++		g_assert_cmpuint(gpiod_edge_event_buffer_get_num_events(buffer),
++				 ==, 1);
++		event = gpiod_edge_event_buffer_get_event(buffer, 0);
++		g_assert_nonnull(event);
++		gpiod_test_join_thread_and_return_if_failed(thread);
++
++		offset = gpiod_edge_event_get_line_offset(event);
++		g_assert_true(offset == 2 || offset == 3);
++		gpiod_test_join_thread_and_return_if_failed(thread);
++		g_assert_false(seen[offset - 2]);
++		gpiod_test_join_thread_and_return_if_failed(thread);
++		seen[offset - 2] = TRUE;
++
++		g_assert_cmpuint(gpiod_edge_event_get_global_seqno(event), ==,
++				 offset - 1);
++		g_assert_cmpuint(gpiod_edge_event_get_line_seqno(event), ==, 1);
++		gpiod_test_join_thread_and_return_if_failed(thread);
++	}
+ 
+ 	g_thread_join(thread);
+ }

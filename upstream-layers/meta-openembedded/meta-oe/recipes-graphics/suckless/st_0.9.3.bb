@@ -1,7 +1,7 @@
 SECTION = "shadow"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=703e9835709f45ee7b81082277f1daec"
-SRC_URI = "http://dl.suckless.org/${BPN}/${BP}.tar.gz"
+SRC_URI = "https://dl.suckless.org/${BPN}/${BP}.tar.gz"
 
 inherit pkgconfig features_check
 

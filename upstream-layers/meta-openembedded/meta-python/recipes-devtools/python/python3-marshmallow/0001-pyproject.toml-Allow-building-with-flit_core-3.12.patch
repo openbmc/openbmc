@@ -1,0 +1,25 @@
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Tue, 1 Dec 2026 23:00:00 -0800
+Subject: [PATCH] pyproject.toml: Allow building with flit_core 3.12
+
+marshmallow 4.4.0 raised the build requirement to flit_core>=4,<5, but
+oe-core still ships flit_core 3.12, which handles the static [project]
+metadata used here. Accept both 3.12 and 4.x.
+
+Upstream-Status: Inappropriate [oe-core specific]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ pyproject.toml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -55,7 +55,7 @@
+ exclude-newer = "1 week"
+ 
+ [build-system]
+-requires = ["flit_core>=4,<5"]
++requires = ["flit_core>=3.12,<5"]
+ build-backend = "flit_core.buildapi"
+ 
+ [tool.flit.sdist]

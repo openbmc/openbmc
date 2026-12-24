@@ -29,10 +29,10 @@ inherit go systemd pkgconfig features_check
 
 # Go based binaries do not handle being stripped
 INHIBIT_PACKAGE_STRIP = "1"
-INHIBIT_SYSROOT_STRIP = "1"
+INHIBIT_SYSROOT_STRIP = True
 
 # network is required by go to get dependent packages
-do_compile[network] = "1"
+do_compile[network] = True
 
 # Need to build etcd out of where it is extracted to
 # Need to directly call build script vs. "make build"

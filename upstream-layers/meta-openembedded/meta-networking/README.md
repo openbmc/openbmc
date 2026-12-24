@@ -30,6 +30,20 @@ URI: git://git.openembedded.org/meta-openembedded
 subdirectory: meta-python
 branch: master
 
+Contributing
+-------------------------
+
+The meta-openembedded mailing list
+(openembedded-devel@lists.openembedded.org) is used for questions,
+comments and patch review. It is subscriber only, so please register
+before posting.
+
+Send pull requests to openembedded-devel@lists.openembedded.org with
+'[meta-networking]' in the subject.
+
+When sending single patches, please use something like:
+git send-email -M30% -C --find-copies-harder -1 --to=openembedded-devel@lists.openembedded.org --subject-prefix='meta-networking][PATCH'
+
 Maintenance
 -----------
 Layer maintainers: Khem Raj <raj.khem@gmail.com>

@@ -10,7 +10,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=687ea108478d26152ae46eb29d9d1545"
 
 DEPENDS += "groff-native"
 
-SRC_URI = "http://prdownloads.sourceforge.net/scsirastools/scsirastools-${PV}.tar.gz \
+SRC_URI = "https://prdownloads.sourceforge.net/scsirastools/scsirastools-${PV}.tar.gz \
            file://mdadm.patch;apply=no \
            file://print-format.patch \
 "

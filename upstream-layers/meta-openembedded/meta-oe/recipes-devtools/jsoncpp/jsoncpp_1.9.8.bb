@@ -21,10 +21,10 @@ SRC_URI = "git://github.com/open-source-parsers/jsoncpp;branch=master;protocol=h
 inherit cmake ptest
 
 EXTRA_OECMAKE += "-DBUILD_SHARED_LIBS=ON -DBUILD_OBJECT_LIBS=OFF \
-                  ${@bb.utils.contains('PTEST_ENABLED', '1', '-DJSONCPP_WITH_TESTS=ON -DJSONCPP_WITH_POST_BUILD_UNITTEST=OFF', '-DJSONCPP_WITH_TESTS=OFF', d)} \
+                  ${@'-DJSONCPP_WITH_TESTS=ON -DJSONCPP_WITH_POST_BUILD_UNITTEST=OFF' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else '-DJSONCPP_WITH_TESTS=OFF'} \
                   "
 
-DEPENDS += "${@bb.utils.contains('PTEST_ENABLED', '1', 'rsync-native', '', d)}"
+DEPENDS += "${@'rsync-native' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 RDEPENDS:${PN}-ptest += "cmake python3-core"
 
 do_install_ptest () {

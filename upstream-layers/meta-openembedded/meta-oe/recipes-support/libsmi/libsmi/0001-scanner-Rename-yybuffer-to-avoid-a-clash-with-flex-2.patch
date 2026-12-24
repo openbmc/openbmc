@@ -1,0 +1,113 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Tue, 15 Dec 2026 15:11:43 -0800
+Subject: [PATCH] scanner: Rename yybuffer to avoid a clash with flex 2.7
+
+flex 2.7 defines yybuffer as a type in the generated scanner, so the
+static yybuffer array in the scanner-*.l files no longer compiles:
+
+  scanner-smi.l:81:24: error: redefinition of 'yybuffer' as different kind of symbol
+
+Rename the array to lexBufferStack.
+
+Upstream-Status: Pending
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ lib/scanner-smi.l   | 6 +++---
+ lib/scanner-sming.l | 6 +++---
+ lib/scanner-yang.l  | 6 +++---
+ 3 files changed, 9 insertions(+), 9 deletions(-)
+
+diff --git a/lib/scanner-smi.l b/lib/scanner-smi.l
+index c6c6e236..134d811f 100644
+--- a/lib/scanner-smi.l
++++ b/lib/scanner-smi.l
+@@ -78,7 +78,7 @@
+ #define yylval (*lvalp)
+ 
+ 
+-static YY_BUFFER_STATE yybuffer[MAX_LEX_DEPTH];
++static YY_BUFFER_STATE lexBufferStack[MAX_LEX_DEPTH];
+ 
+ static int lexDepth = 0; 
+ 
+@@ -89,7 +89,7 @@ smiEnterLexRecursion(FILE *file)
+     if (lexDepth >= MAX_LEX_DEPTH) {
+ 	return (-1);
+     }
+-    yybuffer[lexDepth++] = YY_CURRENT_BUFFER;
++    lexBufferStack[lexDepth++] = YY_CURRENT_BUFFER;
+     yy_switch_to_buffer(yy_create_buffer(file, YY_BUF_SIZE));
+     return (lexDepth);
+ }
+@@ -100,7 +100,7 @@ void
+ smiLeaveLexRecursion(void)
+ {    
+     yy_delete_buffer(YY_CURRENT_BUFFER);
+-    yy_switch_to_buffer(yybuffer[--lexDepth]);
++    yy_switch_to_buffer(lexBufferStack[--lexDepth]);
+ }
+ 
+ 
+diff --git a/lib/scanner-sming.l b/lib/scanner-sming.l
+index fc57408f..5b1c2014 100644
+--- a/lib/scanner-sming.l
++++ b/lib/scanner-sming.l
+@@ -64,7 +64,7 @@
+ #define yylval (*lvalp)
+ 
+ 
+-static YY_BUFFER_STATE yybuffer[MAX_LEX_DEPTH];
++static YY_BUFFER_STATE lexBufferStack[MAX_LEX_DEPTH];
+ 
+ static int lexDepth = 0; 
+ 
+@@ -75,7 +75,7 @@ smingEnterLexRecursion(FILE *file)
+     if (lexDepth >= MAX_LEX_DEPTH) {
+ 	return (-1);
+     }
+-    yybuffer[lexDepth++] = YY_CURRENT_BUFFER;
++    lexBufferStack[lexDepth++] = YY_CURRENT_BUFFER;
+     yy_switch_to_buffer(yy_create_buffer(file, YY_BUF_SIZE));
+     return (lexDepth);
+ }
+@@ -86,7 +86,7 @@ void
+ smingLeaveLexRecursion(void)
+ {    
+     yy_delete_buffer(YY_CURRENT_BUFFER);
+-    yy_switch_to_buffer(yybuffer[--lexDepth]);
++    yy_switch_to_buffer(lexBufferStack[--lexDepth]);
+ }
+ 
+ 
+diff --git a/lib/scanner-yang.l b/lib/scanner-yang.l
+index 250892b5..39f7dad7 100644
+--- a/lib/scanner-yang.l
++++ b/lib/scanner-yang.l
+@@ -73,7 +73,7 @@
+ #define yylval (*lvalp)
+ 
+ 
+-static YY_BUFFER_STATE yybuffer[MAX_LEX_DEPTH];
++static YY_BUFFER_STATE lexBufferStack[MAX_LEX_DEPTH];
+ 
+ static int lexDepth = 0; 
+ 
+@@ -84,7 +84,7 @@ yangEnterLexRecursion(FILE *file)
+     if (lexDepth >= MAX_LEX_DEPTH) {
+ 	return (-1);
+     }
+-    yybuffer[lexDepth++] = YY_CURRENT_BUFFER;
++    lexBufferStack[lexDepth++] = YY_CURRENT_BUFFER;
+     yy_switch_to_buffer(yy_create_buffer(file, YY_BUF_SIZE));
+     return (lexDepth);
+ }
+@@ -95,7 +95,7 @@ void
+ yangLeaveLexRecursion(void)
+ {    
+     yy_delete_buffer(YY_CURRENT_BUFFER);
+-    yy_switch_to_buffer(yybuffer[--lexDepth]);
++    yy_switch_to_buffer(lexBufferStack[--lexDepth]);
+ }
+     
+ %}

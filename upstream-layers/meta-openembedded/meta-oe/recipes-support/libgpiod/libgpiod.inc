@@ -12,7 +12,7 @@ SRC_URI += " \
 # Enable cxx bindings by default.
 PACKAGECONFIG ?= " \
     cxx \
-    ${@bb.utils.contains('PTEST_ENABLED', '1', 'tests', '', d)} \
+    ${@'tests' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
 "
 
 PACKAGES =+ "${PN}-tools libgpiodcxx"

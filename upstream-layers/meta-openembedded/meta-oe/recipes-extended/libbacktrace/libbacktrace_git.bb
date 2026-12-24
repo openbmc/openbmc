@@ -11,10 +11,10 @@ DEPENDS += "libunwind"
 SRC_URI = "git://github.com/ianlancetaylor/libbacktrace;protocol=https;branch=master"
 
 PV = "1.0+git"
-SRCREV = "9ae4f4ae4481b1e69d38ed810980d33103544613"
+SRCREV = "0b9b49cf4a2c9229fc052d6716e1528b2f23e91a"
 
 # The current PV is not a git tag but a README content
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 inherit autotools

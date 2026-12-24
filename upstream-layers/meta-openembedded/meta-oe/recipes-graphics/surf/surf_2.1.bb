@@ -10,7 +10,7 @@ DEPENDS = "webkitgtk3 gtk+3 glib-2.0 gcr3"
 REQUIRED_DISTRO_FEATURES = "x11 opengl"
 
 SRCREV = "48517e586cdc98bc1af7115674b554cc70c8bc2e"
-SRC_URI = "git://git.suckless.org/surf;branch=surf-webkit2 \
+SRC_URI = "git://git.suckless.org/surf;protocol=https;branch=surf-webkit2 \
            file://0001-config.mk-Fix-compiler-and-linker.patch \
            "
 inherit pkgconfig features_check

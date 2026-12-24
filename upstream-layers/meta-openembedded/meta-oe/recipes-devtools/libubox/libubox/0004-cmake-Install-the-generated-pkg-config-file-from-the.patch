@@ -1,0 +1,59 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Sat, 28 Nov 2026 17:13:40 -0800
+Subject: [PATCH] cmake: Install the generated pkg-config file from the build
+ directory
+
+CONFIGURE_FILE() writes libubox.pc relative to the build directory, but
+INSTALL(FILES libubox.pc) looks for it in the source directory, so an
+out-of-tree build fails in the install step. Use the binary directory
+path for both, install it to CMAKE_INSTALL_LIBDIR, and take prefix,
+libdir and includedir from the CMake install paths instead of
+hard-coding /usr/lib.
+
+Upstream-Status: Pending
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ CMakeLists.txt | 8 +++++---
+ libubox.pc.in  | 6 +++---
+ 2 files changed, 8 insertions(+), 6 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 8bfc723..61163e8 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -36,14 +36,16 @@ IF(NOT HAVE_GETTIME OR NOT HAVE_SHM)
+ 	ENDIF()
+ ENDIF()
+ 
++INCLUDE(GNUInstallDirs)
++
+ CONFIGURE_FILE(
+     libubox.pc.in
+-    libubox.pc
++    ${CMAKE_CURRENT_BINARY_DIR}/libubox.pc
+     @ONLY
+ )
+ 
+-INSTALL(FILES libubox.pc
+-	DESTINATION lib/pkgconfig
++INSTALL(FILES ${CMAKE_CURRENT_BINARY_DIR}/libubox.pc
++	DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
+ )
+ FILE(GLOB headers *.h)
+ LIST(FILTER headers EXCLUDE REGEX "-priv.h$" )
+diff --git a/libubox.pc.in b/libubox.pc.in
+index 43c3ebc..29e69be 100644
+--- a/libubox.pc.in
++++ b/libubox.pc.in
+@@ -1,7 +1,7 @@
+-prefix=/usr
++prefix=@CMAKE_INSTALL_PREFIX@
+ exec_prefix=${prefix}
+-libdir=${exec_prefix}/lib
+-includedir=${prefix}/include
++libdir=@CMAKE_INSTALL_FULL_LIBDIR@
++includedir=@CMAKE_INSTALL_FULL_INCLUDEDIR@
+ 
+ Name: libubox
+ Description: OpenWrt basic utility library

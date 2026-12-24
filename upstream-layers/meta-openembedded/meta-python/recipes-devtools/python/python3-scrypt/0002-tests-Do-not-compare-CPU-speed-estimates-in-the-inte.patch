@@ -1,0 +1,45 @@
+From 57e73876f4bccd34ba27bfe96a502bbbe05c291a Mon Sep 17 00:00:00 2001
+From: Khem Raj <raj.khem@gmail.com>
+Date: Tue, 1 Dec 2026 09:53:00 -0800
+Subject: [PATCH] tests: Do not compare CPU speed estimates in the integration
+ test
+
+test_integration_between_functions picks parameters for maxtime=1.0
+and then checks them against maxtime=2.0. pickparams() and checkparams()
+each measure CPU speed with scryptenc_cpuperf(), which times work only
+until the monotonic clock ticks, a single small scrypt with a 1ns clock.
+If the process is preempted during either measurement, the estimates
+can differ by far more than 2x and checkparams() fails with
+"decrypting file would take too long". This shows up on loaded CI
+machines and VMs, and a larger margin does not fix it
+(maxtime=10.0 still failed under load).
+
+Pass maxtime=inf so the integration test only checks that the picked
+parameters are valid and fit the memory limit; the time limit is
+covered by the dedicated checkparams tests.
+
+Upstream-Status: Submitted [https://github.com/holgern/py-scrypt/pull/26]
+Signed-off-by: Khem Raj <raj.khem@gmail.com>
+---
+ scrypt/tests/test_params_functions.py | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/scrypt/tests/test_params_functions.py b/scrypt/tests/test_params_functions.py
+index 6957def..55789ca 100644
+--- a/scrypt/tests/test_params_functions.py
++++ b/scrypt/tests/test_params_functions.py
+@@ -134,8 +134,12 @@ class TestParamFunctions(unittest.TestCase):
+         # Pick optimal parameters given constraints
+         logN, r, p = pickparams(maxmem=1024 * 1024 * 100, maxtime=1.0)
+ 
+-        # Parameters should be valid (maxtime is not accurate here, just for testing)
+-        result = checkparams(logN, r, p, maxmem=1024 * 1024 * 100, maxtime=2.0)
++        # Parameters should be valid. Each call measures CPU speed on its
++        # own and the estimate is noisy, so only compare against the memory
++        # limit here; the time limit is covered by the other tests.
++        result = checkparams(
++            logN, r, p, maxmem=1024 * 1024 * 100, maxtime=float("inf")
++        )
+         self.assertEqual(result, 0)
+ 
+ 

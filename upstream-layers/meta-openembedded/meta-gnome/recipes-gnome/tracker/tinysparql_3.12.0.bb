@@ -38,7 +38,7 @@ EXTRA_OEMESON = " \
     -Dsystemd_user_services=${@bb.utils.contains('DISTRO_FEATURES', 'systemd', 'true', 'false', d)} \
     -Dsystemd_user_services_dir=${systemd_user_unitdir} \
     -Dtests=false \
-    ${@bb.utils.contains('GI_DATA_ENABLED', 'True', '-Dvapi=enabled', '-Dvapi=disabled', d)} \
+    ${@'-Dvapi=enabled' if d.getBool('GI_DATA_ENABLED') else '-Dvapi=disabled'} \
 "
 
 GIR_MESON_ENABLE_FLAG = 'enabled'

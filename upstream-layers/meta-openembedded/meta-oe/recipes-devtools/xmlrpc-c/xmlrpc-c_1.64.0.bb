@@ -15,7 +15,7 @@ SRCREV = "8ce36bce2438df9b02fcaafd19efa90a56426601"
 
 # The github mirror carries no tags, and upstream releases on SourceForge use a
 # different (1.NN.PP) numbering than this recipe's PV, so track new commits.
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 S = "${UNPACKDIR}/${BP}/advanced"
 
@@ -49,4 +49,4 @@ do_install:append:class-target() {
 
 BBCLASSEXTEND = "native"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True

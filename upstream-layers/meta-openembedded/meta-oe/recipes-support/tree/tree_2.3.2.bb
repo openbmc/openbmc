@@ -12,7 +12,7 @@ CFLAGS += "-Wall -DLINUX -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64"
 
 EXTRA_OEMAKE = "CC='${CC}' CFLAGS='${CFLAGS}' LDFLAGS='${LDFLAGS}'"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 do_install() {
     install -d ${D}${bindir}

@@ -31,5 +31,5 @@ do_scancode_oss() {
 }
 
 do_scancode_oss[recrdeptask] = "do_scancode_oss do_scancode"
-do_scancode_oss[nostamp] = "1"
+do_scancode_oss[nostamp] = True
 addtask do_scancode_oss after do_scancode

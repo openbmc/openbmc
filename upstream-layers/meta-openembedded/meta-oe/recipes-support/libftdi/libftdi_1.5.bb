@@ -12,7 +12,7 @@ LIC_FILES_CHKSUM = "\
 DEPENDS = "libusb1 python3 swig-native"
 
 SRC_URI = "\
-    http://www.intra2net.com/en/developer/${BPN}/download/${BPN}1-${PV}.tar.bz2 \
+    https://www.intra2net.com/en/developer/${BPN}/download/${BPN}1-${PV}.tar.bz2 \
     file://CMakeLists-txt-fix-paths-when-FTDIPP-is-set.patch \
     file://0001-CMake-bump-the-minimal-required-version-to-2.8.12.patch \
     file://0002-CMake-require-2.8.12-for-cmake_example.patch \

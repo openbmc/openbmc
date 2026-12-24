@@ -5,7 +5,7 @@ LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=4d21efa1bb2a186360dde4035f860682"
 HOMEPAGE = "http://smstools3.kekekasvi.com"
 
-SRC_URI = "http://smstools3.kekekasvi.com/packages/${BP}.tar.gz \
+SRC_URI = "https://smstools3.kekekasvi.com/packages/${BP}.tar.gz \
            file://sms_binpath.patch \
            file://scripts_no_bash.patch \
            file://0001-Make-extern-declarations-to-avoid-duplicate-var-defi.patch \

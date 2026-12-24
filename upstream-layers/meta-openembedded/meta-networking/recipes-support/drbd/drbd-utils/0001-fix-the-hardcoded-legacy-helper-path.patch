@@ -22,23 +22,19 @@ Signed-off-by: Haiqing Bai <haiqing.bai@windriver.com>
  user/v9/drbdtool_common.c | 3 +--
  2 files changed, 2 insertions(+), 2 deletions(-)
 
-diff --git a/user/v9/Makefile.in b/user/v9/Makefile.in
-index fa12f79..980c67c 100644
 --- a/user/v9/Makefile.in
 +++ b/user/v9/Makefile.in
-@@ -70,6 +70,7 @@ CFLAGS += -DKEYUTILS
+@@ -69,6 +69,7 @@
+ ifeq ($(WITH_KEYUTILS),yes)
+ CFLAGS += -DKEYUTILS
  endif
- ifeq ($(WITH_84_SUPPORT),yes)
- CFLAGS += -DWITH_84_SUPPORT
 +CFLAGS += -DDRBD_LEGACY_LIB_DIR=\"$(LIBDIR)\"
- endif
- CFLAGS += $(EXTRA_CFLAGS)
- 
-diff --git a/user/v9/drbdtool_common.c b/user/v9/drbdtool_common.c
-index d07d054..ea95a16 100644
+ ifneq ($(filter local package,$(ENABLE_COVERAGE)),)
+ CFLAGS += --coverage
+ LDFLAGS += --coverage
 --- a/user/v9/drbdtool_common.c
 +++ b/user/v9/drbdtool_common.c
-@@ -332,8 +332,7 @@ void add_component_to_path(const char *path)
+@@ -407,8 +407,7 @@
  
  void add_lib_drbd_to_path(void)
  {
@@ -48,6 +44,3 @@ index d07d054..ea95a16 100644
  }
  
  /* from linux/crypto/crc32.c */
--- 
-2.53.0
-

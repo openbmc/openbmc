@@ -10,7 +10,7 @@ DEPENDS = " \
 "
 PV = "2.0.4+git"
 
-SRC_URI = "http://deb.debian.org/debian/pool/main/o/obconf/obconf_2.0.4+git20150213.orig.tar.xz \
+SRC_URI = "https://deb.debian.org/debian/pool/main/o/obconf/obconf_2.0.4+git20150213.orig.tar.xz \
            file://0001-Fix-function-protype-visibility.patch"
 SRC_URI[sha256sum] = "2c8837de833a4f2859ddf06e512d7d96d9a7623f90f95d1137779c69e9209feb"
 

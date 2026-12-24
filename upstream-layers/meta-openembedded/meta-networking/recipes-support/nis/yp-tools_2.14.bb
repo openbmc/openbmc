@@ -13,7 +13,7 @@ and ypdomainname. \
 This is the final IPv4-only version of yp-tools. \
 "
 
-SRC_URI = "http://www.linux-nis.org/download/yp-tools/${BP}.tar.bz2 \
+SRC_URI = "https://www.linux-nis.org/download/yp-tools/${BP}.tar.bz2 \
            file://domainname.service \
 "
 SRC_URI[md5sum] = "ba1f121c17e3ad65368be173b977cd13"

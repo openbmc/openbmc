@@ -1,0 +1,49 @@
+From 11b7485d904da0fe2c5f3dc9bc71285a99b57f05 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Fri, 4 Dec 2026 18:30:56 -0800
+Subject: [PATCH] tests: Look up thread stats by thread id in
+ test_context_cbks_reset_to_default
+
+The test assumed ThreadA, which burns 50ms of CPU, sorts before the main
+thread by ttot. The main thread also accumulates CPU time while gevent
+creates its hub for the greenlet, and on a slow or loaded machine (e.g.
+a QEMU guest) that can exceed 50ms, swapping the order:
+
+  AssertionError: 140529029749696 != 140528074962624
+
+Match the stats to threads by tid instead of relying on the sort order.
+
+Upstream-Status: Submitted [https://github.com/sumerc/yappi/pull/224]
+
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ tests/test_gevent.py | 13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/tests/test_gevent.py b/tests/test_gevent.py
+index ed9e6ae..882d51a 100644
+--- a/tests/test_gevent.py
++++ b/tests/test_gevent.py
+@@ -151,13 +151,18 @@ class TestAPI(GeventTest):
+             len(tstats), 2, "Incorrect number of contexts captured"
+         )
+ 
+-        # First stat should be of threadA since it is sorted by ttot
+-        statsA = tstats[0]
++        # Look the stats up by thread id: the main thread can use more CPU
++        # than threadA (e.g. while gevent creates its hub), so the ttot
++        # order is not fixed.
++        stats = {s.tid: s for s in tstats}
++        main_thread = threading.current_thread()
++        self.assertEqual(set(stats), {t.ident, main_thread.ident})
++
++        statsA = stats[t.ident]
+         self.assertEqual(statsA.tid, t.ident)
+         self.assertEqual(statsA.name, t.__class__.__name__)
+ 
+-        statsMain = tstats[1]
+-        main_thread = threading.current_thread()
++        statsMain = stats[main_thread.ident]
+         self.assertEqual(statsMain.tid, main_thread.ident)
+         self.assertEqual(statsMain.name, main_thread.__class__.__name__)
+ 

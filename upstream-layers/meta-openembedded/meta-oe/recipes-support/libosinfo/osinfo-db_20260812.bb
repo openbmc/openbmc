@@ -15,6 +15,6 @@ inherit allarch autotools-brokensep
 
 EXTRA_OEMAKE = "OSINFO_DB_TARGET='--dir ${datadir}/osinfo'"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 FILES:${PN} = "${datadir}/osinfo"

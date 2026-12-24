@@ -4,7 +4,7 @@ devices that are constrained their resources such as computing power, \
 RF range, memory, bandwith, or network packet sizes."
 HOMEPAGE = "https://libcoap.net/"
 
-LICENSE = "BSD-2-Clause AND BSD-3-Clause"
+LICENSE = "BSD-2-Clause AND BSD-1-Clause AND BSD-3-Clause"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=05d17535846895e23ea4c79b16a9e904"
 
 SRC_URI = "git://github.com/obgm/libcoap.git;branch=release-4.3.5-patches;protocol=https;tag=v${PV} \
@@ -24,7 +24,7 @@ DEPENDS += "ctags-native"
 
 PACKAGECONFIG ?= "\
     async openssl tcp \
-    ${@bb.utils.contains('PTEST_ENABLED', '1', 'tests', '', d)} \
+    ${@'tests' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
 "
 PACKAGECONFIG[async] = "--enable-async,--disable-async"
 PACKAGECONFIG[gnutls] = "--with-gnutls,--without-gnutls,gnutls,,,openssl mbedtls wolfssl"
@@ -43,7 +43,7 @@ EXTRA_OECONF = "\
 "
 
 python () {
-    if d.getVar('PTEST_ENABLED') == "1":
+    if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False):
         d.setVar('DISABLE_STATIC', '')
 }
 

@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "H. Peter Anvin" <hpa@zytor.com>
+Date: Mon, 12 Oct 2026 13:50:12 -0700
+Subject: [PATCH] autoconf: add AC_CONFIG_MACRO_DIRS for autoreconf benefit
+
+The official way to build configure is with the included "autogen.sh"
+script, but this way "autoreconf" works too.
+
+Reported-by: Xose Vazquez Perez <xose.vazquez@gmail.com>
+Fixes: https://github.com/hpax/tftp-hpa/issues/5
+Signed-off-by: H. Peter Anvin <hpa@zytor.com>
+
+Upstream-Status: Backport [https://git.kernel.org/pub/scm/network/tftp/tftp-hpa.git/commit/?id=563db263a5fe38c7eaf26207e8f0f501e44989c0]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ configure.ac | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/configure.ac b/configure.ac
+index 62d0607..3e909f2 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -11,6 +11,7 @@ AC_INIT
+ AC_CONFIG_SRCDIR([MRULES])
+ AC_PREFIX_DEFAULT([/usr])
+ AC_CONFIG_AUX_DIR([autoconf/helpers])
++AC_CONFIG_MACRO_DIRS([autoconf/m4])
+ 
+ dnl This prevents us from running Wine and thinking we are not
+ dnl cross-compiling when in fact we are; running Wine here is at

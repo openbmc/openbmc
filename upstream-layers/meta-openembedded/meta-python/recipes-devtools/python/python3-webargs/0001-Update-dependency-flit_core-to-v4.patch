@@ -1,0 +1,22 @@
+From: "renovate[bot]" <29139614+renovate[bot]@users.noreply.github.com>
+Date: Tue, 1 Sep 2026 00:32:47 +0000
+Subject: [PATCH] Update dependency flit_core to v4
+
+[Only the flit_core build requirement is backported.]
+
+Upstream-Status: Backport [https://github.com/marshmallow-code/webargs/commit/bb5d94cfbd1042cde63b7dee092abf5ddecfe279]
+Signed-off-by: Tim Orling <tim.orling@konsulko.com>
+---
+diff --git a/pyproject.toml b/pyproject.toml
+index af05b85..ef8138d 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -84,7 +84,7 @@ docs = [
+ dev = ["webargs[tests]", "tox", "pre-commit>=3.5,<5.0"]
+ 
+ [build-system]
+-requires = ["flit_core<4"]
++requires = ["flit_core<5"]
+ build-backend = "flit_core.buildapi"
+ 
+ [tool.flit.sdist]

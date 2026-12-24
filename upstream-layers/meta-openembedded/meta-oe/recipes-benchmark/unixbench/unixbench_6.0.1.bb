@@ -12,7 +12,7 @@ SRCREV = "e949d4402f76b4bc9b7b114418faace882f0ef12"
 
 UPSTREAM_CHECK_GITTAGREGEX = "v(?P<pver>\d+(\.\d+)+)"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 RDEPENDS:${PN} += " \
     perl \

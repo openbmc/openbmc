@@ -11,7 +11,7 @@ SRC_URI = "git://github.com/EionRobb/funyahoo-plusplus;branch=master;protocol=ht
 SRCREV = "fbbd9c591100aa00a0487738ec7b6acd3d924b3f"
 
 # Upstream repo does not tag
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 do_compile() {

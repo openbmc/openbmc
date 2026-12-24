@@ -7,7 +7,7 @@ RDEPENDS:${PN} = "hwdata"
 
 inherit meson gobject-introspection gi-docgen gettext vala pkgconfig
 
-PACKAGECONFIG:class-target ??= "${@bb.utils.contains('GI_DATA_ENABLED', 'True', 'vapi', '', d)}"
+PACKAGECONFIG:class-target ??= "${@'vapi' if d.getBool('GI_DATA_ENABLED') else ''}"
 PACKAGECONFIG[vapi] = "-Dvapi=true,-Dvapi=false"
 
 EXTRA_OEMESON:class-native = "-Dtests=false  -Dintrospection=false"

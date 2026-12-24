@@ -16,17 +16,15 @@ Signed-off-by: Khem Raj <raj.khem@gmail.com>
 ---
  tests/tcpflood.c | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
-
 diff --git a/tests/tcpflood.c b/tests/tcpflood.c
-index 5e6f13a..09cedbb 100644
 --- a/tests/tcpflood.c
 +++ b/tests/tcpflood.c
-@@ -865,7 +865,7 @@
+@@ -959,7 +959,7 @@
              }
-             lenSend = sendPlainTCP(socknum, buf, lenBuf, &error_number);
+             lenSend = sendPlainTCP(socknum, buf, lenBuf, &lastErrno);
          } else if (transport == TP_UDP) {
 -            lenSend = sendto(udpsockout, buf, lenBuf, 0, &udpRcvr, sizeof(udpRcvr));
 +            lenSend = sendto(udpsockout, buf, lenBuf, 0, (const struct sockaddr *)&udpRcvr, sizeof(udpRcvr));
-             error_number = errno;
+             lastErrno = errno;
          } else if (transport == TP_TLS) {
              if (sockArray[socknum] == -1) {

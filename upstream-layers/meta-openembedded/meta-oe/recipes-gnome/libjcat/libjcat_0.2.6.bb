@@ -18,7 +18,7 @@ inherit gobject-introspection gtk-doc meson ptest-gnome vala lib_package
 PACKAGECONFIG ??= "\
     gpg \
     gnutls_pkcs7 \
-    ${@bb.utils.contains('PTEST_ENABLED', '1', 'tests', '', d)} \
+    ${@'tests' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
 "
 PACKAGECONFIG[gpg] = "-Dgpg=true,-Dgpg=false,gpgme"
 PACKAGECONFIG[gnutls_pkcs7] = "-Dgnutls_pkcs7=true,-Dgnutls_pkcs7=false,gnutls gnutls-native"

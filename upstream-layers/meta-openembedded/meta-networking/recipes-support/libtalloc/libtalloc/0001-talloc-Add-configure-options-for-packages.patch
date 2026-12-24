@@ -33,7 +33,7 @@ Signed-off-by: Wang Mingyu <wangmy@fujitsu.com>
  2 files changed, 75 insertions(+), 32 deletions(-)
 
 diff --git a/lib/replace/wscript b/lib/replace/wscript
-index 77e655b..2fd7dfb 100644
+index 2ea7d61..74ec979 100644
 --- a/lib/replace/wscript
 +++ b/lib/replace/wscript
 @@ -25,6 +25,34 @@ def options(opt):
@@ -71,9 +71,9 @@ index 77e655b..2fd7dfb 100644
  @Utils.run_once
  def configure(conf):
      conf.RECURSE('buildtools/wafsamba')
-@@ -38,18 +66,27 @@ def configure(conf):
-     conf.DEFINE('HAVE_LIBREPLACE', 1)
-     conf.DEFINE('LIBREPLACE_NETWORK_CHECKS', 1)
+@@ -59,18 +87,27 @@ def configure(conf):
+                     strict=True, # -Werror
+                     msg='Checking for _Static_assert')
  
 -    conf.CHECK_HEADERS('linux/types.h crypt.h locale.h acl/libacl.h compat.h')
 -    conf.CHECK_HEADERS('acl/libacl.h attr/xattr.h compat.h ctype.h dustat.h')
@@ -103,7 +103,7 @@ index 77e655b..2fd7dfb 100644
      if not conf.CHECK_DECLS('malloc', headers='stdlib.h'):
          conf.CHECK_HEADERS('malloc.h')
  
-@@ -113,8 +150,9 @@ def configure(conf):
+@@ -134,8 +171,9 @@ def configure(conf):
      conf.CHECK_HEADERS('sys/fileio.h sys/filesys.h sys/dustat.h sys/sysmacros.h')
      conf.CHECK_HEADERS('xfs/libxfs.h netgroup.h')
  
@@ -115,7 +115,7 @@ index 77e655b..2fd7dfb 100644
      conf.CHECK_HEADERS('nss_common.h nsswitch.h ns_api.h')
      conf.CHECK_HEADERS('sys/extattr.h sys/ea.h sys/proplist.h sys/cdefs.h')
      conf.CHECK_HEADERS('utmp.h utmpx.h lastlog.h')
-@@ -443,31 +481,31 @@ def configure(conf):
+@@ -464,31 +502,31 @@ def configure(conf):
  
      strlcpy_in_bsd = False
  
@@ -173,7 +173,7 @@ index 77e655b..2fd7dfb 100644
      conf.CHECK_CODE('''
                  struct ucred cred;
 diff --git a/wscript b/wscript
-index 8b5e02d..b6e2614 100644
+index bba4afe..f388ee1 100644
 --- a/wscript
 +++ b/wscript
 @@ -31,7 +31,12 @@ def options(opt):

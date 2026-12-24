@@ -1,3 +1,6 @@
 #!/bin/sh
 
-pytest --automake
+# these read portalocker/__init__.py or pyproject.toml from the source tree, which is not installed
+pytest --automake \
+	--deselect portalocker_tests/test_optional_redis.py::test_redislock_stub_import_and_raise_in_process \
+	--deselect portalocker_tests/test_version.py::test_read_pyproject_version_reads_the_real_pyproject

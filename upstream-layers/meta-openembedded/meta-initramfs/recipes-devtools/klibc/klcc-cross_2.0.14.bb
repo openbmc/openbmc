@@ -10,7 +10,7 @@ inherit nopackages
 SRC_URI += "file://use-env-for-perl.patch"
 
 # disable task already run in klibc recipe
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 do_compile() {
     oe_runmake 'INSTALLDIR=${STAGING_DIR_TARGET}${libdir}/klibc' klcc

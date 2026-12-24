@@ -1,0 +1,18 @@
+From: Xu Colin <colinxu2020@gmail.com>
+Date: Sun, 30 Aug 2026 11:34:18 +0800
+Subject: [PATCH] Permit building with flit core 4
+
+Upstream-Status: Backport [https://github.com/Kozea/tinycss2/commit/e905d8c5321be436f1478877bbcf19b0e5b6c7be]
+Signed-off-by: Tim Orling <tim.orling@konsulko.com>
+---
+diff --git a/pyproject.toml b/pyproject.toml
+index d1663a7..90243f3 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,5 +1,5 @@
+ [build-system]
+-requires = ['flit_core >=3.2,<4']
++requires = ['flit_core >=3.2,<5']
+ build-backend = 'flit_core.buildapi'
+ 
+ [project]

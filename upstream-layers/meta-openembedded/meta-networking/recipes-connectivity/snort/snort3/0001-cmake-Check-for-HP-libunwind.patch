@@ -14,20 +14,15 @@ Signed-off-by: Khem Raj <raj.khem@gmail.com>
 ---
  cmake/FindLibunwind.cmake | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
-
 diff --git a/cmake/FindLibunwind.cmake b/cmake/FindLibunwind.cmake
-index f66800a18..1ad66fc83 100644
 --- a/cmake/FindLibunwind.cmake
 +++ b/cmake/FindLibunwind.cmake
-@@ -22,7 +22,7 @@ find_package(PkgConfig QUIET)
- pkg_check_modules(PC_LIBUNWIND libunwind)
+@@ -31,7 +31,7 @@
+ endif()
  
  find_path(LIBUNWIND_INCLUDE_DIRS
 -    NAMES libunwind.h
 +    NAMES libunwind-common.h
-     HINTS ${PC_LIBUNWIND_INCLUDE_DIRS}
+     HINTS ${PC_LIBUNWIND_INCLUDE_DIRS} ${LIBUNWIND_SDK_ROOT}/usr/include
  )
  
--- 
-2.43.2
-

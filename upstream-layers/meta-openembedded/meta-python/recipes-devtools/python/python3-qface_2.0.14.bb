@@ -10,6 +10,7 @@ inherit pypi setuptools3
 DEPS = "\
     python3-jinja2 \
     python3-click \
+    python3-coloredlogs \
     python3-pyyaml \
     python3-pytest \
     python3-path \

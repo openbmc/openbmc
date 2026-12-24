@@ -13,17 +13,18 @@ LIC_FILES_CHKSUM = "\
 "
 
 SRC_URI = "\
-    git://git.openwrt.org/project/libubox.git;branch=master \
+    git://git.openwrt.org/project/libubox.git;protocol=https;branch=master \
     file://0001-cmake-Set-library-version.patch \
     file://0002-cmake-fix-the-CMAKE_INSTALL_LIBDIR.patch \
     file://0003-cmake-Don-t-include-lua-and-examples-directories-if-.patch \
+    file://0004-cmake-Install-the-generated-pkg-config-file-from-the.patch \
 "
 
-SRCREV = "b7acc8e6fd5e13611ad90a593e98f9589af4009a"
+SRCREV = "184418767364cacbab01525b533a8717d5e117e1"
 PV = "1.0.1+git"
 
 # Upstream repo does not tag
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 inherit cmake pkgconfig

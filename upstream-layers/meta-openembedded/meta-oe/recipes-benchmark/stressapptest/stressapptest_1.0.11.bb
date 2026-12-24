@@ -14,8 +14,8 @@ SRCREV = "25e31a2c1fcc66f3a43e91998f0819b016322a70"
 EXTRA_AUTOCONF:append:armv7a = " --with-cpu=armv7a"
 EXTRA_AUTOCONF:append:armv7ve = " --with-cpu=armv7a"
 
-GI_DATA_ENABLED:libc-musl:armv7a = "False"
-GI_DATA_ENABLED:libc-musl:armv7ve = "False"
+GI_DATA_ENABLED:libc-musl:armv7a = False
+GI_DATA_ENABLED:libc-musl:armv7ve = False
 SRC_URI = "git://github.com/stressapptest/stressapptest;branch=master;protocol=https"
 
 

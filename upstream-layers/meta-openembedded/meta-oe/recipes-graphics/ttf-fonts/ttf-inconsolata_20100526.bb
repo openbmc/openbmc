@@ -5,7 +5,7 @@ HOMEPAGE = "http://www.levien.com/type/myfonts/inconsolata.html"
 LICENSE = "OFL-1.1"
 LIC_FILES_CHKSUM = "file://${UNPACKDIR}/OFL.txt;md5=969851e3a70122069a4d9ee61dd5a2ed"
 
-SRC_URI = "http://levien.com/type/myfonts/Inconsolata.otf \
+SRC_URI = "https://levien.com/type/myfonts/Inconsolata.otf \
     file://OFL.txt"
 
 S = "${UNPACKDIR}"

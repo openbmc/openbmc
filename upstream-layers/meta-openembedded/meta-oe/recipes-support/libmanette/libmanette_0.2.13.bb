@@ -16,5 +16,5 @@ inherit meson pkgconfig gobject-introspection ptest vala
 FILES:${PN}-dev =+ "${libdir}/girepository-1.0"
 FILES:${PN}-ptest += "${libexecdir}/installed-tests"
 
-PACKAGECONFIG ??= "${@bb.utils.contains('PTEST_ENABLED', '1', 'test', '', d)}"
+PACKAGECONFIG ??= "${@'test' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 PACKAGECONFIG[test] = "-Dbuild-tests=true -Dinstall-tests=true,-Dbuild-tests=false -Dinstall-tests=false"

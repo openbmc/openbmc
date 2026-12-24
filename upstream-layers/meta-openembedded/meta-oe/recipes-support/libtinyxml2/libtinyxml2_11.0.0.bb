@@ -11,7 +11,7 @@ SRC_URI = "git://github.com/leethomason/tinyxml2.git;branch=master;protocol=http
 
 inherit cmake ptest
 
-EXTRA_OECMAKE += "${@bb.utils.contains('PTEST_ENABLED', '1', '-Dtinyxml2_BUILD_TESTING=ON', '', d)}"
+EXTRA_OECMAKE += "${@'-Dtinyxml2_BUILD_TESTING=ON' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
 PACKAGECONFIG ?= "shared-libs"
 PACKAGECONFIG[shared-libs] = "-DBUILD_SHARED_LIBS=ON,-DBUILD_SHARED_LIBS=OFF"

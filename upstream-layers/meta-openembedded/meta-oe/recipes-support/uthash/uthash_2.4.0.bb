@@ -19,7 +19,7 @@ SRC_URI = "\
 
 inherit ptest
 
-do_compile[noexec] = "1"
+do_compile[noexec] = True
 
 do_compile_ptest() {
     oe_runmake -C tests tests_only TEST_TARGET=

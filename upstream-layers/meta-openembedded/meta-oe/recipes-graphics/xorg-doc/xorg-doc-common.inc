@@ -10,4 +10,5 @@ SRC_URI = "${XORG_MIRROR}/individual/doc/${BPN}-${PV}.tar.${SRC_URI_EXT}"
 
 inherit autotools pkgconfig
 
-
+UPSTREAM_CHECK_URI = "${XORG_MIRROR}/individual/doc/"
+UPSTREAM_CHECK_REGEX = "${BPN}-(?P<pver>\d+(\.\d+)+)\.tar"

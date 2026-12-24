@@ -12,7 +12,7 @@ SECTION = "net"
 DEPENDS = "libpcre2 zlib"
 
 SRC_URI = " \
-    http://nginx.org/download/nginx-${PV}.tar.gz \
+    https://nginx.org/download/nginx-${PV}.tar.gz \
     file://nginx-cross.patch \
     file://0001-Allow-the-overriding-of-the-endianness-via-the-confi.patch \
     file://nginx.conf \

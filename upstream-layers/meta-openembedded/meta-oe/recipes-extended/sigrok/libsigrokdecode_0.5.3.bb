@@ -8,7 +8,7 @@ DEPENDS = "glib-2.0 python3"
 
 inherit autotools pkgconfig
 
-SRC_URI = "http://sigrok.org/download/source/libsigrokdecode/libsigrokdecode-${PV}.tar.gz \
+SRC_URI = "https://sigrok.org/download/source/libsigrokdecode/libsigrokdecode-${PV}.tar.gz \
            file://python39.patch \
            file://0001-configure.ac-add-py-3.10-support.patch \
            "

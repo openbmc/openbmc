@@ -12,7 +12,7 @@ SYSTEMD_AUTO_ENABLE = "disable"
 
 EXTRA_OEMAKE = "CC='${CC}' CFLAGS='${CFLAGS}' LDFLAGS='${LDFLAGS}'"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 do_compile() {
   oe_runmake

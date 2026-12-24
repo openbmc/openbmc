@@ -11,7 +11,7 @@ inherit gnomebase gobject-introspection gtk-doc python3native vala
 SRC_URI[archive.sha256sum] = "aad9e240fdffbe85e390f46ee0a567e251baea5c29c3d8690260388683dc8d0a"
 
 EXTRA_OEMESON = " \
-    ${@bb.utils.contains('GI_DATA_ENABLED', 'True', '-Dvapi=true', '-Dvapi=false', d)} \
+    ${@'-Dvapi=true' if d.getBool('GI_DATA_ENABLED') else '-Dvapi=false'} \
 "
 
 PACKAGES =+ "${PN}-python3"

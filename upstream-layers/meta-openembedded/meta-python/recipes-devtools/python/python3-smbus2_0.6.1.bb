@@ -8,7 +8,7 @@ inherit pypi setuptools3
 
 SRC_URI[sha256sum] = "2b043372abf8f6029a632c3aab36b641c5d5872b1cbad599fc68e17ac4fd90a5"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 
 RDEPENDS:${PN} += "\

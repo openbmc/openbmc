@@ -15,7 +15,7 @@ SRC_URI[gphoto2.sha256sum] = "4e379a0f12f72b49ee5ee2283ffd806b5d12d099939d75197a
 
 # Tarballs live in per-version subdirectories, the top level listing has no filenames
 UPSTREAM_CHECK_URI = "https://sourceforge.net/projects/gphoto/files/gphoto/"
-UPSTREAM_CHECK_REGEX = "gphoto/(?P<pver>\d+(\.\d+)+)/"
+UPSTREAM_CHECK_REGEX = "/gphoto/(?P<pver>\d+(\.\d+)+)/"
 
 inherit autotools pkgconfig gettext
 

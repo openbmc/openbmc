@@ -10,17 +10,15 @@ containment and recovery, ACPI/APEI support etc."
 LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=0636e73ff0215e8d672dc4c32c317bb3"
 
-SRC_URI = "git://git.kernel.org/pub/scm/utils/cpu/mce/mce-test.git;protocol=git;branch=master \
+SRC_URI = "git://git.kernel.org/pub/scm/utils/cpu/mce/mce-test.git;protocol=https;branch=master \
     file://makefile-remove-ldflags.patch \
-    file://0001-gcov_merge.py-scov_merge.py-switch-to-python3.patch \
-    file://0001-ltp-pan-fix-wait_handler-declaration.patch \
 "
-SRCREV = "9d11fc3e05eae7b454efeb5941beded56f80445b"
+SRCREV = "32b92b80362f41fef065730500c139914f3a29cf"
 PV = "20230601+git"
 
 # Upstream has a single ancient tag (v1.0) which is older than the snapshot
 # date used as PV, so tag-based checking cannot work; track commits instead.
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 RDEPENDS:${PN} = "mcelog mce-inject dialog bash"
 

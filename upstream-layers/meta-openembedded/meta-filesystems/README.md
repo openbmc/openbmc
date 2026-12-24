@@ -28,7 +28,7 @@ Layer maintainer: Khem Raj <raj.khem@gmail.com>
 
 When sending single patches, please use something like:
 
-   git send-email -1 -M \
+   git send-email -1 -M30% -C --find-copies-harder \
         --to openembedded-devel@lists.openembedded.org \
         --subject-prefix='meta-filesystems][PATCH'
 

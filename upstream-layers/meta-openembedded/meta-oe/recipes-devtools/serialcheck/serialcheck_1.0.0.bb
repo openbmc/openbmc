@@ -7,9 +7,9 @@ SRC_URI = " \
     git://github.com/nsekhar/serialcheck.git;branch=master;protocol=https \
 "
 
-SRCREV = "45eb2ffa5378396e85432872833890b0a1cba872"
+SRCREV = "ebc86844b2db5fcc6a07958b6192650f989d0cd5"
 # Upstream repo has no tags/releases; track commits.
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 inherit autotools

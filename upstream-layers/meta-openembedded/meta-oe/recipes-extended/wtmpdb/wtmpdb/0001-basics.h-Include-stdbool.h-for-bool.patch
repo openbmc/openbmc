@@ -1,0 +1,29 @@
+From 59c00248b19eafc2e0632d0608c3d70c1488b8bf Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Tue, 1 Dec 2026 23:38:18 -0800
+Subject: [PATCH] basics.h: Include stdbool.h for bool
+
+isempty() returns bool, but basics.h does not include <stdbool.h>.
+That only builds where bool is a keyword (C23, e.g. GCC 15's default);
+with clang's default C17 it fails:
+
+  lib/basics.h:62:15: error: unknown type name 'bool'
+
+Upstream-Status: Pending
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ lib/basics.h | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/lib/basics.h b/lib/basics.h
+index bb803a6..e03a17f 100644
+--- a/lib/basics.h
++++ b/lib/basics.h
+@@ -3,6 +3,7 @@
+ #pragma once
+ 
+ #include <errno.h>
++#include <stdbool.h>
+ #include <unistd.h>
+ 
+ #define _unused_ __attribute__((unused))

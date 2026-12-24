@@ -9,10 +9,11 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=2caced0b25dfefd4c601d92bd15116de"
 
 SRCREV = "63825e2244629d44dae21132b1065d7ecc0491c0"
 
-SRC_URI = "git://git.altlinux.org/people/ldv/packages/libutempter.git;branch=master \
+SRC_URI = "git://git.altlinux.org/people/ldv/packages/libutempter.git;protocol=https;branch=master \
            file://0001-Fix-macro-error.patch \
            file://0002-Proper-macro-path-generation.patch \
            "
+UPSTREAM_CHECK_GITTAGREGEX = "^(?P<pver>\d+(\.\d+)+-alt\d+)$"
 
 S = "${UNPACKDIR}/${BP}/${BPN}"
 

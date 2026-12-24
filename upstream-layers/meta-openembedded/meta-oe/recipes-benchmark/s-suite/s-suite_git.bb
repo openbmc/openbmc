@@ -2,13 +2,13 @@ SUMMARY = "Small collection of benchmarks for storage I/O"
 LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=b529aaa6a0c50f15d29f89609b5c22f3"
 
-SRCREV = "f97f1ae321d1fb8111a2c638075702ed2512ff07"
+SRCREV = "27fa2b229ec60a323716327ecf423990a775b3dc"
 PV = "3.6"
 SRC_URI = "git://github.com/Algodev-github/S.git;protocol=https;branch=master"
 
 # Current PV is not a git tag but a Readme content, track commits to detect
 # upstream updates
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 
 # installing in /opt/S-suite since the package has

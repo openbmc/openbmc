@@ -9,7 +9,7 @@ SECTION = "net"
 RRECOMMENDS:${PN} += "kernel-module-ebtables \
     "
 
-SRC_URI = "http://ftp.netfilter.org/pub/ebtables/ebtables-${PV}.tar.gz \
+SRC_URI = "https://ftp.netfilter.org/pub/ebtables/ebtables-${PV}.tar.gz \
            file://0001-Makefile.am-do-not-install-etc-ethertypes.patch \
            file://ebtables-legacy-save \
            file://ebtables.common \
