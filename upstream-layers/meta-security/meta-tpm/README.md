@@ -2,22 +2,34 @@ meta-tpm layer
 ==============
 
 The bbappend files for some recipes (e.g. linux-yocto) in this layer need
-to have 'tpm' in DISTRO_FEATURES to have effect.
-To enable them, add in configuration file the following line.
+to have 'tpm' or 'tpm2' in DISTRO_FEATURES to have effect.  In general, it
+is likely that you want 'tpm2' for newer TPM 2.0 support.
+To enable them, you can select either the 'meta-tpm/tpm' or 'meta-tpm/tpm2'
+configuration fragments (or both) with 'bitbake-config-build enable-fragment'
+if using bitbake-setup.  Otherwise, you can add the fragments to your local
+configuration with the line:
 
-  DISTRO_FEATURES:append = " tpm"
+  OE_FRAGMENTS += "meta-tpm/tpm"
 
-If meta-tpm is included, but tpm is not enabled as a
-distro feature a warning is printed at parse time:
+or:
 
-    You have included the meta-tpm layer, but
-    'tpm' has not been enabled in your DISTRO_FEATURES. Some bbappend files
-    and preferred version setting may not take effect.
+  OE_FRAGMENTS += "meta-tpm/tpm2"
 
-If you know what you are doing, this warning can be disabled by setting the following
-variable in your configuration:
+If for some reason you cannot use the configuration fragments, you can fall
+back to adding the distro features directly in your local configuration, e.g.:
 
-  SKIP_META_TPM_SANITY_CHECK = 1
+  DISTRO_FEATURES:append = " tpm2"
+
+If meta-tpm is included, but neither fragment is enabled, a warning is printed
+at parse time:
+
+  WARNING: Layer meta-tpm recommends one of the fragments
+    {'meta-tpm/tpm2', 'meta-tpm/tpm'} to be enabled but none are
+
+If you know what you are doing, this warning can be disabled by setting the
+following variable in your configuration:
+
+  LAYER_FRAGMENTS_OPTED_OUT = "meta-tpm/tpm meta-tpm/tpm2"
 
 
 This layer contains base TPM recipes.

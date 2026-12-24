@@ -1,7 +1,7 @@
 # No default! Either this or MODSIGN_PRIVKEY/MODSIGN_X509 have to be
 # set explicitly in a local.conf before activating kernel-modsign.
 # To use the insecure (because public) example keys, use
-# MODSIGN_KEY_DIR = "${INTEGRITY_BASE}/data/debug-keys"
+# MODSIGN_KEY_DIR = "${LAYERDIR_meta-integrity}/data/debug-keys"
 MODSIGN_KEY_DIR ??= "MODSIGN_KEY_DIR_NOT_SET"
 
 # Private key for modules signing. The default is okay when

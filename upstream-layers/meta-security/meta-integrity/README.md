@@ -3,22 +3,30 @@ integrity layer.
 
 
 The bbappend files for some recipes (e.g. linux-yocto) in this layer need
-to have 'integrity' in DISTRO_FEATURES to have effect.
-To enable them, add in configuration file the following line.
+to have 'ima' in DISTRO_FEATURES to have effect.
+To enable them, you can select the 'meta-integrity/ima' configuration
+fragment with 'bitbake-config-build enable-fragment' if using
+bitbake-setup.  Otherwise, you can add the fragment to your local
+configuration with the line:
 
-  DISTRO_FEATURES:append = " integrity"
+  OE_FRAGMENTS += "meta-integrity/ima"
 
-If meta-integrity is included, but integrity is not enabled as a
-distro feature a warning is printed at parse time:
+If for some reason you cannot use the configuration fragment, you can fall
+back to adding the distro feature directly in your local configuration:
 
-    You have included the meta-integritry layer, but
-    'integrity' has not been enabled in your DISTRO_FEATURES. Some bbappend files
-    and preferred version setting may not take effect.
+  DISTRO_FEATURES:append = " ima"
 
-If you know what you are doing, this warning can be disabled by setting the following
-variable in your configuration:
+If meta-integrity is included, but the 'ima' fragment is not enabled, a
+warning is printed at parse time:
 
-  SKIP_META_INTEGRITY_SANITY_CHECK = 1
+  WARNING: Layer meta-integrity recommends one of the fragments
+    {'meta-integrity/ima'} to be enabled but none are
+
+If you know what you are doing, this warning can be disabled by setting the
+following variable in your configuration:
+
+  LAYER_FRAGMENTS_OPTED_OUT = "meta-integrity/ima"
+
 
 Dependencies
 ============
@@ -30,10 +38,6 @@ This layer depends on:
 
     URI: git://git.openembedded.org/openembedded-core
     layers: meta
-    branch: master
-
-    URI: git://github.com/01org/meta-security/meta-integrate
-    layers: security-framework
     branch: master
 
 
@@ -91,11 +95,11 @@ Adding the layer only enables IMA (see below regarding EVM) during
 compilation of the Linux kernel. To also activate it when building
 the image, enable image signing in the local.conf like this:
 
-    DISTRO_FEATURES:append = " integrity ima"
+    OE_FRAGMENTS += "meta-integrity/ima"
 
     IMAGE_CLASSES += "ima-evm-rootfs"
 
-    IMA_EVM_KEY_DIR = "${INTEGRITY_BASE}/data/debug-keys"
+    IMA_EVM_KEY_DIR = "${LAYERDIR_meta-integrity}/data/debug-keys"
     IMA_EVM_PRIVKEY = "${IMA_EVM_KEY_DIR}/privkey_ima.pem"
     IMA_EVM_EVMCTL_KEY_PASSWORD = "<optional private key password>"
     IMA_EVM_PRIVKEY_KEYID_OPT = "<options to use while signing>"
@@ -104,7 +108,7 @@ the image, enable image signing in the local.conf like this:
     IMA_EVM_ROOT_CA = "${IMA_EVM_KEY_DIR}/ima-local-ca.pem"
 
     # The following policy enforces IMA & EVM signatures
-    IMA_EVM_POLICY = "${INTEGRITY_BASE}/recipes-security/ima_policy_appraise_all/files/ima_policy_appraise_all"
+    IMA_EVM_POLICY = "${LAYERDIR_meta-integrity}/recipes-security/ima_policy_appraise_all/files/ima_policy_appraise_all"
 
 This uses the default keys provided in the "data" directory of the layer.
 Because everyone has access to these private keys, such an image
@@ -131,11 +135,11 @@ for that are included in the layer. This is also how the
     # only creating new certificates does. Most likely the default
     # attributes for these certificates need to be adapted; modify
     # the scripts as needed.
-    # $INTEGRITY_BASE/scripts/ima-gen-local-ca.sh
-    # $INTEGRITY_BASE/scripts/ima-gen-CA-signed.sh
+    # meta-integrity/scripts/ima-gen-local-ca.sh
+    # meta-integrity/scripts/ima-gen-CA-signed.sh
 
     # 2. Keys signed by an existing CA.
-    # $INTEGRITY_BASE/scripts/ima-gen-CA-signed.sh <CA.pem> <CA.priv>
+    # meta-integrity/scripts/ima-gen-CA-signed.sh <CA.pem> <CA.priv>
     exit
 
 The ``ima-gen-local-ca.sh`` and ``ima-gen.sh`` scripts create a root CA
@@ -148,9 +152,6 @@ into the kernel explicitly in a local.conf with:
 
     IMA_EVM_ROOT_CA = "<path to .x509 file, for example the ima-local-ca.x509 created by ima-gen-local-ca.sh>"
 
-
-
-
 To use the personal keys, override the default IMA_EVM_KEY_DIR in your
 local.conf and/or override the individual variables from
 ima-evm-rootfs.bbclass:
@@ -159,6 +160,7 @@ ima-evm-rootfs.bbclass:
     IMA_EVM_PRIVKEY = "<some other path/privkey_ima.pem>"
 
 By default, the entire file system gets signed.
+
 
 2. Usage
 ========
@@ -189,7 +191,7 @@ IMA policy loading became broken in systemd 2.18. The modified systemd
 changes. To activate policy loading via systemd, place a policy file
 in `/etc/ima/ima-policy`, for example with:
 
-    IMA_EVM_POLICY = "${INTEGRITY_BASE}/data/ima_policy_simple"
+    IMA_EVM_POLICY = "${LAYERDIR_meta-integrity}/data/ima_policy_simple"
 
 To check that measuring works, look at `/sys/kernel/security/ima/ascii_runtime_measurements`
 
@@ -221,12 +223,14 @@ executing the file is no longer allowed:
 Enabling the audit kernel subsystem may help to debug appraisal
 issues. Enable it by adding a kernel configuration fragment and
 changing your local.conf:
+
     SRC_URI:append:pn-linux-yocto = " file://audit.cfg"
     CORE_IMAGE_EXTRA_INSTALL += "auditd"
 
 Then boot with "ima_appraise=log ima_appraise_tcb integrity_audit=1".
 For example, for QEMU by changing variable QB_KERNEL_CMDLINE_APPEND
 in your local.conf:
+
     QB_KERNEL_CMDLINE_APPEND:remove:pn-integrity-image-minimal = "ima_policy=tcb ima_appraise=fix"
     QB_KERNEL_CMDLINE_APPEND:append:pn-integrity-image-minimal = " ima_appraise=log ima_appraise_tcb integrity_audit=1"
 

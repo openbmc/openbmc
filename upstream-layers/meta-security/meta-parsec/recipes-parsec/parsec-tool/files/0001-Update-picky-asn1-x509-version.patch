@@ -1,0 +1,47 @@
+From 95cd36a79846d55a74b8ab6f23c15aad52dcd115 Mon Sep 17 00:00:00 2001
+From: Scott Murray <scott.murray@konsulko.com>
+Date: Thu, 26 Nov 2026 23:28:16 +0200
+Subject: [PATCH] Update picky-asn1-x509 version
+
+Update picky-asn1-x509 from 0.12.0 to 0.12.1 to pick up its fix
+for Rust 1.100.
+
+Upstream-Status: Pending
+Signed-off-by: Scott Murray <scott.murray@konsulko.com>
+---
+ Cargo.lock | 4 ++--
+ Cargo.toml | 2 +-
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/Cargo.lock b/Cargo.lock
+index 89af22d..6a6185d 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -881,9 +881,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "picky-asn1-x509"
+-version = "0.12.0"
++version = "0.12.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2c5f20f71a68499ff32310f418a6fad8816eac1a2859ed3f0c5c741389dd6208"
++checksum = "afc9118855ef6387a31b86ceb6e7871cd0149309531df64efc41857b9915b3f5"
+ dependencies = [
+  "base64 0.21.4",
+  "oid",
+diff --git a/Cargo.toml b/Cargo.toml
+index 2237b3a..b6079d3 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -63,7 +63,7 @@ version = "0.8.0"
+ version = "0.4.1"
+ 
+ [dependencies.picky-asn1-x509]
+-version = "0.12.0"
++version = "0.12.1"
+ 
+ [dependencies.rcgen]
+ version = "0.9.2"
+-- 
+2.47.3
+

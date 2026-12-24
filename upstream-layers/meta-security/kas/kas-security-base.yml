@@ -6,7 +6,7 @@ distro: poky
 repos:
   meta-security:
     layers:
-      ../meta-security:
+      meta-security:
       meta-tpm:
       meta-integrity:
       meta-hardening:
@@ -56,7 +56,8 @@ local_conf_header:
     TEST_QEMUBOOT_TIMEOUT = "1500"
     PACKAGE_CLASSES = "package_ipk"
 
-    DISTRO_FEATURES:append = " security pam apparmor smack ima tpm tpm2"
+    DISTRO_FEATURES:append = " pam apparmor smack"
+    OE_FRAGMENTS += "meta-security/security meta-integrity/ima meta-tpm/tpm meta-tpm/tpm2"
     DISTRO_FEATURES:remove = "ptest"
     MACHINE_FEATURES:append = " tpm tpm2"
 
