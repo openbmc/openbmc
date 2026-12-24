@@ -16,9 +16,12 @@ PREFERRED_VERSION_tf-a-tests ?= "2.15.%"
 TFA_BL2_BINARY = "bl2-corstone1000.bin"
 TFA_FIP_BINARY = "fip-corstone1000.bin"
 
-# optee
+# Keep the OP-TEE components aligned with the supported OS version.
 PREFERRED_VERSION_optee-os ?= "4.10.%"
 PREFERRED_VERSION_optee-client ?= "4.10.%"
+PREFERRED_VERSION_optee-os-tadevkit ?= "4.10.%"
+PREFERRED_VERSION_optee-test ?= "4.10.%"
+PREFERRED_VERSION_optee-examples ?= "4.10.%"
 
 # Trusted Services
 TS_PLATFORM = "arm/corstone1000"
@@ -27,7 +30,7 @@ TS_SP_SE_PROXY_CONFIG = "corstone1000"
 MACHINE_FEATURES += "ts-smm-gateway ts-se-proxy"
 
 # U-Boot
-PREFERRED_VERSION_u-boot ?= "2026.07"
+PREFERRED_VERSION_u-boot ?= "2026.10"
 MACHINE_FEATURES += "efi"
 EFI_PROVIDER ?= "grub-efi"
 

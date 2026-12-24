@@ -14,7 +14,7 @@ local_conf_header:
 
   initramfsetup: |
     # Telling the build system which image is responsible of the generation of the initramfs rootfs
-    INITRAMFS_IMAGE_BUNDLE:firmware = "1"
+    INITRAMFS_IMAGE_BUNDLE:firmware = True
     INITRAMFS_IMAGE:firmware ?= "corstone1000-recovery-image"
     IMAGE_FSTYPES:firmware:pn-corstone1000-recovery-image = "${INITRAMFS_FSTYPES}"
     IMAGE_NAME_SUFFIX:firmware = ""

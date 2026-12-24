@@ -7,7 +7,7 @@ SRC_URI = "git://git.kernel.org/pub/scm/linux/kernel/git/mark/boot-wrapper-aarch
 SRCREV = "b621b157b42f1fe398520cf499db88aa654c78e2"
 
 # boot-wrapper doesn't make releases
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 PV = "0+git"
 
@@ -64,8 +64,8 @@ do_configure:prepend() {
     (cd ${S} && autoreconf -i || exit 1)
 }
 
-do_compile[noexec] = "1"
-do_install[noexec] = "1"
+do_compile[noexec] = True
+do_install[noexec] = True
 
 # We need the kernel to create an image
 do_deploy[depends] += "virtual/kernel:do_deploy"

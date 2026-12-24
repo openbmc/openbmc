@@ -237,9 +237,10 @@ metrics:
   artifacts:
     reports:
       metrics: metrics.txt
+  # TODO: upstream our customisations to the oe-core copy of patchreview
   script:
     - kas shell --update --force-checkout ci/base.yml --command \
-      "$CI_PROJECT_DIR/ci/patchreview $CI_PROJECT_DIR/meta-* --verbose --metrics $CI_PROJECT_DIR/metrics.txt"
+      "$CI_PROJECT_DIR/ci/patchreview $CI_PROJECT_DIR/meta-*/ --verbose --metrics $CI_PROJECT_DIR/metrics.txt"
 
 musca-b1:
   extends: .build

@@ -6,9 +6,15 @@ header:
 repos:
   meta-secure-core:
     url: https://github.com/Wind-River/meta-secure-core.git
-    branch: master
     layers:
       meta-secure-core-common:
       meta-signing-key:
       meta-efi-secure-boot:
-      
+    patches:
+      bools:
+        repo: meta-arm
+        path: meta-secure-core.patch
+
+local_conf_header:
+  meta-secure-core:
+    OE_FRAGMENTS += "meta-signing-key/signing-defaults"

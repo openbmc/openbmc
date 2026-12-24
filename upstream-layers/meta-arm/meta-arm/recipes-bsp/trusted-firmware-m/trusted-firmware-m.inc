@@ -18,7 +18,7 @@ UPSTREAM_CHECK_GITTAGREGEX = "^TF-Mv(?P<pver>\d+(\.\d+)+)$"
 inherit python3native firmware
 
 # Baremetal and we bring a compiler below
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
@@ -84,9 +84,9 @@ TFM_TESTS_DIR ?= "${S}/external/tf-m-tests"
 
 export CMAKE_BUILD_PARALLEL_LEVEL = "${@oe.utils.parallel_make(d, False)}"
 
-AS[unexport] = "1"
-CC[unexport] = "1"
-LD[unexport] = "1"
+AS[unexport] = True
+CC[unexport] = True
+LD[unexport] = True
 
 # python3-cryptography needs the legacy provider, so set OPENSSL_MODULES to the
 # right path until this is relocated automatically.

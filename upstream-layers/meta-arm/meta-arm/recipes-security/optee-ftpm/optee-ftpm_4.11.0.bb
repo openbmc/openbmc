@@ -41,7 +41,7 @@ SRCREV_FORMAT    = "ms-tpm_optee-ta"
 # Because of the OPTEE portion being put inside of the ms-tpm, the
 # tooling usings the ms-tpm source for version and not the optee-ta.
 # So, disable checking
-UPSTREAM_VERSION_UNKNOWN = "1"
+UPSTREAM_VERSION_UNKNOWN = True
 
 S = "${UNPACKDIR}/ms-tpm"
 

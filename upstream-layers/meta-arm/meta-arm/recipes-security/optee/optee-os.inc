@@ -50,10 +50,10 @@ CFG_IN_TREE_EARLY_TAS = ""
 EXTRA_OEMAKE += "${@'EARLY_TA_PATHS="' + d.getVar('EARLY_TA_PATHS') + '"' if d.getVar('EARLY_TA_PATHS') else ''}"
 EXTRA_OEMAKE += "${@'CFG_IN_TREE_EARLY_TAS="' + d.getVar('CFG_IN_TREE_EARLY_TAS') + '"' if d.getVar('CFG_IN_TREE_EARLY_TAS') else ''}"
 
-LDFLAGS[unexport] = "1"
-CPPFLAGS[unexport] = "1"
-AS[unexport] = "1"
-LD[unexport] = "1"
+LDFLAGS[unexport] = True
+CPPFLAGS[unexport] = True
+AS[unexport] = True
+LD[unexport] = True
 
 do_compile() {
     oe_runmake -C ${S} all
@@ -92,4 +92,4 @@ FILES:${PN}-ta = "${nonarch_base_libdir}/optee_armtz/*"
 # note: "textrel" is not triggered on all archs
 INSANE_SKIP:${PN} = "textrel"
 INSANE_SKIP:${PN}-dev = "staticdev"
-INHIBIT_PACKAGE_STRIP = "1"
+INHIBIT_PACKAGE_STRIP = True

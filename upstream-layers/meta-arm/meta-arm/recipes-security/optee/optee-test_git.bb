@@ -3,7 +3,7 @@ require recipes-security/optee/optee-test.inc
 # v4.11.0
 SRCREV = "179740b43809069ee567d58ebd8e0f85ef8168e2"
 PV .= "+git"
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 LIC_FILES_CHKSUM = "file://LICENSE.md;md5=a8fa504109e4cd7ea575bc49ea4be560 \
                     file://LICENSE-BSD;md5=dca16d6efa93b55d0fd662ae5cd6feeb \

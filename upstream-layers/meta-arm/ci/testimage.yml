@@ -8,11 +8,11 @@ header:
 local_conf_header:
   testimage: |
     IMAGE_CLASSES += "testimage"
-    TESTIMAGE_AUTO = "1"
+    TESTIMAGE_AUTO = True
     # Don't testimage initramfs
-    TESTIMAGE_AUTO:pn-core-image-initramfs-boot = "0"
+    TESTIMAGE_AUTO:pn-core-image-initramfs-boot = False
   kvm: |
-    QEMU_USE_KVM = ""
+    QEMU_USE_KVM = False
   slirp: |
     TEST_RUNQEMUPARAMS = "slirp"
   sshd: |

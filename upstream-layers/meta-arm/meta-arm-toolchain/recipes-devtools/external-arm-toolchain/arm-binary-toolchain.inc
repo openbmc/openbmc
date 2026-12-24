@@ -1,4 +1,4 @@
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 FILES:${PN} = "${libexecdir} ${bindir}"
 
@@ -16,9 +16,9 @@ do_install() {
 
 INSANE_SKIP:${PN} = "already-stripped libdir staticdev file-rdeps arch dev-so"
 
-INHIBIT_SYSROOT_STRIP = "1"
-INHIBIT_PACKAGE_STRIP = "1"
-INHIBIT_PACKAGE_DEBUG_SPLIT = "1"
+INHIBIT_SYSROOT_STRIP = True
+INHIBIT_PACKAGE_STRIP = True
+INHIBIT_PACKAGE_DEBUG_SPLIT = True
 
 # Need to mark these as private until do_package's soname-finder only looks in $libdir
 PRIVATE_LIBS = "libgcc_s.so.1 libstdc++.so.6"

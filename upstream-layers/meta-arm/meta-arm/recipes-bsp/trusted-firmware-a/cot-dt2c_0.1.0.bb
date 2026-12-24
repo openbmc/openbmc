@@ -14,7 +14,7 @@ SRCBRANCH = "master"
 
 # The tools use the TF-A source when performing a version check, not
 # the version of this within the source.  So, disable checking
-UPSTREAM_VERSION_UNKNOWN = "1"
+UPSTREAM_VERSION_UNKNOWN = True
 
 inherit python_poetry_core
 

@@ -1,0 +1,40 @@
+From ea67957a37e30c83c9c91301b671ea814b64f76f Mon Sep 17 00:00:00 2001
+From: Jon Mason <jon.mason@arm.com>
+Date: Thu, 10 Dec 2026 17:31:52 +0000
+Subject: [PATCH] Platform/Sgi: describe the virtio-net MMIO window
+
+The ACPI virtio-net device uses PcdVirtioNetSize for its memory resource.
+Without a platform value, the PCD defaults to zero and Linux does not
+enumerate the network device, even when it is enabled in the FVP.
+
+Upstream-Status: Pending
+Signed-off-by: Jon Mason <jon.mason@arm.com>
+---
+ Platform/ARM/SgiPkg/SgiMemoryMap2.dsc.inc | 1 +
+ Platform/ARM/SgiPkg/SgiMemoryMap3.dsc.inc | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/Platform/ARM/SgiPkg/SgiMemoryMap2.dsc.inc b/Platform/ARM/SgiPkg/SgiMemoryMap2.dsc.inc
+index 6c1bbc9b51..df9620c738 100644
+--- a/Platform/ARM/SgiPkg/SgiMemoryMap2.dsc.inc
++++ b/Platform/ARM/SgiPkg/SgiMemoryMap2.dsc.inc
+@@ -36,6 +36,7 @@
+ 
+   # Ethernet
+   gArmSgiTokenSpaceGuid.PcdVirtioNetBaseAddress|0x0C150000
++  gArmSgiTokenSpaceGuid.PcdVirtioNetSize|0x10000
+   gArmSgiTokenSpaceGuid.PcdVirtioNetInterrupt|460
+ 
+   # Virtio P9
+diff --git a/Platform/ARM/SgiPkg/SgiMemoryMap3.dsc.inc b/Platform/ARM/SgiPkg/SgiMemoryMap3.dsc.inc
+index 8ca72d1fcf..4fdabd8e43 100644
+--- a/Platform/ARM/SgiPkg/SgiMemoryMap3.dsc.inc
++++ b/Platform/ARM/SgiPkg/SgiMemoryMap3.dsc.inc
+@@ -28,6 +28,7 @@
+ 
+    # Ethernet
+   gArmSgiTokenSpaceGuid.PcdVirtioNetBaseAddress|0x0C150000
++  gArmSgiTokenSpaceGuid.PcdVirtioNetSize|0x10000
+   gArmSgiTokenSpaceGuid.PcdVirtioNetInterrupt|186
+ 
+   # PL031 RealTimeClock

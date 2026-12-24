@@ -49,6 +49,7 @@ SRC_URI:append:corstone1000 = " \
     file://0012-plat-cs1k-Add-flash-erase-protection.patch \
     file://0013-platform-corstone1000-Increase-FIP-partition-size.patch \
     file://0014-platform-corstone1000-keep-CM-during-secure-debug.patch \
+    file://0015-platform-corstone1000-enlarge-protected-storage-assets.patch \
     "
 
 FILESEXTRAPATHS:prepend:corstone1000-mps3 := "${THISDIR}/files/corstone1000/psa-adac:"

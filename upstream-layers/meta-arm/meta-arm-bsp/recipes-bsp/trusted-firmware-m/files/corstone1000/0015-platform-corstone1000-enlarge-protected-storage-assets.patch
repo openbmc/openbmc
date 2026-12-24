@@ -1,0 +1,32 @@
+From: Oscar Belshaw <Oscar.Belshaw@arm.com>
+Date: Tue, 17 Nov 2026 15:00:00 +0000
+Subject: [PATCH] platform: corstone1000: enlarge protected storage assets
+
+The BBSR signed db/dbx updates store a 6776-byte signature database,
+which exceeds the 3500-byte protected storage asset limit. Match the
+SMM gateway limit of 8 KiB and allow crypto input/output vectors for
+encrypting and decrypting an entire asset, including framing overhead.
+Keep the existing isolation level and security partitions enabled.
+
+Upstream-Status: Pending
+Signed-off-by: Oscar Belshaw <Oscar.Belshaw@arm.com>
+---
+diff --git a/platform/ext/target/arm/corstone1000/config_tfm_target.h b/platform/ext/target/arm/corstone1000/config_tfm_target.h
+--- a/platform/ext/target/arm/corstone1000/config_tfm_target.h
++++ b/platform/ext/target/arm/corstone1000/config_tfm_target.h
+@@ -27,13 +27,13 @@
+ #define ITS_MAX_ASSET_SIZE   2048
+
+ /* The maximum asset size to be stored in the Protected Storage */
+-#define PS_MAX_ASSET_SIZE   3500
++#define PS_MAX_ASSET_SIZE   8192
+
+ /* This is needed to be able to process the EFI variables during PS writes. */
+ #define CRYPTO_ENGINE_BUF_SIZE 0x5000
+
+ /* This is also has to be increased to fit the EFI variables into the iovecs. */
+-#define CRYPTO_IOVEC_BUFFER_SIZE    7200
++#define CRYPTO_IOVEC_BUFFER_SIZE    (2 * PS_MAX_ASSET_SIZE + 256)
+
+ /* The Mailbox partition is used as an NS Agent so its stack size is used to
+  * determine the PSP and PSPLIM during the SFN backend initialization. It has to

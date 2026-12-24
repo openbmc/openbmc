@@ -3,7 +3,7 @@ DESCRIPTION = "Firmware to be loaded and run in External System Harness in\
                support to the main application CPU."
 HOMEPAGE = "https://gitlab.arm.com/arm-reference-solutions/corstone1000/external_system/rtx"
 DEPENDS = "gcc-arm-none-eabi-native"
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 LICENSE = "Apache-2.0 AND BSD-3-Clause"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=e44b2531cd6ffe9dece394dbe988d9a0 \
                     file://cmsis/LICENSE.txt;md5=e3fc50a88d0a364313df4b21ef20c29e"
@@ -12,7 +12,7 @@ SRC_URI = "gitsm://gitlab.arm.com/arm-reference-solutions/corstone1000/external_
            file://0001-tools-gen_module_code-atomically-rewrite-the-generat.patch"
 SRCREV = "3a38cef6e9582907ad6f79950e3d54330c9ab42c"
 
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 COMPATIBLE_MACHINE = "(corstone1000)"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
@@ -22,7 +22,7 @@ PRODUCT = "corstone-1000"
 
 B = "${WORKDIR}/build"
 
-LDFLAGS[unexport] = "1"
+LDFLAGS[unexport] = True
 
 do_compile() {
     oe_runmake -C ${S} V=y \

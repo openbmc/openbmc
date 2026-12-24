@@ -4,7 +4,7 @@
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 # Allow all firmware to be debugged together
-FIRMWARE_DEBUG_BUILD ?= "${@oe.utils.vartrue('DEBUG_BUILD', '1', '0', d)}"
+FIRMWARE_DEBUG_BUILD ?= "${@'1' if d.getBool('DEBUG_BUILD') else '0'}"
 
 # Use ${MACHINE} as the default platform name for firmware
 FIRMWARE_PLATFORM ?= "${MACHINE}"

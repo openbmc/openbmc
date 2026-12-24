@@ -19,7 +19,7 @@ SCP_PRODUCT_GROUP   ?= "."
 SCP_LOG_LEVEL       ?= "WARN"
 SCP_PLATFORM_FEATURE_SET ?= "0"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 DEPENDS = "gcc-arm-none-eabi-native \
            cmake-native \
            ninja-native \
@@ -38,7 +38,7 @@ COMPATIBLE_MACHINE ?= "invalid"
 export CFLAGS = "${DEBUG_PREFIX_MAP}"
 export ASMFLAGS = "${DEBUG_PREFIX_MAP}"
 
-LDFLAGS[unexport] = "1"
+LDFLAGS[unexport] = True
 
 EXTRA_OECMAKE = "-D CMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} \
                  -D SCP_LOG_LEVEL=${SCP_LOG_LEVEL} \
@@ -94,8 +94,8 @@ do_install() {
 
 # These binaries are specifically for 32-bit arm
 INSANE_SKIP:${PN}-dbg += "arch"
-INHIBIT_PACKAGE_DEBUG_SPLIT = "1"
-INHIBIT_PACKAGE_STRIP = "1"
+INHIBIT_PACKAGE_DEBUG_SPLIT = True
+INHIBIT_PACKAGE_STRIP = True
 
 CVE_PRODUCT = "arm:scp-firmware \
                arm:scp_firmware"

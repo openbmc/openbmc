@@ -61,7 +61,7 @@ inherit deploy
 S = "${UNPACKDIR}/edk2"
 B = "${WORKDIR}/build"
 
-LDFLAGS[unexport] = "1"
+LDFLAGS[unexport] = True
 
 do_configure[cleandirs] += "${B}"
 

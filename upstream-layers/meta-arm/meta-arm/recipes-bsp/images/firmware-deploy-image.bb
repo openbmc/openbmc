@@ -6,9 +6,9 @@ inherit deploy nopackages
 
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 COMPATIBLE_MACHINE ?= "invalid"
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
-do_install[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
+do_install[noexec] = True
 
 # Users of this recipe are expected to provide the list of firmware images
 # that need to be deployed by setting this variable.

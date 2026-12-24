@@ -14,8 +14,8 @@ RDEPENDS:${PN} = "\
     python3-click-native \
 "
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 
 do_install() {
     install -d ${D}/${libdir}

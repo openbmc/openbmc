@@ -2,7 +2,7 @@
 
 OE-Core's [oeqa][OEQA] framework provides a method of performing runtime tests on machines using the `testimage` Yocto task. meta-arm has good support for writing test cases against [Arm FVPs][FVP], meaning the [runfvp][RUNFVP] boot configuration can be re-used.
 
-Tests can be configured to run automatically post-build by setting the variable `TESTIMAGE_AUTO="1"`, e.g. in your Kas file or local.conf.
+Tests can be configured to run automatically post-build by setting the variable `TESTIMAGE_AUTO=True`, e.g. in your Kas file or local.conf.
 
 meta-arm provides the OEFVPTarget which must be set up in the machine configuration:
 ```

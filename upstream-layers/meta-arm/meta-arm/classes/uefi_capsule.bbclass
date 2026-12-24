@@ -25,7 +25,7 @@ CAPSULE_CONFIG_FILE_EXTENSION ?= "json"
 CAPSULE_CONFIG_FILE ?= "${IMGDEPLOYDIR}/${CAPSULE_NAME}.${CAPSULE_CONFIG_FILE_EXTENSION}"
 
 # Path to the script that generates the UEFI capsule payloads JSON
-UEFI_CAPSULE_CONFIG_GENERATOR_SCRIPT ?= "${META_ARM_LAYER_DIR}/scripts/generate_capsule_json_multiple.py"
+UEFI_CAPSULE_CONFIG_GENERATOR_SCRIPT ?= "${LAYERDIR_meta-arm}/scripts/generate_capsule_json_multiple.py"
 
 # Additional variables for capsule component filtering
 CAPSULE_ALL_COMPONENTS ?= ""

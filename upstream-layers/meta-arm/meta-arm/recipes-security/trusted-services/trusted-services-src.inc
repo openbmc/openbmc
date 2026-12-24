@@ -10,7 +10,7 @@ SRCREV_trusted-services = "a5db25bc3f2892781a07620af5d6625900988281"
 LIC_FILES_CHKSUM = "file://${S}/license.rst;md5=ea160bac7f690a069c608516b17997f4"
 
 PV ?= "0.0+git"
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 # DTC, tag "v1.6.1"
 SRC_URI_TRUSTED_SERVICES_DTC = "git://github.com/dgibson/dtc;protocol=https;branch=main"

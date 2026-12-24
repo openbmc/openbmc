@@ -41,12 +41,10 @@ def layer_path(layername: str, d) -> pathlib.Path:
     if layername in layer_path.cache:
         return layer_path.cache[layername]
 
-    bbpath = d.getVar("BBPATH").split(":")
-    pattern = d.getVar('BBFILE_PATTERN_' + layername)
-    for path in reversed(sorted(bbpath)):
-        if re.match(pattern, path + "/"):
-            layer_path.cache[layername] = pathlib.Path(path)
-            return layer_path.cache[layername]
+    path = d.getVar("LAYERDIR_" + layername)
+    if path:
+        layer_path.cache[layername] = pathlib.Path(path)
+        return layer_path.cache[layername]
     return None
 
 def get_url_for_patch(layer: str, localpath: pathlib.Path, d) -> str:
@@ -54,9 +52,9 @@ def get_url_for_patch(layer: str, localpath: pathlib.Path, d) -> str:
 
     # TODO: use layerindexlib
     # TODO: assumes default branch
-    if layer == "core":
+    if layer == "oe-core":
         return f"https://git.openembedded.org/openembedded-core/tree/meta/{relative}"
-    elif layer in ("meta-arm", "meta-arm-bsp", "arm-toolchain"):
+    elif layer in ("meta-arm", "meta-arm-bsp", "meta-arm-toolchain"):
         return f"https://git.yoctoproject.org/meta-arm/tree/{layer}/{relative}"
     else:
         print(f"WARNING: Don't know web URL for layer {layer}", file=sys.stderr)
@@ -87,7 +85,7 @@ def harvest_data(machines, recipes):
     import bb.tinfoil
     with bb.tinfoil.Tinfoil() as tinfoil:
         tinfoil.prepare(config_only=True)
-        corepath = layer_path("core", tinfoil.config_data)
+        corepath = layer_path("oe-core", tinfoil.config_data)
         sys.path.append(os.path.join(corepath, "lib"))
     import oe.recipeutils
     import oe.patch

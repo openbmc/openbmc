@@ -1,0 +1,72 @@
+From ef8ff2a60197dfd142aab9ddd7a55388be01cec0 Mon Sep 17 00:00:00 2001
+From: Nishant Sharma <nishant.sharma@arm.com>
+Date: Thu, 28 Mar 2024 01:12:24 +0000
+Subject: [PATCH] Platform/Sgi: Enable PCIe support on RdN2
+
+Enable PCIe support by adding the PCDs required for the platform and
+enabling PCIe flag.
+
+Signed-off-by: Nishant Sharma <nishant.sharma@arm.com>
+Change-Id: I76d97b9b3659e4b6bd03c44cd5b1c3a83e1c1243
+
+Upstream-Status: Pending [https://gitlab.arm.com/infra-solutions/reference-design/platsw/edk2-platforms/-/commit/1e2a5527717549b40751421d607a9c4438e40a23]
+Signed-off-by: Jon Mason <jon.mason@arm.com>
+---
+ Platform/ARM/SgiPkg/RdN2/RdN2.dsc         | 2 ++
+ Platform/ARM/SgiPkg/RdN2Cfg1/RdN2Cfg1.dsc | 2 ++
+ Platform/ARM/SgiPkg/RdN2Cfg2/RdN2Cfg2.dsc | 2 ++
+ Platform/ARM/SgiPkg/RdN2Cfg3/RdN2Cfg3.dsc | 2 ++
+ 4 files changed, 8 insertions(+)
+
+diff --git a/Platform/ARM/SgiPkg/RdN2/RdN2.dsc b/Platform/ARM/SgiPkg/RdN2/RdN2.dsc
+index 7bc9a8186b8d..72d58d808903 100644
+--- a/Platform/ARM/SgiPkg/RdN2/RdN2.dsc
++++ b/Platform/ARM/SgiPkg/RdN2/RdN2.dsc
+@@ -22,6 +22,8 @@
+   BOARD_DXE_FV_COMPONENTS        = Platform/ARM/SgiPkg/RdN2/RdN2.fdf.inc
+   BUILD_NUMBER                   = 1
+ 
++DEFINE PCIE_ENABLE             = TRUE
++
+ # include common/basic libraries from MdePkg.
+ !include MdePkg/MdeLibs.dsc.inc
+ 
+diff --git a/Platform/ARM/SgiPkg/RdN2Cfg1/RdN2Cfg1.dsc b/Platform/ARM/SgiPkg/RdN2Cfg1/RdN2Cfg1.dsc
+index a9a91494b4d9..72c68d93d007 100644
+--- a/Platform/ARM/SgiPkg/RdN2Cfg1/RdN2Cfg1.dsc
++++ b/Platform/ARM/SgiPkg/RdN2Cfg1/RdN2Cfg1.dsc
+@@ -24,6 +24,8 @@
+   BOARD_DXE_FV_COMPONENTS        = Platform/ARM/SgiPkg/RdN2Cfg1/RdN2Cfg1.fdf.inc
+   BUILD_NUMBER                   = 1
+ 
++DEFINE PCIE_ENABLE             = TRUE
++
+ # include common/basic libraries from MdePkg.
+ !include MdePkg/MdeLibs.dsc.inc
+ 
+diff --git a/Platform/ARM/SgiPkg/RdN2Cfg2/RdN2Cfg2.dsc b/Platform/ARM/SgiPkg/RdN2Cfg2/RdN2Cfg2.dsc
+index a52966b30cca..3b58c657d095 100644
+--- a/Platform/ARM/SgiPkg/RdN2Cfg2/RdN2Cfg2.dsc
++++ b/Platform/ARM/SgiPkg/RdN2Cfg2/RdN2Cfg2.dsc
+@@ -22,6 +22,8 @@
+   BOARD_DXE_FV_COMPONENTS        = Platform/ARM/SgiPkg/RdN2Cfg2/RdN2Cfg2.fdf.inc
+   BUILD_NUMBER                   = 1
+ 
++DEFINE PCIE_ENABLE             = TRUE
++
+ # include common/basic libraries from MdePkg.
+ !include MdePkg/MdeLibs.dsc.inc
+ 
+diff --git a/Platform/ARM/SgiPkg/RdN2Cfg3/RdN2Cfg3.dsc b/Platform/ARM/SgiPkg/RdN2Cfg3/RdN2Cfg3.dsc
+index 94fe46b8d477..c780280dbc51 100644
+--- a/Platform/ARM/SgiPkg/RdN2Cfg3/RdN2Cfg3.dsc
++++ b/Platform/ARM/SgiPkg/RdN2Cfg3/RdN2Cfg3.dsc
+@@ -22,6 +22,8 @@
+   BOARD_DXE_FV_COMPONENTS        = Platform/ARM/SgiPkg/RdN2Cfg3/RdN2Cfg3.fdf.inc
+   BUILD_NUMBER                   = 1
+ 
++DEFINE PCIE_ENABLE             = TRUE
++
+ # include common/basic libraries from MdePkg.
+ !include MdePkg/MdeLibs.dsc.inc
+ 

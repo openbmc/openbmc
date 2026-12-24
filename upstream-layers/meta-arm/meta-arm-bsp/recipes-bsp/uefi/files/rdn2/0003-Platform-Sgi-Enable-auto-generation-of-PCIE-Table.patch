@@ -1,0 +1,683 @@
+From f980e72874563cd239730f9f4fd987bb83c098a5 Mon Sep 17 00:00:00 2001
+From: Nishant Sharma <nishant.sharma@arm.com>
+Date: Mon, 20 Sep 2021 22:16:12 +0100
+Subject: [PATCH] Platform/Sgi: Enable auto generation of PCIE Table
+
+Add the support to auto generate and install PCIE SSDT table from the
+data passed from earlier boot components.
+
+Signed-off-by: Nishant Sharma <nishant.sharma@arm.com>
+Change-Id: I54d3e26d3735d0c4162ff8fc180fa059e2015d18
+
+Upstream-Status: Pending [https://gitlab.arm.com/infra-solutions/reference-design/platsw/edk2-platforms/-/commit/9d26bf96cb0711f65082665c574351372fbfe38d]
+Signed-off-by: Jon Mason <jon.mason@arm.com>
+---
+ .../ARM/SgiPkg/AcpiTables/RdN2AcpiTables.inf  |   1 -
+ .../SgiPkg/AcpiTables/RdN2Cfg1AcpiTables.inf  |   1 -
+ Platform/ARM/SgiPkg/Include/SgiPlatform.h     |  10 +
+ .../PcieAcpiTableGeneratorLib.c               | 383 ++++++++++++++++++
+ .../PcieAcpiTableGeneratorLib.inf             |  47 +++
+ .../PcieSsdtTemplate.asl                      | 108 +++++
+ Platform/ARM/SgiPkg/RdN2Cfg1/RdN2Cfg1.dsc     |   3 +
+ Platform/ARM/SgiPkg/SgiPlatform.dsc.inc       |   3 +-
+ Platform/ARM/SgiPkg/SgiPlatform.fdf           |   1 +
+ 9 files changed, 554 insertions(+), 3 deletions(-)
+ create mode 100644 Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieAcpiTableGeneratorLib.c
+ create mode 100644 Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieAcpiTableGeneratorLib.inf
+ create mode 100644 Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieSsdtTemplate.asl
+
+diff --git a/Platform/ARM/SgiPkg/AcpiTables/RdN2AcpiTables.inf b/Platform/ARM/SgiPkg/AcpiTables/RdN2AcpiTables.inf
+index d4c0165498ff..a34d1191d44c 100644
+--- a/Platform/ARM/SgiPkg/AcpiTables/RdN2AcpiTables.inf
++++ b/Platform/ARM/SgiPkg/AcpiTables/RdN2AcpiTables.inf
+@@ -24,7 +24,6 @@
+   RdN2/Madt.aslc
+   RdN2/Pptt.aslc
+   Spcr.aslc
+-  Ssdt.asl
+   SsdtEvents.asl
+   SsdtIoVirtSocExp.asl
+   SsdtRos.asl
+diff --git a/Platform/ARM/SgiPkg/AcpiTables/RdN2Cfg1AcpiTables.inf b/Platform/ARM/SgiPkg/AcpiTables/RdN2Cfg1AcpiTables.inf
+index 1a9454df8ce9..d56be96daa95 100644
+--- a/Platform/ARM/SgiPkg/AcpiTables/RdN2Cfg1AcpiTables.inf
++++ b/Platform/ARM/SgiPkg/AcpiTables/RdN2Cfg1AcpiTables.inf
+@@ -24,7 +24,6 @@
+   RdN2Cfg1/Madt.aslc
+   RdN2Cfg1/Pptt.aslc
+   Spcr.aslc
+-  Ssdt.asl
+   SsdtEvents.asl
+   SsdtIoVirtSocExp.asl
+   SsdtRos.asl
+diff --git a/Platform/ARM/SgiPkg/Include/SgiPlatform.h b/Platform/ARM/SgiPkg/Include/SgiPlatform.h
+index 8497f92615f2..6a279b8d49b5 100644
+--- a/Platform/ARM/SgiPkg/Include/SgiPlatform.h
++++ b/Platform/ARM/SgiPkg/Include/SgiPlatform.h
+@@ -98,6 +98,8 @@
+ // PCI data layout
+ *******************************************************************************/
+ 
++#define SGI_PCI_DEV_NAME_LEN  8U
++
+ typedef struct {
+   UINT64 Address;
+   UINT64 Size;
+@@ -126,6 +128,14 @@ typedef struct {
+   SGI_PCIE_IO_BLOCK IoBlocks[];
+ } SGI_PCIE_IO_BLOCK_LIST;
+ 
++typedef struct {
++  UINT8  Name[SGI_PCI_DEV_NAME_LEN];
++  UINT8  Index;
++  SGI_PCIE_DEVICE Device;
++  UINT64 Segment;
++  UINT64 Translation;
++} SGI_PCIE_CONFIG_TABLE;
++
+ // List of isolated CPUs MPID
+ typedef struct {
+   UINT64  Count;                // Number of elements present in the list
+diff --git a/Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieAcpiTableGeneratorLib.c b/Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieAcpiTableGeneratorLib.c
+new file mode 100644
+index 000000000000..9d684492b02b
+--- /dev/null
++++ b/Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieAcpiTableGeneratorLib.c
+@@ -0,0 +1,383 @@
++/** @file
++  SSDT Pcie Table Generator.
++
++  Copyright (c) 2021, Arm Limited. All rights reserved.<BR>
++
++  SPDX-License-Identifier: BSD-2-Clause-Patent
++**/
++#include <IndustryStandard/Acpi.h>
++
++#include <Library/AcpiLib.h>
++#include <Library/AmlLib/AmlLib.h>
++#include <Library/BaseLib.h>
++#include <Library/BaseMemoryLib.h>
++#include <Library/DebugLib.h>
++#include <Library/HobLib.h>
++#include <Library/MemoryAllocationLib.h>
++#include <Library/PrintLib.h>
++#include <Library/UefiBootServicesTableLib.h>
++#include <Protocol/AcpiTable.h>
++
++#include <SgiPlatform.h>
++
++extern CHAR8 pciessdttemplate_aml_code[];
++
++STATIC
++EFI_STATUS
++EFIAPI
++UpdatePcieDeviceInfo (
++    IN         AML_ROOT_NODE_HANDLE             RootNodeHandle,
++    IN   CONST SGI_PCIE_CONFIG_TABLE    * CONST Config
++    )
++{
++  EFI_STATUS                Status;
++  AML_OBJECT_NODE_HANDLE    NameOpNode;
++
++  Status = AmlFindNode (
++      RootNodeHandle,
++      "\\_SB_.PCI0._SEG",
++      &NameOpNode
++      );
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++
++  Status = AmlNameOpUpdateInteger (NameOpNode, (UINT64) Config->Segment);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++
++  Status = AmlFindNode (
++      RootNodeHandle,
++      "\\_SB_.PCI0._BBN",
++      &NameOpNode
++      );
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++
++  Status = AmlNameOpUpdateInteger (NameOpNode, (UINT64) Config->Device.Bus.Address);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++
++  Status = AmlFindNode (
++      RootNodeHandle,
++      "\\_SB_.PCI0._UID",
++      &NameOpNode
++      );
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++
++  Status = AmlNameOpUpdateInteger (NameOpNode, (UINT64) Config->Index);
++
++  return Status;
++}
++
++STATIC
++EFI_STATUS
++EFIAPI
++UpdateCrsInfo (
++    IN         AML_ROOT_NODE_HANDLE             RootNodeHandle,
++    IN   CONST SGI_PCIE_CONFIG_TABLE    * CONST Config
++    )
++{
++  EFI_STATUS                Status;
++  AML_OBJECT_NODE_HANDLE    NameOpCrsNode;
++  AML_DATA_NODE_HANDLE      WordBusNumber;
++  AML_DATA_NODE_HANDLE      QWordMemory;
++
++  Status = AmlFindNode (RootNodeHandle, "\\_SB_.PCI0._CRS", &NameOpCrsNode);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++
++  Status = AmlNameOpGetFirstRdNode (NameOpCrsNode, &WordBusNumber);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++  Status = AmlUpdateRdWord (
++          WordBusNumber,
++          Config->Device.Bus.Address,
++          Config->Device.Bus.Size
++          );
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++
++  Status = AmlNameOpGetNextRdNode (WordBusNumber, &QWordMemory);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++  Status = AmlUpdateRdQWord (
++          QWordMemory,
++          Config->Device.MmioL.Address,
++          Config->Device.MmioL.Size,
++          Config->Translation
++          );
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++
++  Status = AmlNameOpGetNextRdNode (QWordMemory, &QWordMemory);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++  Status = AmlUpdateRdQWord (
++          QWordMemory,
++          Config->Device.MmioH.Address,
++          Config->Device.MmioH.Size,
++          0
++          );
++
++  return Status;
++}
++
++STATIC
++EFI_STATUS
++EFIAPI
++UpdateEcamInfo (
++    IN         AML_ROOT_NODE_HANDLE             RootNodeHandle,
++    IN   CONST SGI_PCIE_CONFIG_TABLE    * CONST Config
++    )
++{
++  EFI_STATUS                Status;
++  AML_OBJECT_NODE_HANDLE    NameOpCrsNode;
++  AML_DATA_NODE_HANDLE      QWordMemory;
++
++  Status = AmlFindNode (RootNodeHandle, "\\_SB.PCI0.RES0._CRS", &NameOpCrsNode);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++
++  Status = AmlNameOpGetFirstRdNode (NameOpCrsNode, &QWordMemory);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++  Status = AmlUpdateRdQWord (
++          QWordMemory,
++          Config->Device.Ecam.Address,
++          Config->Device.Ecam.Size,
++          0
++          );
++
++  return Status;
++}
++
++STATIC
++EFI_STATUS
++EFIAPI
++UpdatePcieDeviceName (
++    IN         AML_ROOT_NODE_HANDLE             RootNodeHandle,
++    IN   CONST SGI_PCIE_CONFIG_TABLE    * CONST Config
++    )
++{
++  EFI_STATUS                Status;
++  AML_OBJECT_NODE_HANDLE    DeviceNode;
++
++  Status = AmlFindNode (RootNodeHandle, "\\_SB.PCI0", &DeviceNode);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++
++  return AmlDeviceOpUpdateName (DeviceNode, (CHAR8 *)Config->Name);
++}
++
++STATIC
++EFI_STATUS
++EFIAPI
++GenerateAndInstallPcieSsdt (
++    IN  CONST SGI_PCIE_CONFIG_TABLE  * CONST Config,
++    IN  CONST UINTN                          Count
++  )
++{
++  EFI_STATUS                    Status;
++  EFI_STATUS                    FreeStatus;
++  UINTN                         TableHandle;
++  UINTN                         Idx;
++  EFI_ACPI_DESCRIPTION_HEADER * PcieSsdtTable;
++  EFI_ACPI_TABLE_PROTOCOL     * AcpiProtocol;
++  AML_ROOT_NODE_HANDLE          RootNodeHandle;
++
++  ASSERT (Config != NULL);
++
++  Status = gBS->LocateProtocol (
++                  &gEfiAcpiTableProtocolGuid,
++                  NULL,
++                  (VOID**)&AcpiProtocol
++                  );
++  if (EFI_ERROR(Status)) {
++    DEBUG ((
++        DEBUG_ERROR,
++        "PCIE SSDT Table generation failed\n"
++        "Failed to install AcpiProtocol, Status = %r\n",
++        Status
++        ));
++  }
++
++  for (Idx = 0; Idx < Count; Idx++) {
++    Status = AmlParseDefinitionBlock(
++        (EFI_ACPI_DESCRIPTION_HEADER *) pciessdttemplate_aml_code,
++        &RootNodeHandle
++        );
++    if (EFI_ERROR (Status)) {
++      DEBUG ((
++            DEBUG_ERROR,
++            "PCIE SSDT Table generation failed\n"
++            "Failed to parse PcieSsdtTemplate, Status = %r\n",
++            Status
++            ));
++      goto exit_handler;
++    }
++
++    Status = UpdatePcieDeviceInfo (RootNodeHandle, &Config[Idx]);
++    if (EFI_ERROR (Status)) {
++      DEBUG ((
++            DEBUG_ERROR,
++            "PCIE SSDT Table generation failed\n"
++            "Failed to update PCI device info in template, Status = %r\n",
++            Status
++            ));
++      goto exit_handler;
++    }
++
++    Status = UpdateCrsInfo (RootNodeHandle, &Config[Idx]);
++    if (EFI_ERROR (Status)) {
++      DEBUG ((
++            DEBUG_ERROR,
++            "PCIE SSDT Table generation failed\n"
++            "Failed to update CSR info in template, Status = %r\n",
++            Status
++            ));
++      goto exit_handler;
++    }
++
++    Status = UpdateEcamInfo (RootNodeHandle, &Config[Idx]);
++    if (EFI_ERROR (Status)) {
++      DEBUG ((
++            DEBUG_ERROR,
++            "PCIE SSDT Table generation failed\n"
++            "Failed to update ECAM in RES0 info in template, Status = %r\n",
++            Status
++            ));
++      goto exit_handler;
++    }
++
++    Status = UpdatePcieDeviceName (RootNodeHandle, &Config[Idx]);
++    if (EFI_ERROR (Status)) {
++      DEBUG ((
++            DEBUG_ERROR,
++            "PCIE SSDT Table generation failed\n"
++            "Failed to update name to %s in template, Status = %r\n",
++            Config[Idx].Name,
++            Status
++            ));
++      goto exit_handler;
++    }
++
++    Status = AmlSerializeDefinitionBlock (
++        RootNodeHandle,
++        &PcieSsdtTable
++        );
++    if (EFI_ERROR (Status)) {
++      DEBUG ((
++            DEBUG_ERROR,
++            "PCIE SSDT Table generation failed\n"
++            "Failed to serialize the table: %s, Status = %r\n",
++            Config[Idx].Name,
++            Status
++            ));
++      goto exit_handler;
++    }
++
++    Status = AcpiProtocol->InstallAcpiTable (
++        AcpiProtocol,
++        PcieSsdtTable,
++        PcieSsdtTable->Length,
++        &TableHandle
++        );
++    if (EFI_ERROR (Status)) {
++      DEBUG ((
++            DEBUG_ERROR,
++            "Failed to install PCIE SSDT table. error: %d\n",
++            Status
++            ));
++    } else {
++      DEBUG ((
++            DEBUG_ERROR,
++            "Installed PCIE SSDT table\n"
++            ));
++    }
++
++exit_handler:
++    if (RootNodeHandle != NULL) {
++      FreeStatus = AmlDeleteTree (RootNodeHandle);
++      if (EFI_ERROR (FreeStatus)) {
++        DEBUG ((
++              DEBUG_ERROR,
++              "PCIE SSDT Table generation failed\n"
++              "Failed to Cleanup AML tree, Status = %r\n",
++              FreeStatus
++              ));
++
++        if (!EFI_ERROR (Status)) {
++          Status = FreeStatus;
++        }
++      }
++
++      if (EFI_ERROR (Status)) {
++        break;
++      }
++    }
++  }
++
++  return Status;
++}
++
++EFI_STATUS
++EFIAPI
++PcieTableGeneratorEntryPoint (
++  IN EFI_HANDLE         ImageHandle,
++  IN EFI_SYSTEM_TABLE   *SystemTable
++  )
++{
++  EFI_STATUS Status;
++  SGI_PCIE_CONFIG_TABLE Config;
++  VOID *PcieMmapTableHob;
++  SGI_PCIE_IO_BLOCK_LIST *IoBlockList;
++  SGI_PCIE_IO_BLOCK *IoBlock;
++  UINT8 Idx = 0;
++  UINTN LoopRootPort;
++  UINTN LoopIoBlock;
++
++  PcieMmapTableHob = GetFirstGuidHob (&gArmSgiPcieMmapTablesGuid);
++  if (PcieMmapTableHob != NULL) {
++    IoBlockList =
++      (SGI_PCIE_IO_BLOCK_LIST *)GET_GUID_HOB_DATA (PcieMmapTableHob);
++    IoBlock = IoBlockList->IoBlocks;
++    for (LoopIoBlock = 0; LoopIoBlock < IoBlockList->BlockCount;
++         LoopIoBlock++) {
++      SGI_PCIE_DEVICE *RootPorts = IoBlock->RootPorts;
++      for (LoopRootPort = 0; LoopRootPort < IoBlock->Count; LoopRootPort++) {
++        if (RootPorts[LoopRootPort].Ecam.Size != 0) {
++          AsciiSPrint ((CHAR8 *)Config.Name, sizeof (Config.Name), "PCI%d", Idx);
++          Config.Index = Idx;
++          Config.Device = RootPorts[LoopRootPort];
++          Config.Segment = IoBlock->Segment;
++          Config.Translation = IoBlock->Translation;
++          Status = GenerateAndInstallPcieSsdt (&Config, 1);
++          if (EFI_ERROR(Status)) {
++            return Status;
++          }
++          Idx++;
++        }
++      }
++      IoBlock = (SGI_PCIE_IO_BLOCK *) ((UINT8 *)IoBlock +
++                  sizeof (SGI_PCIE_IO_BLOCK) +
++                  (sizeof (SGI_PCIE_DEVICE) * IoBlock->Count));
++    }
++  }
++
++  return EFI_SUCCESS;
++}
+diff --git a/Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieAcpiTableGeneratorLib.inf b/Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieAcpiTableGeneratorLib.inf
+new file mode 100644
+index 000000000000..6f4c38123136
+--- /dev/null
++++ b/Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieAcpiTableGeneratorLib.inf
+@@ -0,0 +1,47 @@
++#
++#  Copyright (c) 2021, ARM Limited. All rights reserved.
++#
++#  SPDX-License-Identifier: BSD-2-Clause-Patent
++#
++
++[Defines]
++  INF_VERSION                    = 0x0001001A
++  BASE_NAME                      = PcieAcpiTableGeneratorLib
++  FILE_GUID                      = a7af4f75-8572-4294-ad55-382204450d17
++  MODULE_TYPE                    = DXE_DRIVER
++  VERSION_STRING                 = 1.0
++  ENTRY_POINT                    = PcieTableGeneratorEntryPoint
++
++[Sources.common]
++  PcieAcpiTableGeneratorLib.c
++  PcieSsdtTemplate.asl
++
++[Packages]
++  ArmPkg/ArmPkg.dec
++  ArmPlatformPkg/ArmPlatformPkg.dec
++  EmbeddedPkg/EmbeddedPkg.dec
++  DynamicTablesPkg/DynamicTablesPkg.dec
++  MdePkg/MdePkg.dec
++  MdeModulePkg/MdeModulePkg.dec
++  OvmfPkg/OvmfPkg.dec
++  Platform/ARM/SgiPkg/SgiPlatform.dec
++
++
++[LibraryClasses]
++  AmlLib
++  ArmPlatformLib
++  BaseLib
++  DebugLib
++  HobLib
++  MemoryAllocationLib
++  UefiDriverEntryPoint
++
++[Protocols]
++  gEfiAcpiTableProtocolGuid          ## CONSUMES
++
++[Guids]
++  gArmSgiPcieMmapTablesGuid
++
++
++[Depex]
++  gEfiAcpiTableProtocolGuid
+diff --git a/Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieSsdtTemplate.asl b/Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieSsdtTemplate.asl
+new file mode 100644
+index 000000000000..10bc7a77ab8b
+--- /dev/null
++++ b/Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieSsdtTemplate.asl
+@@ -0,0 +1,108 @@
++/** @file
++*  Secondary System Description Table (SSDT)
++*
++*  Copyright (c) 2021, ARM Limited. All rights reserved.
++*
++*  SPDX-License-Identifier: BSD-2-Clause-Patent
++*
++**/
++
++#include "SgiAcpiHeader.h"
++
++DefinitionBlock("SsdtPci.aml", "SSDT", 2, "ARMLTD", "ARMSGI", EFI_ACPI_ARM_OEM_REVISION) {
++  Scope (_SB) {
++    Device (PCI0) {
++      Name (_HID, EISAID("PNP0A08"))  /* PCI Express Root Bridge */
++      Name (_CID, EISAID("PNP0A03"))  /* Compatible PCI Root Bridge */
++      Name (_SEG, 0)                  /* PCI Segment Group Number */
++      Name (_BBN, 0)                  /* PCI Base Bus Number */
++      Name (_ADR, Zero)
++      Name (_UID, 0)                  /* Unique ID */
++      Name (_CCA, 1)                  /* Cache Coherency Attribute */
++
++      Name (_CRS, ResourceTemplate () {
++        WordBusNumber (
++          ResourceProducer,
++          MinFixed,
++          MaxFixed,
++          PosDecode,
++          0,
++          0,
++          0xF,
++          0,
++          0x10
++        )
++
++        QWordMemory (
++          ResourceProducer,
++          PosDecode,
++          MinFixed,
++          MaxFixed,
++          Cacheable,
++          ReadWrite,
++          0x00000000,
++          0x60000000,
++          0x6FFFFFFF,
++          0x00000000,
++          0x10000000
++        )
++
++        QWordMemory (
++          ResourceProducer,
++          PosDecode,
++          MinFixed,
++          MaxFixed,
++          Cacheable,
++          ReadWrite,
++          0x00000000,
++          0x4000000000,
++          0x5FFFFFFFFF,
++          0x00000000,
++          0x2000000000
++        )
++
++        DWordIo (
++          ResourceProducer,
++          MinFixed,
++          MaxFixed,
++          PosDecode,
++          EntireRange,
++          0x00000000,
++          0x00000000,
++          0x007FFFFF,
++          0x77800000,
++          0x00800000,
++          ,
++          ,
++          ,
++          TypeTranslation
++        )
++      })
++
++      Device (RES0)
++      {
++        Name (_HID, "PNP0C02" /* PNP Motherboard Resources */)
++        Name (_CRS, ResourceTemplate ()
++        {
++           QWordMemory (
++             ResourceProducer,
++             PosDecode,
++             MinFixed,
++             MaxFixed,
++             NonCacheable,
++             ReadWrite,
++             0x0000000000000000,
++             0x1010000000,
++             0x1017FFFFFF,
++             0x0000000000000000,
++             0x8000000,
++             ,
++             ,
++             ,
++             AddressRangeMemory,
++             TypeStatic)
++        })
++      }
++    }
++  }
++}
+diff --git a/Platform/ARM/SgiPkg/RdN2Cfg1/RdN2Cfg1.dsc b/Platform/ARM/SgiPkg/RdN2Cfg1/RdN2Cfg1.dsc
+index 5e5a776606c3..a9a91494b4d9 100644
+--- a/Platform/ARM/SgiPkg/RdN2Cfg1/RdN2Cfg1.dsc
++++ b/Platform/ARM/SgiPkg/RdN2Cfg1/RdN2Cfg1.dsc
+@@ -31,6 +31,9 @@
+ !include Platform/ARM/SgiPkg/SgiPlatform.dsc.inc
+ !include Platform/ARM/SgiPkg/SgiMemoryMap2.dsc.inc
+ 
++# include common/basic libraries from MdePkg.
++!include DynamicTablesPkg/DynamicTables.dsc.inc
++
+ ################################################################################
+ #
+ # Pcd Section - list of all EDK II PCD Entries defined by this Platform
+diff --git a/Platform/ARM/SgiPkg/SgiPlatform.dsc.inc b/Platform/ARM/SgiPkg/SgiPlatform.dsc.inc
+index 2e37b7042417..0edfcf7ed961 100644
+--- a/Platform/ARM/SgiPkg/SgiPlatform.dsc.inc
++++ b/Platform/ARM/SgiPkg/SgiPlatform.dsc.inc
+@@ -6,7 +6,7 @@
+ #
+ 
+ !include Platform/ARM/VExpressPkg/ArmVExpress.dsc.inc
+-
++!include DynamicTablesPkg/DynamicTables.dsc.inc
+ [Defines]
+   # To allow the use of secure storage, set this to TRUE.
+   DEFINE SECURE_STORAGE_ENABLE              = FALSE
+@@ -315,6 +315,7 @@
+   # platform driver
+   #
+   Platform/ARM/SgiPkg/Drivers/PlatformDxe/PlatformDxe.inf
++  Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieAcpiTableGeneratorLib.inf
+ 
+   #
+   # FAT filesystem + GPT/MBR partitioning
+diff --git a/Platform/ARM/SgiPkg/SgiPlatform.fdf b/Platform/ARM/SgiPkg/SgiPlatform.fdf
+index dee1661526d4..b883d79a2a48 100644
+--- a/Platform/ARM/SgiPkg/SgiPlatform.fdf
++++ b/Platform/ARM/SgiPkg/SgiPlatform.fdf
+@@ -185,6 +185,7 @@ READ_LOCK_STATUS   = TRUE
+   # Platform driver
+   #
+   INF Platform/ARM/SgiPkg/Drivers/PlatformDxe/PlatformDxe.inf
++  INF Platform/ARM/SgiPkg/Library/PcieAcpiTableGeneratorLib/PcieAcpiTableGeneratorLib.inf
+ 
+   #
+   # Bds

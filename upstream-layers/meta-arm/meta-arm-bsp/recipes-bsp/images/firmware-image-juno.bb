@@ -5,7 +5,7 @@ LICENSE = "BSD-3-Clause"
 SECTION = "firmware"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/BSD-3-Clause;md5=550794465ba0ec5312d6919e203a55f9"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 DEPENDS = "trusted-firmware-a virtual/kernel virtual/control-processor-firmware"
 
 PACKAGE_ARCH = "${MACHINE_ARCH}"
@@ -36,8 +36,8 @@ S = "${UNPACKDIR}"
 
 inherit deploy nopackages
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 
 # The ${D} is used as a temporary directory and we don't generate any
 # packages for this recipe.
@@ -103,7 +103,7 @@ do_install() {
 
 do_deploy() {
     # To avoid dependency loop between firmware-image-juno:do_install
-    # and virtual/kernel:do_deploy when INITRAMFS_IMAGE_BUNDLE = "1",
+    # and virtual/kernel:do_deploy when INITRAMFS_IMAGE_BUNDLE = True,
     # we need to handle the kernel binaries copying in the do_deploy
     # task.
     for f in ${KERNEL_DEVICETREE}; do
@@ -111,7 +111,7 @@ do_deploy() {
             ${D}/${FIRMWARE_DIR}/SOFTWARE/
     done
 
-    if [ "${INITRAMFS_IMAGE_BUNDLE}" -eq 1 ]; then
+    if [ "${INITRAMFS_IMAGE_BUNDLE}" -eq "True" ]; then
         cp -L -f ${DEPLOY_DIR_IMAGE}/Image.gz-initramfs-juno.bin \
             ${D}/${FIRMWARE_DIR}/SOFTWARE/Image
     else

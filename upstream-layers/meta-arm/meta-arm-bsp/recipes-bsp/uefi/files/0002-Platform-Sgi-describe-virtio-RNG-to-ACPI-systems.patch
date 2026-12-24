@@ -1,0 +1,147 @@
+From 637992bca0903f6b749167e2b5ce401d2d729e95 Mon Sep 17 00:00:00 2001
+From: Jon Mason <jon.mason@arm.com>
+Date: Thu, 10 Dec 2026 17:31:52 +0000
+Subject: [PATCH] Platform/Sgi: describe virtio RNG to ACPI systems
+
+The reference design FVPs expose a virtio RNG at 0x0c140000. Add a
+platform SSDT so Linux can enumerate the device when the model enables it.
+
+Upstream-Status: Pending
+Signed-off-by: Jon Mason <jon.mason@arm.com>
+---
+ .../ARM/SgiPkg/AcpiTables/RdN2AcpiTables.inf  |  4 +++
+ .../ARM/SgiPkg/AcpiTables/RdV3AcpiTables.inf  |  4 +++
+ .../SgiPkg/AcpiTables/SsdtRosVirtioRng.asl    | 29 +++++++++++++++++++
+ Platform/ARM/SgiPkg/SgiMemoryMap2.dsc.inc     |  5 ++++
+ Platform/ARM/SgiPkg/SgiMemoryMap3.dsc.inc     |  5 ++++
+ Platform/ARM/SgiPkg/SgiPlatform.dec           |  5 ++++
+ 6 files changed, 52 insertions(+)
+ create mode 100644 Platform/ARM/SgiPkg/AcpiTables/SsdtRosVirtioRng.asl
+
+diff --git a/Platform/ARM/SgiPkg/AcpiTables/RdN2AcpiTables.inf b/Platform/ARM/SgiPkg/AcpiTables/RdN2AcpiTables.inf
+index 776b2af400..0b5dd2ec14 100644
+--- a/Platform/ARM/SgiPkg/AcpiTables/RdN2AcpiTables.inf
++++ b/Platform/ARM/SgiPkg/AcpiTables/RdN2AcpiTables.inf
+@@ -26,6 +26,7 @@
+   SsdtIoVirtSocExp.asl
+   SsdtRos.asl
+   SsdtRosVirtioP9.asl
++  SsdtRosVirtioRng.asl
+ 
+ [Packages]
+   ArmPkg/ArmPkg.dec
+@@ -79,6 +80,9 @@
+   gArmSgiTokenSpaceGuid.PcdVirtioNetBaseAddress
+   gArmSgiTokenSpaceGuid.PcdVirtioNetSize
+   gArmSgiTokenSpaceGuid.PcdVirtioNetInterrupt
++  gArmSgiTokenSpaceGuid.PcdVirtioRngBaseAddress
++  gArmSgiTokenSpaceGuid.PcdVirtioRngSize
++  gArmSgiTokenSpaceGuid.PcdVirtioRngInterrupt
+   gArmSgiTokenSpaceGuid.PcdVirtioP9BaseAddress
+   gArmSgiTokenSpaceGuid.PcdVirtioP9Size
+   gArmSgiTokenSpaceGuid.PcdVirtioP9Interrupt
+diff --git a/Platform/ARM/SgiPkg/AcpiTables/RdV3AcpiTables.inf b/Platform/ARM/SgiPkg/AcpiTables/RdV3AcpiTables.inf
+index afb25a52af..5f62b5e2db 100644
+--- a/Platform/ARM/SgiPkg/AcpiTables/RdV3AcpiTables.inf
++++ b/Platform/ARM/SgiPkg/AcpiTables/RdV3AcpiTables.inf
+@@ -25,6 +25,7 @@
+   SsdtEvents.asl
+   SsdtRos.asl
+   SsdtRosVirtioP9.asl
++  SsdtRosVirtioRng.asl
+ 
+ [Packages]
+   ArmPkg/ArmPkg.dec
+@@ -63,6 +64,9 @@
+   gArmSgiTokenSpaceGuid.PcdVirtioNetBaseAddress
+   gArmSgiTokenSpaceGuid.PcdVirtioNetSize
+   gArmSgiTokenSpaceGuid.PcdVirtioNetInterrupt
++  gArmSgiTokenSpaceGuid.PcdVirtioRngBaseAddress
++  gArmSgiTokenSpaceGuid.PcdVirtioRngSize
++  gArmSgiTokenSpaceGuid.PcdVirtioRngInterrupt
+   gArmSgiTokenSpaceGuid.PcdVirtioP9BaseAddress
+   gArmSgiTokenSpaceGuid.PcdVirtioP9Size
+   gArmSgiTokenSpaceGuid.PcdVirtioP9Interrupt
+diff --git a/Platform/ARM/SgiPkg/AcpiTables/SsdtRosVirtioRng.asl b/Platform/ARM/SgiPkg/AcpiTables/SsdtRosVirtioRng.asl
+new file mode 100644
+index 0000000000..9e1f4a9ecd
+--- /dev/null
++++ b/Platform/ARM/SgiPkg/AcpiTables/SsdtRosVirtioRng.asl
+@@ -0,0 +1,29 @@
++/** @file
++  ACPI description of the reference design FVP virtio RNG.
++
++  SPDX-License-Identifier: BSD-2-Clause-Patent
++**/
++
++#include "SgiAcpiHeader.h"
++#include "SgiPlatform.h"
++
++DefinitionBlock ("SsdtRosVirtioRng.aml", "SSDT", 2, "ARMLTD", "ARMSGI",
++                 EFI_ACPI_ARM_OEM_REVISION) {
++  Scope (_SB) {
++    Device (VR03) {
++      Name (_HID, "LNRO0005")
++      Name (_UID, 3)
++      Name (_CCA, 1)
++      Name (_CRS, ResourceTemplate () {
++        Memory32Fixed (
++          ReadWrite,
++          FixedPcdGet32 (PcdVirtioRngBaseAddress),
++          FixedPcdGet32 (PcdVirtioRngSize)
++        )
++        Interrupt (ResourceConsumer, Level, ActiveHigh, Exclusive) {
++          FixedPcdGet32 (PcdVirtioRngInterrupt)
++        }
++      })
++    }
++  }
++}
+diff --git a/Platform/ARM/SgiPkg/SgiMemoryMap2.dsc.inc b/Platform/ARM/SgiPkg/SgiMemoryMap2.dsc.inc
+index df9620c738..385b82fb3a 100644
+--- a/Platform/ARM/SgiPkg/SgiMemoryMap2.dsc.inc
++++ b/Platform/ARM/SgiPkg/SgiMemoryMap2.dsc.inc
+@@ -39,6 +39,11 @@
+   gArmSgiTokenSpaceGuid.PcdVirtioNetSize|0x10000
+   gArmSgiTokenSpaceGuid.PcdVirtioNetInterrupt|460
+ 
++  # Virtio RNG
++  gArmSgiTokenSpaceGuid.PcdVirtioRngBaseAddress|0x0C140000
++  gArmSgiTokenSpaceGuid.PcdVirtioRngSize|0x10000
++  gArmSgiTokenSpaceGuid.PcdVirtioRngInterrupt|462
++
+   # Virtio P9
+   gArmSgiTokenSpaceGuid.PcdVirtioP9BaseAddress|0x0C190000
+   gArmSgiTokenSpaceGuid.PcdVirtioP9Size|0x10000
+diff --git a/Platform/ARM/SgiPkg/SgiMemoryMap3.dsc.inc b/Platform/ARM/SgiPkg/SgiMemoryMap3.dsc.inc
+index 4fdabd8e43..3fe7d4a7d8 100644
+--- a/Platform/ARM/SgiPkg/SgiMemoryMap3.dsc.inc
++++ b/Platform/ARM/SgiPkg/SgiMemoryMap3.dsc.inc
+@@ -31,6 +31,11 @@
+   gArmSgiTokenSpaceGuid.PcdVirtioNetSize|0x10000
+   gArmSgiTokenSpaceGuid.PcdVirtioNetInterrupt|186
+ 
++  # Virtio RNG
++  gArmSgiTokenSpaceGuid.PcdVirtioRngBaseAddress|0x0C140000
++  gArmSgiTokenSpaceGuid.PcdVirtioRngSize|0x10000
++  gArmSgiTokenSpaceGuid.PcdVirtioRngInterrupt|188
++
+   # PL031 RealTimeClock
+   gArmPlatformTokenSpaceGuid.PcdPL031RtcBase|0x0C170000
+ 
+diff --git a/Platform/ARM/SgiPkg/SgiPlatform.dec b/Platform/ARM/SgiPkg/SgiPlatform.dec
+index 8662746013..cf7d853a6b 100644
+--- a/Platform/ARM/SgiPkg/SgiPlatform.dec
++++ b/Platform/ARM/SgiPkg/SgiPlatform.dec
+@@ -51,6 +51,11 @@
+   gArmSgiTokenSpaceGuid.PcdVirtioNetSize|0x00000000|UINT32|0x00000008
+   gArmSgiTokenSpaceGuid.PcdVirtioNetInterrupt|0x00000000|UINT32|0x00000009
+ 
++  # Virtio RNG
++  gArmSgiTokenSpaceGuid.PcdVirtioRngBaseAddress|0x00000000|UINT32|0x00001030
++  gArmSgiTokenSpaceGuid.PcdVirtioRngSize|0x00000000|UINT32|0x00001031
++  gArmSgiTokenSpaceGuid.PcdVirtioRngInterrupt|0x00000000|UINT32|0x00001032
++
+   # Virtio P9
+   gArmSgiTokenSpaceGuid.PcdVirtioP9BaseAddress|0x00000000|UINT32|0x00000028
+   gArmSgiTokenSpaceGuid.PcdVirtioP9Size|0x00000000|UINT32|0x00000029

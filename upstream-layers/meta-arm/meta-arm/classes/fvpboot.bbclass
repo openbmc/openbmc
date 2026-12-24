@@ -94,3 +94,6 @@ def fvpboot_vars(d):
     return " ".join(vars)
 
 do_write_fvpboot_conf[vardeps] += "${@fvpboot_vars(d)}"
+
+# runfvp --console needs telnet, so pull this in for testimage.
+RECIPE_HOSTTOOLS += "telnet"

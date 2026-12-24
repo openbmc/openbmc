@@ -10,7 +10,7 @@ PV = "1.0+git${SRCPV}"
 
 # The last tagged release was 20151030.  Track this as a git tree to
 # see if there are any updates
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 inherit autotools native
 
