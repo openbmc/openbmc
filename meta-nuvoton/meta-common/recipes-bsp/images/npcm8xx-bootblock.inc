@@ -12,10 +12,10 @@ SRC_URI = " \
     git://github.com/Nuvoton-Israel/npcm8xx-bootblock;branch=${BB_BRANCH};protocol=https"
 
 export CROSS_COMPILE = "${TARGET_PREFIX}"
-CFLAGS[unexport] = "1"
-LDFLAGS[unexport] = "1"
-AS[unexport] = "1"
-LD[unexport] = "1"
+CFLAGS[unexport] = "True"
+LDFLAGS[unexport] = "True"
+AS[unexport] = "True"
+LD[unexport] = "True"
 do_configure[noexec] = "True"
 OPTIONAL_FLAGS = ""
 

@@ -3,7 +3,7 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 # needed by u-boot Makefile if ENV_FILE is used
 DEPENDS:append = " xxd-native"
 
-UBOOT_INITIAL_ENV_BINARY = "1"
+UBOOT_INITIAL_ENV_BINARY = "True"
 UBOOT_INITIAL_ENV_BINARY_SIZE = "0x10000"
 
 SRC_URI:append = "\
