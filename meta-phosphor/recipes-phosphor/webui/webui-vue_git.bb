@@ -37,7 +37,7 @@ export CXXFLAGS = "${BUILD_CXXFLAGS}"
 # Workaround
 # Network access from task are disabled by default on Yocto 3.5
 # https://git.yoctoproject.org/poky/tree/documentation/migration-guides/migration-3.5.rst#n25
-do_compile[network] = "1"
+do_compile[network] = "True"
 do_compile () {
     export NPM_CONFIG_CACHE="${NPM_CONFIG_CACHE}"
     cd ${S}
