@@ -40,9 +40,6 @@ done
 
 # Build configuration
 printf "\n# ------ ci ------\n" >> conf/local.conf
-cat <<EOCONF >>conf/local.conf
-LICENSE_FLAGS_ACCEPTED = "synaptics-killswitch"
-EOCONF
 
 MACHINES="$(find "$GIT_REPO_PATH/conf/machine" -maxdepth 1 -name '*.conf' \
     -exec basename {} .conf \; | sort)"
@@ -50,5 +47,4 @@ MACHINES="$(find "$GIT_REPO_PATH/conf/machine" -maxdepth 1 -name '*.conf' \
     error "No machines found under $GIT_REPO_PATH/conf/machine ."
 
 # shellcheck disable=SC2086
-yocto-check-layer --with-software-layer-signature-check --debug \
-    "$GIT_REPO_PATH" --machines $MACHINES
+yocto-check-layer --debug "$GIT_REPO_PATH" --machines $MACHINES

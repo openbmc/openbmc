@@ -23,12 +23,29 @@ jobs:
       SSTATE_DIR: /var/lib/ci/yocto/sstate
       SSTATE_MAX_AGE_DAYS: 30
     steps:
+      - name: Checkout the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build the yocto-builder image
+        id: docker
+        uses: ./.github/actions/docker-build
+        with:
+          docker_image: yocto-builder
       - name: Prune sstate not used in ${{ env.SSTATE_MAX_AGE_DAYS }} days
         # bitbake touches sstate files whenever a build uses them, so mtime is
-        # a reliable last-use time.
+        # a reliable last-use time. The builder image's default user is the
+        # same user that writes sstate, so it can delete its own entries.
         run: |
           du -sh "$DL_DIR" "$SSTATE_DIR"
-          find "$SSTATE_DIR" -type f -name 'sstate:*' \
-            -mtime +"$SSTATE_MAX_AGE_DAYS" -delete
-          find "$SSTATE_DIR" -mindepth 1 -type d -empty -delete
+          docker run --rm --read-only \
+            -v "$SSTATE_DIR:$SSTATE_DIR:rw" \
+            --env "SSTATE_DIR=$SSTATE_DIR" \
+            --env "SSTATE_MAX_AGE_DAYS=$SSTATE_MAX_AGE_DAYS" \
+            "${{ steps.docker.outputs.image }}" sh -euxc '
+              find "$SSTATE_DIR" -type f -name "sstate:*" \
+                -mtime +"$SSTATE_MAX_AGE_DAYS" -delete
+              find "$SSTATE_DIR" -mindepth 1 -type d -empty -delete
+            '
           du -sh "$SSTATE_DIR"

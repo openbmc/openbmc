@@ -1,0 +1,42 @@
+From 2b5dc1899785d8056f54e9cec1418ed66c37b2f9 Mon Sep 17 00:00:00 2001
+From: Andrei Gherzan <andrei@gherzan.com>
+Date: Sat, 19 Dec 2026 15:39:22 +0200
+Subject: [PATCH] rpi-eeprom-config: fall back to Crypto namespace for RSA
+
+PyCryptodome 4.x no longer provides the Cryptodome namespace
+(pycryptodomex). From the PyCryptodome changelog:
+
+  The pycryptodomex package (Cryptodome namespace) is no longer released
+  (except for important security patches, but still on the 3.x branch).
+  The library is only available as pycryptodome, under the Crypto
+  namespace.
+
+Keep Cryptodome as the first choice for existing installations and fall
+back to Crypto on ImportError.
+
+Signed-off-by: Andrei Gherzan <andrei@gherzan.com>
+
+Upstream-Status: Submitted [https://github.com/raspberrypi/rpi-eeprom/pull/941]
+---
+ rpi-eeprom-config | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/rpi-eeprom-config b/rpi-eeprom-config
+index 2514990..30129c9 100755
+--- a/rpi-eeprom-config
++++ b/rpi-eeprom-config
+@@ -98,7 +98,10 @@ def pemtobin(infile):
+     Converts an RSA public key into the format expected by the bootloader.
+     """
+     # Import the package here to make this a weak dependency.
+-    from Cryptodome.PublicKey import RSA
++    try:
++        from Cryptodome.PublicKey import RSA
++    except ImportError:
++        from Crypto.PublicKey import RSA
+ 
+     arr = bytearray()
+     f = open(infile,'r')
+-- 
+2.43.0
+

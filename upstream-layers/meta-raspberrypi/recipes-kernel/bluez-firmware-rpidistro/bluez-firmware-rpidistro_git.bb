@@ -31,7 +31,7 @@ PV = "1.2-9+rpt3"
 
 inherit allarch
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 do_extract_lic() {
     # Extract the license from the Debian copyright file

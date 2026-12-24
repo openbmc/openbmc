@@ -82,7 +82,7 @@ By default SD card media is used as boot media.
 To switch the boot media from SD card to USB memory, the following variables are supported
 in local.conf: `CMDLINE_ROOT_PARTITION` and `BOOT_MEDIA`.
 The default value of `CMDLINE_ROOT_PARTITION` is "/dev/mmcblk0p2" to mount SD card. If you want to mount USB memory partition, set CMDLINE_ROOT_PARTITION to "/dev/sda2".
-`BOOT_MEDIA` allows  `mmc` and `usb`. The "mmc" is required to load an image from the SD card, following the u-boot specification. Similarly, if you want to load a boot image file from USB memory, set BOOT_MEDIA to "usb".
+`BOOT_MEDIA` allows  `mmc` and `usb`. When U-Boot bootflow runs the boot script, the kernel is loaded from the device and partition holding the script. `BOOT_MEDIA` (device 0, partition 1) is only used when `devtype`, `devnum` and `distro_bootpart` are not set, for example when sourcing the script manually.
 
 For example, if you want to use USB boot, please define
 the following parameters in your local.conf file.
@@ -409,6 +409,22 @@ discovered via all 1-Wire busses check the interface with this command
 
 `ls /sys/bus/w1/devices/`
 
+## Audio BCM2835 sound support
+
+Audio driver for BCM2835 depends on the 'snd_bcm2835' module, loaded by
+adding `dtparam=audio=on` to `config.txt` when `ENABLE_AUDIO_BCM2835` is set
+to "1".
+
+This is enabled by default on `raspberrypi3-64` and the machines including its
+configuration (such as `raspberrypi0-2w-64`). To disable the audio support,
+for instance to keep the PWM lines available or to use another audio codec,
+set it in `local.conf`
+
+    ENABLE_AUDIO_BCM2835 = "0"
+
+A derived machine can also set `ENABLE_AUDIO_BCM2835 ?= "0"` before including
+the `raspberrypi3-64.conf` configuration.
+
 ## Manual additions to config.txt
 
 The `RPI_EXTRA_CONFIG` variable can be used to manually add additional lines to
@@ -466,23 +482,18 @@ Audio capture on ReSpeaker 2 / 4 / 6 Mics Pi HAT from Seeed Studio is very noisy
 
 ## Support for RTC devices
 
-The RaspberryPi boards don't feature an RTC module and the machine
-configurations provided in this BSP layer have this assumption (until, if at
-all, some later boards will come with one).
+Most Raspberry Pi boards have no onboard RTC, so `rpi-base.inc` opts out of the
+`rtc` machine feature. The `raspberrypi5` and `raspberrypi-cm5-io-board` machine
+configurations enable it for their onboard RTC. To disable it on either machine,
+set `MACHINE_FEATURES:remove = "rtc"` in `local.conf`.
 
-`rtc` is handled as a `MACHINE_FEATURES` in the context of the build system
-which means that if an attached device is provided for which support is needed,
-the recommended way forward is to write a new machine configuration based on an
-existing one. Check the documentation for
-`MACHINE_FEATURES_BACKFILL_CONSIDERED` for how this is disabled for the
-relevant machines.
+For a board with an external RTC, use a custom machine configuration based on
+an existing one and remove `rtc` from `MACHINE_FEATURES_OPTED_OUT`:
 
-Even when `MACHINE_FEATURES` is tweaked to include the needed `rtc` string,
-make sure that your kernel configuration is supporting the attached device and
-the device tree is properly tweaked. Also, mind the runtime components that
-take advantage of your RTC device. You can do that by checking what is
-included/configured in the build system based on the inclusion of `rtc` in
-`MACHINE_FEATURES`.
+    MACHINE_FEATURES_OPTED_OUT:remove = "rtc"
+
+Make sure the kernel and device tree support the device, and check which
+runtime packages `rtc` enables.
 
 ## Raspberry Pi Distro VLC
 

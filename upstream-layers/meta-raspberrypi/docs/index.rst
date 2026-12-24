@@ -14,7 +14,6 @@ Contents:
    readme
    layer-contents
    extra-build-config
-   ipcompliance
    contributing
 
 Indices and tables

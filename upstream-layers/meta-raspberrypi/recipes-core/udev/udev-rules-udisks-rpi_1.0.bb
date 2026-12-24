@@ -5,7 +5,7 @@ SRC_URI = "file://80-udisks-rpi.rules"
 
 S = "${UNPACKDIR}"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 do_install () {
 	install -d ${D}${base_libdir}/udev/rules.d

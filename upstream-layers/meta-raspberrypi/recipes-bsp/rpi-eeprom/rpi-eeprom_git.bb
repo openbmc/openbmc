@@ -6,6 +6,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=a6c5149578a16272119f3f9c13d6549b"
 
 SRC_URI = " \
     git://github.com/raspberrypi/rpi-eeprom.git;protocol=https;branch=master \
+    file://0001-rpi-eeprom-config-fall-back-to-Crypto-namespace-for-.patch \
 "
 
 SRCREV = "e25fc5dcb8eb072eafb745cd546c3d9f73d102b5"
@@ -14,7 +15,7 @@ PV = "v2026.05.11-2712"
 RDEPENDS:${PN} += " \
     coreutils \
     python3 \
-    python3-pycryptodomex \
+    python3-pycryptodome \
     openssl \
     xxd \
     pciutils \
@@ -57,8 +58,8 @@ do_install() {
 
 FILES:${PN} += "${base_libdir}/firmware/raspberrypi/bootloader-*"
 
-INHIBIT_PACKAGE_STRIP = "1"
-INHIBIT_PACKAGE_DEBUG_SPLIT = "1"
+INHIBIT_PACKAGE_STRIP = True
+INHIBIT_PACKAGE_DEBUG_SPLIT = True
 
 # vl805 tool sources are not available (yet), as it comes as a precompiled
 # binary only. It has ARM architecture whereas target machine is Aarch64. We

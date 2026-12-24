@@ -16,7 +16,7 @@ SRC_URI[sha256sum] = "4ca399102bfe1828740554e74b4fb4c22a66687220e4fd09d6f1d4c2d4
 
 PV = "${RPIFW_DATE}"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 DEPENDS = "rpi-config rpi-cmdline"
 

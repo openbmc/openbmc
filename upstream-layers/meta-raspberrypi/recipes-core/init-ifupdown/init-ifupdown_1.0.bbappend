@@ -1,6 +1,2 @@
-#
-# Enable second network interface on startup
-#
-PACKAGE_ARCH = "${MACHINE_ARCH}"
-
-FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+# Raspberry Pi-specific network interface configuration.
+FILESEXTRAPATHS:prepend:rpi := "${THISDIR}/files:"

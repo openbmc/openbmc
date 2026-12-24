@@ -10,7 +10,7 @@ SRCREV = "5ce3ef2b7f377c23fea440ca9df0e30f3f8447cf"
 
 inherit useradd
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 USERADD_PACKAGES = "${PN}"
 GROUPADD_PARAM:${PN} = "--system i2c; --system spi; --system gpio"
