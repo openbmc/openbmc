@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# PYTHON_ARGCOMPLETE_OK
 
 # bitbake-diffsigs / bitbake-dumpsig
 # BitBake task signature data dump and comparison utility
@@ -22,9 +23,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(sys.argv[0])), '
 import bb.tinfoil
 import bb.siggen
 import bb.msg
+import bb.utils
 from bb import __version__ as libbb_version
 
-__version__ = "2.20.0"
+__version__ = "2.21.0"
 
 if __version__ != libbb_version:
     sys.exit("Bitbake core library version and program version mismatch!")
@@ -154,6 +156,8 @@ else:
     parser.add_argument("sigdatafile2",
                         help="Second signature file to compare",
                         action="store", nargs='?')
+
+bb.utils.try_autocomplete(parser)
 
 options = parser.parse_args()
 if is_dump:

@@ -24,6 +24,27 @@ from bb.fetch import FetchMethod
 from bb.fetch import FetchError
 from bb.fetch import logger
 
+
+def _transient_gcp_errors():
+    """
+    Errors that mean the GCS service could not answer (dropped connection,
+    timeout, 5xx, throttling), not that the object is missing. The GCS client
+    retries some of them itself and raises RetryError once it gives up;
+    whatever is left is reported as a FetchError, so a mirror check counts as
+    a cache miss and a download falls back to the next mirror instead of
+    failing the build.
+
+    These base classes cover the 5xx/429 responses and requests transport
+    errors that the Storage client retries itself, plus RetryError, rather
+    than listing each subclass.
+    """
+    import requests.exceptions
+    from google.api_core import exceptions as gexc
+    return (gexc.ServerError, gexc.TooManyRequests, gexc.RetryError,
+            requests.exceptions.RequestException,
+            ConnectionError, TimeoutError)
+
+
 class GCP(FetchMethod):
     """
     Class to fetch urls via GCP's Python API.
@@ -57,7 +78,7 @@ class GCP(FetchMethod):
         Fetch urls using the GCP API.
         Assumes localpath was called first.
         """
-        from google.api_core.exceptions import GatewayTimeout, NotFound
+        from google.api_core.exceptions import NotFound
         logger.debug2(f"Trying to download gs://{ud.host}{ud.path} to {ud.localpath}")
         if self.gcp_client is None:
             self.get_gcp_client()
@@ -67,17 +88,17 @@ class GCP(FetchMethod):
         # Path sometimes has leading slash, so strip it
         path = ud.path.lstrip("/")
         blob = self.gcp_client.bucket(ud.host).blob(path)
+        transient_errors = _transient_gcp_errors()
         try:
             blob.download_to_filename(ud.localpath)
         except NotFound:
             raise FetchError("The GCP API threw a NotFound exception")
-        except GatewayTimeout as e:
-            # The GCS client already retries GatewayTimeout internally.
+        except transient_errors as e:
             # Raise FetchError so mirror fallback can proceed.
             logger.warning(
-                f"GCP API GatewayTimeout while downloading gs://{ud.host}{ud.path}: {e}"
+                f"GCP API {type(e).__name__} while downloading gs://{ud.host}{ud.path}: {e}"
             )
-            raise FetchError(f"Transient GCP API GatewayTimeout for gs://{ud.host}{ud.path}")
+            raise FetchError(f"Transient GCP API {type(e).__name__} for gs://{ud.host}{ud.path}")
 
         # Additional sanity checks copied from the wget class (although there
         # are no known issues which mean these are required, treat the GCP API
@@ -95,8 +116,6 @@ class GCP(FetchMethod):
         """
         Check the status of a URL.
         """
-        from google.api_core.exceptions import GatewayTimeout
-
         logger.debug2(f"Checking status of gs://{ud.host}{ud.path}")
         if self.gcp_client is None:
             self.get_gcp_client()
@@ -105,16 +124,16 @@ class GCP(FetchMethod):
 
         # Path sometimes has leading slash, so strip it
         path = ud.path.lstrip("/")
+        transient_errors = _transient_gcp_errors()
         try:
             exists = self.gcp_client.bucket(ud.host).blob(path).exists()
-        except GatewayTimeout as e:
-            # The GCS client already retries GatewayTimeout internally.
-            # Surface a normal checkstatus failure and warn so the timeout
-            # is visible to operators.
+        except transient_errors as e:
+            # Surface a normal checkstatus failure and warn so the error is
+            # visible to operators.
             logger.warning(
-                f"GCP API GatewayTimeout while checking gs://{ud.host}{ud.path}; treating as unavailable: {e}"
+                f"GCP API {type(e).__name__} while checking gs://{ud.host}{ud.path}; treating as unavailable: {e}"
             )
-            raise FetchError(f"Transient GCP API GatewayTimeout for gs://{ud.host}{ud.path}")
+            raise FetchError(f"Transient GCP API {type(e).__name__} for gs://{ud.host}{ud.path}")
 
         if exists == False:
             raise FetchError(f"The GCP API reported that gs://{ud.host}{ud.path} does not exist")

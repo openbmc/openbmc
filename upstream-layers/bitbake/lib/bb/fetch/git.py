@@ -196,7 +196,7 @@ class Git(FetchMethod):
             ud.cloneflags.append("--mirror")
 
         ud.shallow_skip_fast = False
-        ud.shallow = d.getVar("BB_GIT_SHALLOW") == "1"
+        ud.shallow = bb.utils.to_boolean(d.getVar("BB_GIT_SHALLOW"), False)
         ud.shallow_extra_refs = (d.getVar("BB_GIT_SHALLOW_EXTRA_REFS") or "").split()
         if 'tag' in ud.parm:
             ud.shallow_extra_refs.append("refs/tags/" + ud.parm['tag'])
@@ -251,9 +251,9 @@ class Git(FetchMethod):
 
         ud.basecmd = shlex.split(ud.basecmd)
 
-        write_tarballs = d.getVar("BB_GENERATE_MIRROR_TARBALLS") or "0"
-        ud.write_tarballs = write_tarballs != "0" or ud.rebaseable
-        ud.write_shallow_tarballs = (d.getVar("BB_GENERATE_SHALLOW_TARBALLS") or write_tarballs) != "0"
+        write_tarballs = d.getBool("BB_GENERATE_MIRROR_TARBALLS")
+        ud.write_tarballs = write_tarballs or ud.rebaseable
+        ud.write_shallow_tarballs = d.getBool("BB_GENERATE_SHALLOW_TARBALLS", default=write_tarballs)
 
         ud.setup_revisions(d)
 
@@ -365,7 +365,7 @@ class Git(FetchMethod):
         # is not possible
         if bb.utils.to_boolean(d.getVar("BB_FETCH_PREMIRRORONLY")):
             return True
-        # If the url is not in trusted network, that is, BB_NO_NETWORK is set to 0
+        # If the url is not in trusted network, that is, BB_NO_NETWORK is set to False
         # and BB_ALLOWED_NETWORKS does not contain the host that ud.url uses, then
         # we need to try premirrors first as using upstream is destined to fail.
         if not trusted_network(d, ud.url):
@@ -509,9 +509,11 @@ class Git(FetchMethod):
             lfs_fetch_cmd = ud.basecmd + ['lfs', 'fetch']
             if fetchall:
                 lfs_fetch_cmd.append('--all')
-            runfetchcmd(lfs_fetch_cmd, d, log=progresshandler, workdir=(clonedir + "/wt"))
             worktree_rem_cmd = ud.basecmd + ['worktree', 'remove', '-f', 'wt']
-            runfetchcmd(worktree_rem_cmd, d, log=progresshandler, workdir=clonedir)
+            try:
+                runfetchcmd(lfs_fetch_cmd, d, log=progresshandler, workdir=(clonedir + "/wt"))
+            finally:
+                runfetchcmd(worktree_rem_cmd, d, log=progresshandler, workdir=clonedir)
 
 
     @contextmanager

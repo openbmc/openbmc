@@ -1,4 +1,5 @@
 #! /usr/bin/env python3
+# PYTHON_ARGCOMPLETE_OK
 #
 # Copyright (C) 2019 Garmin Ltd.
 #
@@ -20,7 +21,7 @@ import statistics
 import textwrap
 warnings.simplefilter("default")
 
-__version__ = "2.20.0"
+__version__ = "2.21.0"
 
 try:
     import tqdm
@@ -43,6 +44,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), 'lib
 
 import hashserv
 import bb.asyncrpc
+import bb.utils
 from bb import __version__ as libbb_version
 
 if __version__ != libbb_version:
@@ -418,6 +420,8 @@ def main():
     ping_parser.add_argument("-n", "--count", type=int, help="Number of pings. Default is %(default)s", default=10)
     ping_parser.add_argument("-q", "--quiet", action="store_true", help="Don't print each ping; only print results")
     ping_parser.set_defaults(func=handle_ping)
+
+    bb.utils.try_autocomplete(parser)
 
     args = parser.parse_args()
 

@@ -52,6 +52,7 @@ def get_context():
 
 
 def set_context(ctx):
+    global _context
     _context = ctx
 
 # Context used in better_exec, eval
@@ -378,14 +379,15 @@ def better_compile(text, file, realfile, mode = "exec", lineno = 0):
         error = []
         # split the text into lines again
         body = text.split('\n')
-        error.append("Error in compiling python function in %s, line %s:\n" % (realfile, e.lineno))
-        if hasattr(e, "lineno"):
+        if getattr(e, "lineno", None) is not None:
+            error.append("Error in compiling python function in %s, line %s:\n" % (realfile, e.lineno))
             error.append("The code lines resulting in this error were:")
             # e.lineno: line's position in reaflile
             # lineno: function name's "position -1" in realfile
             # e.lineno - lineno: line's relative position in function
             error.extend(_print_trace(body, e.lineno - lineno))
         else:
+            error.append("Error in compiling python function in %s:\n" % realfile)
             error.append("The function causing this error was:")
             for line in body:
                 error.append(line)
@@ -854,8 +856,7 @@ def build_environment(d):
     """
     import bb.data
     for var in bb.data.keys(d):
-        export = d.getVarFlag(var, "export", False)
-        if export:
+        if d.getBoolFlag(var, "export", False):
             os.environ[var] = d.getVar(var) or ""
 
 def _check_unsafe_delete_path(path):
@@ -954,7 +955,7 @@ def mkdirhier(directory):
     No return value.
     """
     if '${' in str(directory):
-        bb.fatal("Directory name {} contains unexpanded bitbake variable. This may cause build failures and WORKDIR polution.".format(directory))
+        bb.fatal("Directory name {} contains unexpanded bitbake variable. This may cause build failures and WORKDIR pollution.".format(directory))
     try:
         os.makedirs(directory)
     except OSError as e:
@@ -1285,10 +1286,16 @@ def to_boolean(string, default=None):
     -  ``default``: default return value if the input ``string`` is ``None``,
        ``0``, ``False`` or an empty string.
 
+    If ``string`` is already a boolean (e.g. a variable assigned with an
+    unquoted ``True`` or ``False`` in metadata), it is returned unchanged.
+
     Returns ``True`` if the string is one of "y", "yes", "1", "true", ``False``
     if the string is one of "n", "no", "0", or "false". Return ``default`` if
     the input ``string`` is ``None``, ``0``, ``False`` or an empty string.
     """
+    if isinstance(string, bool):
+        return string
+
     if not string:
         return default
 
@@ -1487,7 +1494,7 @@ def profile_function(profile, function, output_fn, process=True):
         prof.dump_stats(output_fn)
         if process:
             process_profilelog(output_fn)
-            serverlog("Raw profiling information saved to %s and processed statistics to %s.report*" % (output_fn, output_fn))
+            bb.server.process.serverlog("Raw profiling information saved to %s and processed statistics to %s.report*" % (output_fn, output_fn))
         return ret
     else:
         return function()
@@ -1524,31 +1531,6 @@ def process_profilelog(fn, fn_out = None):
         p.sort_stats('cumulative')
         p.print_callers()
 
-
-def exec_flat_python_func(func, *args, **kwargs):
-    """Execute a flat python function (defined with ``def funcname(args): ...``)
-
-    Returns the return value of the function."""
-    # Prepare a small piece of python code which calls the requested function
-    # To do this we need to prepare two things - a set of variables we can use to pass
-    # the values of arguments into the calling function, and the list of arguments for
-    # the function being called
-    context = {}
-    funcargs = []
-    # Handle unnamed arguments
-    aidx = 1
-    for arg in args:
-        argname = 'arg_%s' % aidx
-        context[argname] = arg
-        funcargs.append(argname)
-        aidx += 1
-    # Handle keyword arguments
-    context.update(kwargs)
-    funcargs.extend(['%s=%s' % (arg, arg) for arg in kwargs.keys()])
-    code = 'retval = %s(%s)' % (func, ', '.join(funcargs))
-    comp = bb.utils.better_compile(code, '<string>', '<string>')
-    bb.utils.better_exec(comp, context, code, '<string>')
-    return context['retval']
 
 def edit_metadata(meta_lines, variables, varfunc, match_overrides=False):
     """Edit lines from a recipe or config file and modify one or more
@@ -1892,60 +1874,55 @@ def edit_bblayers_conf(bblayers_conf, add, remove, edit_cb=None):
 
     return (notadded, notremoved)
 
-def get_collection_res(d):
-    collections = (d.getVar('BBFILE_COLLECTIONS') or '').split()
-    collection_res = {}
-    for collection in collections:
-        collection_res[collection] = d.getVar('BBFILE_PATTERN_%s' % collection) or ''
 
-    return collection_res
+def get_file_layer_from_layerdata(filename, layerdata):
+    """Determine the layer containing the specified file from a layerdata
+    dictionary, as set in the ``layerdata`` variable. This is useful where
+    the layerdata has already been obtained, avoiding the variable lookup.
+
+    Arguments:
+
+    -  ``filename``: the filename to look for.
+    -  ``layerdata``: dictionary of layer names to layer information.
+
+    Returns the name of the layer containing the file, or ``None`` if the
+    file isn't within any of the layers.
+    """
+    def find(fn):
+        # Layers can't nest so the first match is the only match
+        for layername, layer in layerdata.items():
+            if fn.startswith(layer.path + "/"):
+                return layername
+        return None
+
+    # The layer paths are canonical. The filename as given usually matches
+    # so only resolve it if it doesn't.
+    layername = find(filename)
+    if layername is None:
+        realfn = os.path.realpath(filename)
+        if realfn != filename:
+            layername = find(realfn)
+    return layername
 
 
-def get_file_layer(filename, d, collection_res={}):
-    """Determine the collection (or layer name, as defined by a layer's
+def get_file_layer(filename, d):
+    """Determine the layer (as named by ``LAYERNAME`` in the layer's
     ``layer.conf`` file) containing the specified file.
 
     Arguments:
 
     -  ``filename``: the filename to look for.
     -  ``d``: the data store.
-    -  ``collection_res``: dictionary with the layer names as keys and file
-       patterns to match as defined with the BBFILE_COLLECTIONS and
-       BBFILE_PATTERN variables respectively. The return value of
-       ``bb.utils.get_collection_res()`` is the default if this variable is
-       not specified.
 
-    Returns the layer name containing the file. If multiple layers contain the
-    file, the last matching layer name from collection_res is returned.
+    Returns the name of the layer containing the file, or ``None`` if the
+    file isn't within any configured layer.
     """
-    if not collection_res:
-        collection_res = get_collection_res(d)
+    return get_file_layer_from_layerdata(filename, d.getVar('layerdata', False) or {})
 
-    def path_to_layer(path):
-        # Use longest path so we handle nested layers
-        matchlen = 0
-        match = None
-        for collection, regex in collection_res.items():
-            if len(regex) > matchlen and re.match(regex, path):
-                matchlen = len(regex)
-                match = collection
-        return match
-
-    result = None
-    bbfiles = (d.getVar('BBFILES_PRIORITIZED') or '').split()
-    bbfilesmatch = False
-    for bbfilesentry in bbfiles:
-        if fnmatch.fnmatchcase(filename, bbfilesentry):
-            bbfilesmatch = True
-            result = path_to_layer(bbfilesentry)
-            break
-
-    if not bbfilesmatch:
-        # Probably a bbclass
-        result = path_to_layer(filename)
-
-    return result
-
+def have_layer(layer, d, trueval=True, falseval=False):
+   if layer in d.getVar('layerdata', False):
+       return trueval
+   return falseval
 
 # Constant taken from http://linux.die.net/include/linux/prctl.h
 PR_SET_PDEATHSIG = 1
@@ -2359,3 +2336,39 @@ def is_path_on_nfs(path):
     import bb.process
     fstype = bb.process.run(['stat', '-f', '-c', '%T', path])[0].strip()
     return fstype == "nfs"
+
+_file_checksums_regex = re.compile(r'(?:(?<=:True)|(?<=:False))\s+')
+
+def split_file_checksums(filelist):
+    """
+    Split a file-checksums value into its ``path:True`` and ``path:False``
+    entries at the whitespace following ``:True`` or ``:False``, since the
+    paths can contain whitespace.
+
+    Arguments:
+
+    -  ``filelist``: the file-checksums string.
+
+    Returns the list of entries. When every whitespace-separated word ends
+    with ``:True`` or ``:False`` (the usual case), this is the same as
+    splitting on whitespace, which is much faster for long values than the
+    regular expression.
+    """
+    words = filelist.split()
+    if words and all(word.endswith((":True", ":False")) for word in words):
+        # Match the regular expression split exactly: leading whitespace stays
+        # with the first entry and trailing whitespace gives an empty entry
+        leading = len(filelist) - len(filelist.lstrip())
+        if leading:
+            words[0] = filelist[:leading] + words[0]
+        if filelist[-1].isspace():
+            words.append("")
+        return words
+    return _file_checksums_regex.split(filelist)
+
+def try_autocomplete(parser):
+    try:
+        import argcomplete
+        argcomplete.autocomplete(parser)
+    except ImportError:
+        pass

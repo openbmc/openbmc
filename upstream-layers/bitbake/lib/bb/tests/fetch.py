@@ -454,6 +454,29 @@ class FetcherTest(unittest.TestCase):
         except bb.process.ExecutionError:
             self.git(['config', 'user.name', 'Your Name'], cwd=cwd)
 
+class UrldataCacheTest(FetcherTest):
+    def recipe(self, branch):
+        d = self.d.createCopy()
+        d.setVar("FILE", "/recipes/foo_git.bb")
+        d.setVar("SRCREV", "82ea737a0b42a8b53e11c9cde141e9e9c0bd8c40")
+        d.setVar("SRC_URI", "git://git.openembedded.org/bitbake;%s;protocol=https" % branch)
+        return d
+
+    def test_same_datastore(self):
+        d = self.recipe("branch=master")
+        self.assertIs(bb.fetch.Fetch([], d).ud, bb.fetch.Fetch([], d).ud)
+
+    def test_reused_datastore_id(self):
+        # The cache key uses id(d) and Python reuses the id of a freed object,
+        # so give two datastores of one recipe the same id
+        with unittest.mock.patch.object(bb.fetch, "id", create=True, return_value=0) as fake_id:
+            d1 = self.recipe("nobranch=1")
+            bb.fetch.Fetch([], d1)
+            d2 = self.recipe("branch=master")
+            fetcher = bb.fetch.Fetch([], d2)
+        self.assertTrue(fake_id.called)
+        self.assertEqual(list(fetcher.ud), d2.getVar("SRC_URI").split())
+
 class MirrorUriTest(FetcherTest):
 
     replaceuris = {
@@ -592,18 +615,7 @@ class GitDownloadDirectoryNamingTest(FetcherTest):
         self.assertIn(self.recipe_dir, dir)
 
     @skipIfNoNetwork()
-    def test_that_directory_exists_for_mirrored_url_and_recipe_url_when_mirroring_is_used(self):
-        self.setup_mirror_rewrite()
-        fetcher = bb.fetch.Fetch([self.recipe_url], self.d)
-
-        fetcher.download()
-
-        dir = os.listdir(self.dldir + "/git2")
-        self.assertIn(self.mirror_dir, dir)
-        self.assertIn(self.recipe_dir, dir)
-
-    @skipIfNoNetwork()
-    def test_that_recipe_directory_and_mirrored_directory_exists_when_mirroring_is_used_and_the_mirrored_directory_already_exists(self):
+    def test_that_directory_is_named_after_recipe_url_when_mirroring_is_used(self):
         self.setup_mirror_rewrite()
         fetcher = bb.fetch.Fetch([self.mirror_url], self.d)
         fetcher.download()
@@ -624,7 +636,7 @@ class TarballNamingTest(FetcherTest):
         self.mirror_url = "git://git.openembedded.org/bitbake-contrib.git;protocol=https;branch=master"
         self.mirror_tarball = "git2_git.openembedded.org.bitbake-contrib.git.tar.gz"
 
-        self.d.setVar('BB_GENERATE_MIRROR_TARBALLS', '1')
+        self.d.setVar('BB_GENERATE_MIRROR_TARBALLS', True)
         self.d.setVar('SRCREV', '82ea737a0b42a8b53e11c9cde141e9e9c0bd8c40')
 
     def setup_mirror_rewrite(self):
@@ -658,8 +670,8 @@ class GitShallowTarballNamingTest(FetcherTest):
         self.mirror_url = "git://git.openembedded.org/bitbake-contrib.git;protocol=https;branch=master"
         self.mirror_tarball = "gitshallow_git.openembedded.org.bitbake-contrib.git_82ea737-1_master.tar.gz"
 
-        self.d.setVar('BB_GIT_SHALLOW', '1')
-        self.d.setVar('BB_GENERATE_SHALLOW_TARBALLS', '1')
+        self.d.setVar('BB_GIT_SHALLOW', True)
+        self.d.setVar('BB_GENERATE_SHALLOW_TARBALLS', True)
         self.d.setVar('SRCREV', '82ea737a0b42a8b53e11c9cde141e9e9c0bd8c40')
 
     def setup_mirror_rewrite(self):
@@ -691,7 +703,7 @@ class CleanTarballTest(FetcherTest):
         self.recipe_url = "git://git.openembedded.org/bitbake;protocol=https;branch=master"
         self.recipe_tarball = "git2_git.openembedded.org.bitbake.tar.gz"
 
-        self.d.setVar('BB_GENERATE_MIRROR_TARBALLS', '1')
+        self.d.setVar('BB_GENERATE_MIRROR_TARBALLS', True)
         self.d.setVar('SRCREV', '82ea737a0b42a8b53e11c9cde141e9e9c0bd8c40')
 
     @skipIfNoNetwork()
@@ -876,6 +888,36 @@ class FetcherLocalTest(FetcherTest):
             with self.subTest(striplevel=repr(value)):
                 self.assertInvalidStriplevel(value)
 
+    def test_local_checksum_match(self):
+        # Correct sha256 must run verify_checksum to completion; donestamp
+        # lands in DL_DIR.
+        import hashlib
+        content = b"file:// checksum match test\n"
+        with open(os.path.join(self.localsrcdir, 'sumfile'), 'wb') as f:
+            f.write(content)
+        good = hashlib.sha256(content).hexdigest()
+        fetcher = bb.fetch.Fetch(['file://sumfile;sha256sum=' + good], self.d)
+        ud = fetcher.ud[fetcher.urls[0]]
+        self.assertTrue(ud.needdonestamp)
+        fetcher.download()
+        self.assertTrue(os.path.exists(ud.donestamp))
+
+    def test_local_checksum_mismatch(self):
+        # Bad sha256 raises ChecksumError without renaming the user's
+        # source file to the <localpath>_bad-checksum_<sha> sibling.
+        content = b"file:// checksum mismatch test\n"
+        srcpath = os.path.join(self.localsrcdir, 'sumfile')
+        with open(srcpath, 'wb') as f:
+            f.write(content)
+        bad = "0" * 64
+        fetcher = bb.fetch.Fetch(['file://sumfile;sha256sum=' + bad], self.d)
+        with self.assertRaises(bb.fetch2.FetchError):
+            fetcher.download()
+        self.assertTrue(os.path.exists(srcpath))
+        with open(srcpath, 'rb') as f:
+            self.assertEqual(f.read(), content)
+        self.assertFalse(os.path.exists(srcpath + '_bad-checksum_' + bad))
+
     def dummyGitTest(self, suffix):
         # Create dummy local Git repo
         src_dir = tempfile.mkdtemp(dir=self.tempdir,
@@ -921,7 +963,7 @@ class FetcherNoNetworkTest(FetcherTest):
     def setUp(self):
         super().setUp()
         # all test cases are based on not having network
-        self.d.setVar("BB_NO_NETWORK", "1")
+        self.d.setVar("BB_NO_NETWORK", True)
 
     def test_missing(self):
         string = "this is a test file\n".encode("utf-8")
@@ -1027,7 +1069,7 @@ class FetcherNetworkTest(FetcherTest):
         fetcher.download()
         self.assertEqual(os.path.getsize(self.dldir + "/bitbake-1.0.tar.gz"), 57749)
         self.assertEqual(os.path.getsize(self.dldir + "/bitbake-1.1.tar.gz"), 57892)
-        self.d.setVar("BB_NO_NETWORK", "1")
+        self.d.setVar("BB_NO_NETWORK", True)
         fetcher = bb.fetch.Fetch(["https://downloads.yoctoproject.org/releases/bitbake/bitbake-1.0.tar.gz", "https://downloads.yoctoproject.org/releases/bitbake/bitbake-1.1.tar.gz"], self.d)
         fetcher.download()
         fetcher.unpack(self.unpackdir)
@@ -1101,7 +1143,7 @@ class FetcherNetworkTest(FetcherTest):
                                 cwd=os.path.join(self.unpackdir, 'git')).strip()
             self.assertEqual(revision, "270a05b0b4ba0959fe0624d2a4885d7b70426da5")
 
-        self.d.setVar("BB_GENERATE_MIRROR_TARBALLS", "1")
+        self.d.setVar("BB_GENERATE_MIRROR_TARBALLS", True)
         self.d.setVar("SRCREV", "270a05b0b4ba0959fe0624d2a4885d7b70426da5")
         fetcher = bb.fetch.Fetch([url1], self.d)
         fetcher.download()
@@ -1109,7 +1151,7 @@ class FetcherNetworkTest(FetcherTest):
         # Wipe out the dldir clone and the unpacked source, turn off the network and check mirror tarball works
         bb.utils.prunedir(self.dldir + "/git2/")
         bb.utils.prunedir(self.unpackdir)
-        self.d.setVar("BB_NO_NETWORK", "1")
+        self.d.setVar("BB_NO_NETWORK", True)
         fetcher = bb.fetch.Fetch([url2], self.d)
         fetcher.download()
         checkrevision(self, fetcher)
@@ -1970,9 +2012,9 @@ class GitShallowTest(FetcherTest):
         self.d.setVar('SRCREV', '${AUTOREV}')
         self.d.setVar('AUTOREV', '${@bb.fetch.get_autorev(d)}')
 
-        self.d.setVar('BB_GIT_SHALLOW', '1')
-        self.d.setVar('BB_GENERATE_MIRROR_TARBALLS', '0')
-        self.d.setVar('BB_GENERATE_SHALLOW_TARBALLS', '1')
+        self.d.setVar('BB_GIT_SHALLOW', True)
+        self.d.setVar('BB_GENERATE_MIRROR_TARBALLS', False)
+        self.d.setVar('BB_GENERATE_SHALLOW_TARBALLS', True)
         self.d.setVar("__BBSRCREV_SEEN", "1")
 
     def assertRefs(self, expected_refs, cwd=None):
@@ -2053,7 +2095,7 @@ class GitShallowTest(FetcherTest):
         self.add_empty_file('b')
         self.assertRevCount(2, cwd=self.srcdir)
 
-        self.d.setVar('BB_GIT_SHALLOW', '0')
+        self.d.setVar('BB_GIT_SHALLOW', False)
         self.fetch_shallow(disabled=True)
         self.assertRevCount(2)
 
@@ -2121,11 +2163,11 @@ class GitShallowTest(FetcherTest):
         self.assertRevCount(3, cwd=self.srcdir)
 
         # Clone without tarball
-        self.d.setVar('BB_GIT_SHALLOW', '0')
+        self.d.setVar('BB_GIT_SHALLOW', False)
         fetcher, ud = self.fetch()
 
         # Clone and generate mirror tarball
-        self.d.setVar('BB_GIT_SHALLOW', '1')
+        self.d.setVar('BB_GIT_SHALLOW', True)
         fetcher, ud = self.fetch()
 
         # Ensure we have a current mirror tarball, but an out of date clone
@@ -2281,12 +2323,12 @@ class GitShallowTest(FetcherTest):
         self.add_empty_file('b')
 
         # Fetch once to generate the shallow tarball
-        self.d.setVar('BB_GIT_SHALLOW', '0')
+        self.d.setVar('BB_GIT_SHALLOW', False)
         fetcher, ud = self.fetch()
 
         # Fetch and unpack with both the clonedir and shallow tarball available
         bb.utils.remove(self.gitdir, recurse=True)
-        self.d.setVar('BB_GIT_SHALLOW', '1')
+        self.d.setVar('BB_GIT_SHALLOW', True)
         fetcher, ud = self.fetch_and_unpack()
 
         # The unpacked tree should *not* be shallow
@@ -2491,17 +2533,17 @@ class GitShallowTest(FetcherTest):
         os.mkdir(premirror)
 
         # Fetch a non-shallow clone into the premirror subdir
-        self.d.setVar('BB_GIT_SHALLOW', '0')
+        self.d.setVar('BB_GIT_SHALLOW', False)
         self.d.setVar("DL_DIR", premirror)
         fetcher, ud = self.fetch(url)
 
         # Fetch a shallow clone from the premirror subdir with unpacking
         # using the original recipe URL and the premirror mapping
-        self.d.setVar('BB_GIT_SHALLOW', '1')
+        self.d.setVar('BB_GIT_SHALLOW', True)
         self.d.setVar("DL_DIR", self.dldir)
-        self.d.setVar('BB_FETCH_PREMIRRORONLY', '1')
-        self.d.setVar('BB_NO_NETWORK', '1')
-        self.d.setVar('BB_GENERATE_MIRROR_TARBALLS', '0')
+        self.d.setVar('BB_FETCH_PREMIRRORONLY', True)
+        self.d.setVar('BB_NO_NETWORK', True)
+        self.d.setVar('BB_GENERATE_MIRROR_TARBALLS', False)
         self.d.setVar("PREMIRRORS", "git://.*/.* git://{0};protocol=file".format(premirror + "/git2/" + ud.host + ud.path.replace("/", ".")))
         fetcher = self.fetch_and_unpack(url)
 
@@ -2872,6 +2914,27 @@ class GitLfsTest(FetcherTest):
         with self.assertRaises(bb.fetch.FetchError):
             self.fetch()
 
+    @skipIfNoGitLFS()
+    def test_lfs_fetch_retry_after_failure(self):
+        """Test that a failed LFS fetch does not break later fetches of the same repository"""
+        self.git(["lfs", "install", "--local"], cwd=self.srcdir)
+        self.commit_file("a.mp3", "version 1")
+
+        uri = 'git://%s;protocol=file;lfs=1;branch=master' % self.srcdir
+        self.d.setVar('SRC_URI', uri)
+
+        lfs_objects = os.path.join(self.srcdir, ".git", "lfs", "objects")
+        with hide_directory(lfs_objects):
+            with self.assertRaises(bb.fetch.FetchError):
+                self.fetch()
+
+        fetcher, ud = self.fetch()
+        with hide_directory(self.srcdir):
+            workdir = self.d.getVar('WORKDIR')
+            fetcher.unpack(workdir)
+            with open(os.path.join(workdir, "git", "a.mp3")) as f:
+                self.assertEqual(f.read(), "version 1")
+
 class GitURLWithSpacesTest(FetcherTest):
     test_git_urls = {
         "git://tfs-example.org:22/tfs/example%20path/example.git;branch=master" : {
@@ -2952,6 +3015,101 @@ class FetchLocallyMissingTagFromRemote(FetcherTest):
 
 
 class CrateTest(FetcherTest):
+    def test_crate_url_uses_crates_io_defaults(self):
+        ud = bb.fetch.FetchData("crate://crates.io/glob/0.2.11", self.d)
+
+        self.assertEqual(ud.url,
+                         "https://static.crates.io/crates/glob/0.2.11/download")
+        self.assertEqual(ud.versionsurl, "https://index.crates.io/gl/ob/glob")
+        self.assertEqual(ud.crate_index_format, "sparse")
+
+    def test_crate_custom_api_index(self):
+        self.d.setVarFlag("BB_CRATE_REGISTRY_URL", "registry.example.com",
+                          "https://registry.example.com/api/v1/crates/{crate}/{version}/download")
+        self.d.setVarFlag("BB_CRATE_INDEX_URL", "registry.example.com",
+                          "https://registry.example.com/api/v1/crates/{crate}/versions")
+        ud = bb.fetch.FetchData("crate://registry.example.com/glob/0.2.11", self.d)
+
+        self.assertEqual(ud.url,
+                         "https://registry.example.com/api/v1/crates/glob/0.2.11/download")
+        self.assertEqual(ud.versionsurl,
+                         "https://registry.example.com/api/v1/crates/glob/versions")
+        self.assertEqual(ud.crate_index_format, "api")
+
+        index = '{"versions":[{"num":"0.2.10"},{"num":"0.2.12"}]}'
+        with unittest.mock.patch("bb.fetch.crate.Crate._fetch_index", return_value=index):
+            self.assertEqual(ud.method.latest_versionstring(ud, self.d), ("0.2.12", ""))
+
+    def test_crate_url_http_scheme(self):
+        purl = "pkg:cargo/glob@0.2.11?repository_url=http%3A%2F%2Fregistry.example.com"
+
+        ud = bb.fetch.FetchData("crate://registry.example.com/glob/0.2.11;protocol=http", self.d)
+        self.assertEqual(ud.url, "http://registry.example.com/glob/0.2.11/download")
+        self.assertEqual(ud.versionsurl, "http://registry.example.com/glob/versions")
+        self.assertEqual(ud.method.package_identity(ud, self.d).purl, purl)
+
+        self.d.setVarFlag("BB_CRATE_REGISTRY_URL", "registry.example.com",
+                          "http://registry.example.com/crates/{crate}/{version}/download")
+        self.d.setVarFlag("BB_CRATE_INDEX_URL", "registry.example.com",
+                          "http://registry.example.com/index/{index_path}")
+        ud = bb.fetch.FetchData("crate://registry.example.com/glob/0.2.11", self.d)
+        self.assertEqual(ud.url, "http://registry.example.com/crates/glob/0.2.11/download")
+        self.assertEqual(ud.versionsurl, "http://registry.example.com/index/gl/ob/glob")
+        self.assertEqual(ud.crate_index_format, "sparse")
+        self.assertEqual(ud.method.package_identity(ud, self.d).purl, purl)
+
+    def test_crate_fetches_from_local_sparse_registry(self):
+        registry = os.path.join(self.tempdir, "registry")
+        crate_name = "dummycrate"
+        crate_version = "1.0.0"
+        crate_basename = "%s-%s" % (crate_name, crate_version)
+        crate_path = os.path.join(registry, "crates", crate_name,
+                                  crate_version, "download")
+        index_path = os.path.join(registry, "index", "du", "mm", crate_name)
+        source_dir = os.path.join(self.tempdir, "crate-source", crate_basename)
+        bb.utils.mkdirhier(os.path.join(source_dir, "src"))
+        bb.utils.mkdirhier(os.path.dirname(crate_path))
+        bb.utils.mkdirhier(os.path.dirname(index_path))
+
+        with open(os.path.join(source_dir, "Cargo.toml"), "w") as f:
+            f.write('[package]\nname = "%s"\nversion = "%s"\n' %
+                    (crate_name, crate_version))
+        with open(os.path.join(source_dir, "src", "lib.rs"), "w") as f:
+            f.write("pub fn answer() -> u32 { 42 }\n")
+        with tarfile.open(crate_path, "w:gz") as tar:
+            tar.add(source_dir, arcname=crate_basename)
+        with open(crate_path, "rb") as f:
+            crate_checksum = hashlib.sha256(f.read()).hexdigest()
+        with open(index_path, "w") as f:
+            f.write('{"name":"%s","vers":"%s","yanked":false}\n' %
+                    (crate_name, crate_version))
+
+        server = HTTPService(registry, host="127.0.0.1")
+        server.start()
+        try:
+            host = "127.0.0.1:%s" % server.port
+            self.d.setVarFlag("BB_CRATE_REGISTRY_URL", host,
+                              "http://%s/crates/{crate}/{version}/download" % host)
+            self.d.setVarFlag("BB_CRATE_INDEX_URL", host,
+                              "http://%s/index/{index_path}" % host)
+            self.d.setVarFlag("SRC_URI", "%s.sha256sum" % crate_basename,
+                              crate_checksum)
+            uri = "crate://%s/%s/%s" % (host, crate_name, crate_version)
+
+            fetcher = bb.fetch.Fetch([uri], self.d)
+            ud = fetcher.ud[fetcher.urls[0]]
+            self.assertEqual(ud.crate_index_format, "sparse")
+            self.assertEqual(ud.method.latest_versionstring(ud, self.d),
+                             (crate_version, ""))
+
+            fetcher.download()
+            fetcher.unpack(self.tempdir)
+            unpacked_file = os.path.join(self.tempdir, "cargo_home", "bitbake",
+                                         crate_basename, "src", "lib.rs")
+            self.assertTrue(os.path.exists(unpacked_file))
+        finally:
+            server.stop()
+
     @skipIfNoNetwork()
     def test_crate_url(self):
 
@@ -3131,7 +3289,7 @@ class NPMTest(FetcherTest):
 
         # Configure the premirror to be used
         self.d.setVar('PREMIRRORS', 'https?$://.*/.* file://%s/npm2' % mirrordir)
-        self.d.setVar('BB_FETCH_PREMIRRORONLY', '1')
+        self.d.setVar('BB_FETCH_PREMIRRORONLY', True)
 
         # Fetch again
         self.assertFalse(os.path.exists(ud.localpath))
@@ -3161,7 +3319,7 @@ class NPMTest(FetcherTest):
         mirrorfilename = os.path.join(mirrordir, os.path.basename(ud.localpath))
         os.replace(ud.localpath, mirrorfilename)
         self.d.setVar('PREMIRRORS', 'https?$://.*/.* file://%s' % mirrorfilename)
-        self.d.setVar('BB_FETCH_PREMIRRORONLY', '1')
+        self.d.setVar('BB_FETCH_PREMIRRORONLY', True)
         # Fetch again
         self.assertFalse(os.path.exists(ud.localpath))
         fetcher.download()
@@ -3214,7 +3372,7 @@ class NPMTest(FetcherTest):
         urls = ['npm://registry.npmjs.org;package=@savoirfairelinux/node-server-example;version=1.0.0'
                 ';sha512sum=f2dd7d88cb9a129fbb97eb87a8b5103bab24f783420fd7587f8000a355a12bf7'
                 '83f1263230afc588123958b73e36bb241f63eaf08119aac5aa2a870bc4de9223']
-        self.d.setVar('BB_NO_NETWORK', '1')
+        self.d.setVar('BB_NO_NETWORK', True)
         fetcher = bb.fetch.Fetch(urls, self.d)
         with self.assertRaises(bb.fetch.NetworkAccess):
             fetcher.download()
@@ -3229,7 +3387,7 @@ class NPMTest(FetcherTest):
         fetcher = bb.fetch.Fetch(urls, self.d)
         fetcher.download()
         # Disable network access
-        self.d.setVar('BB_NO_NETWORK', '1')
+        self.d.setVar('BB_NO_NETWORK', True)
         # Fetch again
         fetcher.download()
         fetcher.unpack(self.unpackdir)
@@ -3468,7 +3626,7 @@ class NPMTest(FetcherTest):
                 }
             }
         })
-        self.d.setVar('BB_NO_NETWORK', '1')
+        self.d.setVar('BB_NO_NETWORK', True)
         fetcher = bb.fetch.Fetch(['npmsw://' + swfile], self.d)
         with self.assertRaises(bb.fetch.NetworkAccess):
             fetcher.download()
@@ -3480,7 +3638,7 @@ class NPMTest(FetcherTest):
         fetcher = bb.fetch.Fetch(['npm://registry.npmjs.org;package=array-flatten;version=1.1.1;sha1sum=9a5f699051b1e7073328f2a008968b64ea2955d2'], self.d)
         fetcher.download()
         # Disable network access
-        self.d.setVar('BB_NO_NETWORK', '1')
+        self.d.setVar('BB_NO_NETWORK', True)
         # Fetch again
         swfile = self.create_shrinkwrap_file({
             'packages': {
@@ -3511,7 +3669,7 @@ class NPMTest(FetcherTest):
         fetcher = bb.fetch.Fetch(['npmsw://' + swfile], self.d)
         fetcher.download()
         # Disable network access
-        self.d.setVar('BB_NO_NETWORK', '1')
+        self.d.setVar('BB_NO_NETWORK', True)
         # Fetch again with npm
         fetcher = bb.fetch.Fetch(['npm://registry.npmjs.org;package=array-flatten;version=1.1.1;sha1sum=9a5f699051b1e7073328f2a008968b64ea2955d2'], self.d)
         fetcher.download()
@@ -3570,7 +3728,7 @@ class NPMTest(FetcherTest):
         bb.utils.mkdirhier(mirrordir)
         os.replace(ud.localpath, os.path.join(mirrordir, os.path.basename(ud.localpath)))
         self.d.setVar('PREMIRRORS', 'https?$://.*/.* file://%s/' % mirrordir)
-        self.d.setVar('BB_FETCH_PREMIRRORONLY', '1')
+        self.d.setVar('BB_FETCH_PREMIRRORONLY', True)
         # Fetch again
         self.assertFalse(os.path.exists(ud.localpath))
         swfile = self.create_shrinkwrap_file({
@@ -3705,7 +3863,7 @@ class GitTagVerificationTests(FetcherTest):
     @skipIfNoNetwork()
     def test_tag_rev_match5(self):
         # Test a url with SRCREV, rev= and tag= set works when using shallow clones
-        self.d.setVar('BB_GIT_SHALLOW', '1')
+        self.d.setVar('BB_GIT_SHALLOW', True)
         self.d.setVar('SRCREV', '5b4e20377eea8d428edf1aeb2187c18f82ca6757')
         fetcher = bb.fetch.Fetch(["git://git.openembedded.org/bitbake;branch=2.12;protocol=https;rev=5b4e20377eea8d428edf1aeb2187c18f82ca6757;tag=2.12.0"], self.d)
         fetcher.download()
@@ -3714,7 +3872,7 @@ class GitTagVerificationTests(FetcherTest):
     @skipIfNoNetwork()
     def test_tag_rev_match6(self):
         # Test a url with SRCREV, rev= and a mismatched tag= when using shallow clones
-        self.d.setVar('BB_GIT_SHALLOW', '1')
+        self.d.setVar('BB_GIT_SHALLOW', True)
         fetcher = bb.fetch.Fetch(["git://git.openembedded.org/bitbake;branch=2.12;protocol=https;rev=5b4e20377eea8d428edf1aeb2187c18f82ca6757;tag=2.8.0"], self.d)
         fetcher.download()
         with self.assertRaises(bb.fetch.FetchError):
@@ -3739,8 +3897,8 @@ class FetchPremirroronlyLocalTest(FetcherTest):
         self.reponame = "bitbake"
         self.gitdir = os.path.join(self.tempdir, "git", self.reponame)
         self.recipe_url = "git://git.fake.repo/bitbake;branch=master;protocol=https"
-        self.d.setVar("BB_FETCH_PREMIRRORONLY", "1")
-        self.d.setVar("BB_NO_NETWORK", "1")
+        self.d.setVar("BB_FETCH_PREMIRRORONLY", True)
+        self.d.setVar("BB_NO_NETWORK", True)
         self.d.setVar("PREMIRRORS", self.recipe_url + " " + "file://{}".format(self.mirrordir) + " \n")
         self.mirrorname = "git2_git.fake.repo.bitbake.tar.gz"
         self.mirrorfile = os.path.join(self.mirrordir, self.mirrorname)
@@ -3823,8 +3981,8 @@ class FetchPremirroronlyNetworkTest(FetcherTest):
         self.gitdir = os.path.join(self.tempdir, "git", "{}.git".format(self.reponame))
         self.giturl = "https://git.yoctoproject.org/fstests"
         self.recipe_url = "git://git.yoctoproject.org/fstests;protocol=https;branch=master"
-        self.d.setVar("BB_FETCH_PREMIRRORONLY", "1")
-        self.d.setVar("BB_NO_NETWORK", "0")
+        self.d.setVar("BB_FETCH_PREMIRRORONLY", True)
+        self.d.setVar("BB_NO_NETWORK", False)
         self.d.setVar("PREMIRRORS", self.recipe_url + " " + "file://{}".format(self.mirrordir) + " \n")
 
     def make_git_repo(self):
@@ -3875,14 +4033,14 @@ class FetchPremirroronlyMercurialTest(FetcherTest):
         """
         Ask bitbake to download repo and prepare mirror tarball for us
         """
-        self.d.setVar("BB_GENERATE_MIRROR_TARBALLS", "1")
+        self.d.setVar("BB_GENERATE_MIRROR_TARBALLS", True)
         fetcher = bb.fetch.Fetch([self.recipe_url], self.d)
         fetcher.download()
         mirrorfile = os.path.join(self.d.getVar("DL_DIR"), self.mirrorname)
         self.assertTrue(os.path.exists(mirrorfile), "Mirror tarball {} has not been created".format(mirrorfile))
         ## moving tarball to mirror directory
         os.rename(mirrorfile, os.path.join(self.mirrordir, self.mirrorname))
-        self.d.setVar("BB_GENERATE_MIRROR_TARBALLS", "0")
+        self.d.setVar("BB_GENERATE_MIRROR_TARBALLS", False)
 
 
     @skipIfNoNetwork()
@@ -3890,8 +4048,8 @@ class FetchPremirroronlyMercurialTest(FetcherTest):
     def test_premirror_mercurial(self):
         self.fetch_and_create_tarball()
         self.d.setVar("PREMIRRORS", self.recipe_url + " " + "file://{}".format(self.mirrordir) + " \n")
-        self.d.setVar("BB_FETCH_PREMIRRORONLY", "1")
-        self.d.setVar("BB_NO_NETWORK", "1")
+        self.d.setVar("BB_FETCH_PREMIRRORONLY", True)
+        self.d.setVar("BB_NO_NETWORK", True)
         fetcher = bb.fetch.Fetch([self.recipe_url], self.d)
         fetcher.download()
 
@@ -3904,8 +4062,8 @@ class FetchPremirroronlyBrokenTarball(FetcherTest):
         self.reponame = "bitbake"
         self.gitdir = os.path.join(self.tempdir, "git", self.reponame)
         self.recipe_url = "git://git.fake.repo/bitbake;protocol=https;branch=master"
-        self.d.setVar("BB_FETCH_PREMIRRORONLY", "1")
-        self.d.setVar("BB_NO_NETWORK", "1")
+        self.d.setVar("BB_FETCH_PREMIRRORONLY", True)
+        self.d.setVar("BB_NO_NETWORK", True)
         self.d.setVar("PREMIRRORS", self.recipe_url + " " + "file://{}".format(self.mirrordir) + " \n")
         self.mirrorname = "git2_git.fake.repo.bitbake.tar.gz"
         with open(os.path.join(self.mirrordir, self.mirrorname), 'w') as targz:
@@ -4604,8 +4762,8 @@ class GitUnpackUpdateTest(FetcherTest):
         A subsequent call to unpack_update() must raise UnpackError and the message
         must mention 'shallow clone' so callers can distinguish this case.
         """
-        self.d.setVar('BB_GIT_SHALLOW', '1')
-        self.d.setVar('BB_GENERATE_SHALLOW_TARBALLS', '1')
+        self.d.setVar('BB_GIT_SHALLOW', True)
+        self.d.setVar('BB_GENERATE_SHALLOW_TARBALLS', True)
 
         # First fetch at initial revision
         fetcher = bb.fetch.Fetch([self.d.getVar('SRC_URI')], self.d)
@@ -4691,3 +4849,67 @@ class GitUnpackUpdateTest(FetcherTest):
 
         with open(os.path.join(unpack_path, 'testfile.txt')) as f:
             self.assertEqual(f.read(), 'updated content\n')
+
+
+class PackageIdentityTest(FetcherTest):
+    """package_identity() works from the URL alone, without network access."""
+
+    def identity(self, url):
+        fetcher = bb.fetch.Fetch([url], self.d)
+        ud = fetcher.ud[url]
+        return ud.method.package_identity(ud, self.d)
+
+    def test_crate(self):
+        self.assertEqual(self.identity("crate://crates.io/glob/0.2.11"), bb.fetch.PackageIdentity(
+            name="glob", version="0.2.11",
+            purl="pkg:cargo/glob@0.2.11"))
+
+    def test_crate_alternate_registry(self):
+        self.assertEqual(self.identity("crate://crates.example.com/glob/0.2.11"), bb.fetch.PackageIdentity(
+            name="glob", version="0.2.11",
+            purl="pkg:cargo/glob@0.2.11?repository_url=https%3A%2F%2Fcrates.example.com"))
+
+    def test_gomod(self):
+        url = ('gomod://github.com/Azure/azure-sdk-for-go/sdk/storage/azblob;version=v1.0.0;'
+               'sha256sum=9bb69aea32f1d59711701f9562d66432c9c0374205e5009d1d1a62f03fb4fdad')
+        self.assertEqual(self.identity(url), bb.fetch.PackageIdentity(
+            name="github.com/Azure/azure-sdk-for-go/sdk/storage/azblob", version="v1.0.0",
+            purl="pkg:golang/github.com/Azure/azure-sdk-for-go/sdk/storage/azblob@v1.0.0"))
+
+    def test_gomod_go_mod_only(self):
+        # A go.mod file alone is not built into anything
+        url = ('gomod://github.com/Azure/azure-sdk-for-go/sdk/storage/azblob;version=v1.0.0;mod=1;'
+               'sha256sum=7873b8544842329b4f385a3aa6cf82cc2bc8defb41a04fa5291c35fd5900e873')
+        self.assertIsNone(self.identity(url))
+
+    def test_gomodgit(self):
+        url = ('gomodgit://golang.org/x/net;version=v0.9.0;repo=go.googlesource.com/net;'
+               'srcrev=694cff8668bac64e0864b552bffc280cd27f21b1')
+        self.assertEqual(self.identity(url), bb.fetch.PackageIdentity(
+            name="golang.org/x/net", version="v0.9.0",
+            purl="pkg:golang/golang.org/x/net@v0.9.0"))
+
+    def test_npm(self):
+        url = ('npm://registry.npmjs.org;package=@savoirfairelinux/node-server-example;version=1.0.0'
+               ';sha512sum=f2dd7d88cb9a129fbb97eb87a8b5103bab24f783420fd7587f8000a355a12bf7'
+               '83f1263230afc588123958b73e36bb241f63eaf08119aac5aa2a870bc4de9223')
+        self.assertEqual(self.identity(url), bb.fetch.PackageIdentity(
+            name="@savoirfairelinux/node-server-example", version="1.0.0",
+            purl="pkg:npm/%40savoirfairelinux/node-server-example@1.0.0"))
+
+    def test_npm_alternate_registry(self):
+        url = ('npm://npm.example.com/registry;package=foo;version=1.2.3'
+               ';sha512sum=f2dd7d88cb9a129fbb97eb87a8b5103bab24f783420fd7587f8000a355a12bf7'
+               '83f1263230afc588123958b73e36bb241f63eaf08119aac5aa2a870bc4de9223')
+        self.assertEqual(self.identity(url), bb.fetch.PackageIdentity(
+            name="foo", version="1.2.3",
+            purl="pkg:npm/foo@1.2.3?repository_url=https%3A%2F%2Fnpm.example.com%2Fregistry"))
+
+    def test_git_has_none(self):
+        url = ("git://git.yoctoproject.org/git-submodule-test;branch=master;protocol=https;"
+               "rev=f280847494763cdcf71197557a81ba7d8a6bce42")
+        self.assertIsNone(self.identity(url))
+
+    def test_package_url_encoding(self):
+        self.assertEqual(bb.fetch.package_url("golang", "example.com/m", "v1.0.0+incompatible"),
+                         "pkg:golang/example.com/m@v1.0.0%2Bincompatible")

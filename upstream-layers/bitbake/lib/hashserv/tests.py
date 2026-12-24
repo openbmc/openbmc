@@ -643,6 +643,13 @@ class HashEquivalenceCommonTests(object):
         # Singular get-unihash miss
         self.assertClientGetHash(down_client, miss1, None)
 
+    def test_upstream_get_miss(self):
+        down_server = self.start_server(upstream=self.server.address)
+        down_client = self.start_client(down_server.address)
+
+        miss = '0000000000000000000000000000000000000001'
+        self.assertIsNone(down_client.get_taskhash(self.METHOD, miss))
+
     def test_unihash_exsits(self):
         taskhash, outhash, unihash = self.create_test_hash(self.client)
         self.assertTrue(self.client.unihash_exists(unihash))

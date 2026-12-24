@@ -11,7 +11,7 @@ import warnings
 warnings.simplefilter("default")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), 'lib'))
 
-__version__ = "2.20.0"
+__version__ = "2.21.0"
 
 import unittest
 try:
@@ -33,7 +33,9 @@ tests = ["bb.tests.codeparser",
          "bb.tests.event",
          "bb.tests.fetch",
          "bb.tests.fetch_import",
+         "bb.tests.layers",
          "bb.tests.parse",
+         "bb.tests.providers",
          "bb.tests.runqueue",
          "bb.tests.server",
          "bb.tests.setup",

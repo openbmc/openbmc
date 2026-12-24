@@ -754,7 +754,7 @@ class SignatureGeneratorUniHashMixIn(object):
 
         taskhash = d.getVar('BB_TASKHASH')
         unihash = d.getVar('BB_UNIHASH', expand=False)
-        report_taskdata = d.getVar('SSTATE_HASHEQUIV_REPORT_TASKDATA') == '1'
+        report_taskdata = bb.utils.to_boolean(d.getVar('SSTATE_HASHEQUIV_REPORT_TASKDATA'), False)
         tempdir = d.getVar('T')
         mcfn = d.getVar('BB_FILENAME')
         tid = mcfn + ':do_' + task
@@ -1066,13 +1066,13 @@ def compare_sigfiles(a, b, recursecb=None, color=False, collapsed=False):
         for dep in sorted(removed):
             output.append(color_format("{color_title}Dependency on Variable %s was removed") % (dep))
 
-
     changed, added, removed = dict_diff(a_data['varvals'], b_data['varvals'])
     if changed:
         for dep in sorted(changed):
             oldval = a_data['varvals'][dep]
             newval = b_data['varvals'][dep]
-            if newval and oldval and ('\n' in oldval or '\n' in newval):
+            strings = isinstance(oldval, str) and isinstance(newval, str)
+            if strings and newval and oldval and ('\n' in oldval or '\n' in newval):
                 diff = difflib.unified_diff(oldval.splitlines(), newval.splitlines(), lineterm='')
                 # Cut off the first two lines, since we aren't interested in
                 # the old/new filename (they are blank anyway in this case)
@@ -1087,7 +1087,7 @@ def compare_sigfiles(a, b, recursecb=None, color=False, collapsed=False):
                             line = color_format('{color_remove}{line}', line=line)
                             difflines[i] = line
                 output.append(color_format("{color_title}Variable {var} value changed:{color_default}\n{diff}", var=dep, diff='\n'.join(difflines)))
-            elif newval and oldval and (' ' in oldval or ' ' in newval):
+            elif strings and newval and oldval and (' ' in oldval or ' ' in newval):
                 output.append(color_format("{color_title}Variable {var} value changed:{color_default}\n{diff}", var=dep, diff=worddiff_str(oldval, newval, colors)))
             else:
                 output.append(color_format("{color_title}Variable {var} value changed from '{color_default}{oldval}{color_title}' to '{color_default}{newval}{color_title}'{color_default}", var=dep, oldval=oldval, newval=newval))

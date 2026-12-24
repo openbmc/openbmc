@@ -446,7 +446,7 @@ class LocalhostBEController(BuildEnvironmentController):
                 conf.write('#=== TOASTER_CONFIG_PROLOG ===\n')
                 for var in variables:
                     if (not var.name.startswith("INTERNAL_")) and (not var.name == "BBLAYERS"):
-                        conf.write('%s="%s"\n' % (var.name, var.value))
+                        conf.write('%s = "%s"\n' % (var.name, var.value))
                 conf.write('#=== TOASTER_CONFIG_EPILOG ===\n')
 
         # If 'target' is just the project preparation target, then we are done

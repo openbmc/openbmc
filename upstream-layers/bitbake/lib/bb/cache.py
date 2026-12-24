@@ -23,12 +23,11 @@ from collections import defaultdict
 from collections.abc import Mapping
 import bb.utils
 from bb import PrefixLoggerAdapter
-import re
 import shutil
 
 logger = logging.getLogger("BitBake.Cache")
 
-__cache_version__ = "156"
+__cache_version__ = "159"
 
 def getCacheFile(path, filename, mc, data_hash):
     mcspec = ''
@@ -115,7 +114,7 @@ class CoreRecipeInfo(RecipeInfoCommon):
         self.pv = self.getvar('PV', metadata)
         self.pr = self.getvar('PR', metadata)
         self.defaultpref = self.intvar('DEFAULT_PREFERENCE', metadata)
-        self.not_world = self.getvar('EXCLUDE_FROM_WORLD', metadata)
+        self.not_world = metadata.getBool('EXCLUDE_FROM_WORLD')
         self.stamp = self.getvar('STAMP', metadata)
         self.stampclean = self.getvar('STAMPCLEAN', metadata)
         self.stamp_extrainfo = self.flaglist('stamp-extra-info', self.tasks, metadata)
@@ -131,6 +130,11 @@ class CoreRecipeInfo(RecipeInfoCommon):
         self.fakerootlogs     = self.getvar('FAKEROOTLOGS', metadata)
         self.fakerootnoenv    = self.getvar('FAKEROOTNOENV', metadata)
         self.extradepsfunc    = self.getvar('calculate_extra_depends', metadata)
+
+        self.extravars = self.listvar('BB_CACHE_EXTRAVARS', metadata)
+        if self.extravars:
+            for var in self.extravars:
+                setattr(self, var, self.getvar(var, metadata))
 
     @classmethod
     def init_cacheData(cls, cachedata):
@@ -168,6 +172,8 @@ class CoreRecipeInfo(RecipeInfoCommon):
         cachedata.fakerootdirs = {}
         cachedata.fakerootlogs = {}
         cachedata.extradepsfunc = {}
+
+        cachedata.extravars = {}
 
     def add_cacheData(self, cachedata, fn):
         cachedata.task_deps[fn] = self.task_deps
@@ -216,7 +222,7 @@ class CoreRecipeInfo(RecipeInfoCommon):
 
         # Collect files we may need for possible world-dep
         # calculations
-        if not bb.utils.to_boolean(self.not_world):
+        if not self.not_world:
             cachedata.possible_world.append(fn)
         #else:
         #    logger.debug2("EXCLUDE FROM WORLD: %s", fn)
@@ -238,6 +244,9 @@ class CoreRecipeInfo(RecipeInfoCommon):
         cachedata.fakerootlogs[fn] = self.fakerootlogs
         cachedata.extradepsfunc[fn] = self.extradepsfunc
 
+        cachedata.extravars[fn] = {}
+        for var in self.extravars:
+            cachedata.extravars[fn][var] = getattr(self, var)
 
 class SiggenRecipeInfo(RecipeInfoCommon):
     __slots__ = ()
@@ -404,7 +413,6 @@ class Cache(object):
         self.data_fn = None
         self.cacheclean = True
         self.data_hash = data_hash
-        self.filelist_regex = re.compile(r'(?:(?<=:True)|(?<=:False))\s+')
 
         if self.cachedir in [None, '']:
             bb.fatal("Please ensure CACHE is set to the cache directory for BitBake to use")
@@ -614,7 +622,7 @@ class Cache(object):
                 if not fl:
                     continue
                 # Have to be careful about spaces and colons in filenames
-                flist = self.filelist_regex.split(fl)
+                flist = bb.utils.split_file_checksums(fl)
                 for f in flist:
                     if not f:
                         continue
@@ -800,7 +808,6 @@ class CacheData(object):
         # Indirect Cache variables (set elsewhere)
         self.ignored_dependencies = []
         self.world_target = set()
-        self.bbfile_priority = {}
 
     def add_from_recipeinfo(self, fn, info_array):
         for info in info_array:

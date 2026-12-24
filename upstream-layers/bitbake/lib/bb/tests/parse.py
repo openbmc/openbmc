@@ -298,6 +298,95 @@ unset A[flag@.service]
             with self.assertRaises(bb.parse.ParseError):
                 d = bb.parse.handle(f.name, self.d)['']
 
+    boolean_values = """
+A = True
+B = False
+C ?= True
+D ??= False
+E = "${A}"
+F := "${A}"
+G = "True"
+H[flag] = True
+I = False
+I:testoverride = True
+J = True
+J:otheroverride = False
+export K = True
+L = "true"
+M = "${A} x"
+OVERRIDES = "testoverride"
+"""
+    def test_parse_boolean_values(self):
+        with self.parsehelper(self.boolean_values) as f:
+            d = bb.parse.handle(f.name, self.d)['']
+        self.assertIs(d.getVar("A"), True)
+        self.assertIs(d.getVar("B"), False)
+        self.assertIs(d.getVar("C"), True)
+        self.assertIs(d.getVar("D"), False)
+        # The exact strings "True" and "False" are returned as booleans
+        self.assertIs(d.getVar("E"), True)
+        self.assertIs(d.getVar("F"), True)
+        self.assertIs(d.getVar("G"), True)
+        self.assertEqual(d.getVar("L"), "true")
+        self.assertEqual(d.getVar("M"), "True x")
+        self.assertIs(d.getVarFlag("H", "flag"), True)
+        self.assertIs(d.getVar("I"), True)
+        self.assertIs(d.getVar("J"), True)
+        self.assertIs(d.getVar("K"), True)
+        self.assertEqual(d.getVarFlag("K", "export"), 1)
+        self.assertIs(bb.utils.to_boolean(d.getVar("B"), True), False)
+
+    def test_parse_boolean_values_unquoted_strings_rejected(self):
+        for content in ('A = true\n', 'A = TRUE\n', 'A = Truey\n', 'A = 1\n'):
+            with self.subTest(content=content):
+                with self.parsehelper(content) as f:
+                    with self.assertRaises(bb.parse.ParseError):
+                        bb.parse.handle(f.name, self.d)['']
+
+    def test_parse_boolean_values_string_ops_rejected(self):
+        for content in ('A += True\n', 'A =+ False\n', 'A .= True\n', 'A =. False\n',
+                        'A:append = True\n', 'A:prepend = True\n', 'A:remove = True\n',
+                        'A = True\nA += "x"\n', 'A = False\nA .= "x"\n'):
+            with self.subTest(content=content):
+                with self.parsehelper(content) as f:
+                    with self.assertRaises(bb.parse.ParseError):
+                        bb.parse.handle(f.name, self.d)['']
+
+    boolean_task_flags = """
+do_a() {
+    :
+}
+do_b() {
+    :
+}
+addtask a
+addtask b
+do_a[noexec] = True
+do_a[nostamp] = True
+do_b[noexec] = False
+"""
+    def test_parse_boolean_task_flags(self):
+        # Parsing a recipe runs bb.build.add_tasks(), which populates _task_deps
+        with self.parsehelper(self.boolean_task_flags) as f:
+            d = bb.parse.handle(f.name, self.d)['']
+        task_deps = d.getVar('_task_deps', False)
+        self.assertEqual(task_deps['noexec'], {'do_a': True})
+        self.assertEqual(task_deps['nostamp'], {'do_a': True})
+        self.assertIs(d.getBoolFlag('do_a', 'task'), True)
+
+        with self.parsehelper(self.boolean_task_flags.replace("do_b[noexec] = False", 'do_b[noexec] = "1"')) as f:
+            with self.assertRaises(bb.data_smart.BoolValueError):
+                bb.parse.handle(f.name, self.d)
+
+    def test_parse_boolean_values_override_append_rejected(self):
+        for content in ('A = True\nA:append = " x"\n', 'A = True\nA:prepend = "x "\n',
+                        'A = True\nA:remove = "x"\n'):
+            with self.subTest(content=content):
+                with self.parsehelper(content) as f:
+                    d = bb.parse.handle(f.name, self.d)['']
+                    with self.assertRaises(TypeError):
+                        d.getVar("A")
+
     export_function_recipe = """
 inherit someclass
 """
@@ -340,10 +429,10 @@ EXPORT_FUNCTIONS do_compile do_compilepython
 
     def test_parse_export_functions(self):
         def check_function_flags(d):
-            self.assertEqual(d.getVarFlag("do_compile", "func"), 1)
-            self.assertEqual(d.getVarFlag("do_compilepython", "func"), 1)
+            self.assertIs(d.getVarFlag("do_compile", "func"), True)
+            self.assertIs(d.getVarFlag("do_compilepython", "func"), True)
             self.assertEqual(d.getVarFlag("do_compile", "python"), None)
-            self.assertEqual(d.getVarFlag("do_compilepython", "python"), "1")
+            self.assertIs(d.getVarFlag("do_compilepython", "python"), True)
 
         with tempfile.TemporaryDirectory() as tempdir:
             self.d.setVar("__bbclasstype", "recipe")

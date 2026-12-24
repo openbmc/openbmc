@@ -9,7 +9,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
 
-__version__ = "2.20.0"
+__version__ = "2.21.0"
 
 import sys
 if sys.version_info < (3, 9, 0):
@@ -36,7 +36,7 @@ class BBHandledException(Exception):
 
 import os
 import logging
-from collections import namedtuple
+import dataclasses
 import multiprocessing as mp
 
 # Python 3.14 changes the default multiprocessing context from "fork" to
@@ -309,14 +309,17 @@ def deprecate_import(current, modulename, fromlist, renames = None):
 
         setattr(sys.modules[current], newname, newobj)
 
-TaskData = namedtuple("TaskData", [
-    "pn",
-    "taskname",
-    "fn",
-    "deps",
-    "provides",
-    "taskhash",
-    "unihash",
-    "hashfn",
-    "taskhash_deps",
-])
+@dataclasses.dataclass
+class TaskData:
+    """
+    Per-task dependency data passsed in BB_TASKDEPDATA
+    """
+    pn: str
+    taskname: str
+    fn: str
+    deps: set
+    provides: list
+    taskhash: str
+    unihash: str
+    hashfn: str
+    taskhash_deps: object

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# PYTHON_ARGCOMPLETE_OK
 #
 # Copyright (C) 2003, 2004  Chris Larson
 # Copyright (C) 2003, 2004  Phil Blundell
@@ -22,17 +23,19 @@ try:
 except RuntimeError as exc:
     sys.exit(str(exc))
 
+import bb.utils
 from bb import cookerdata
-from bb.main import bitbake_main, BitBakeConfigParameters, BBMainException
+from bb.main import bitbake_main, BitBakeConfigParameters, BBMainException, create_bitbake_parser
 
 bb.utils.check_system_locale()
 
-__version__ = "2.20.0"
+__version__ = "2.21.0"
 
 if __name__ == "__main__":
     if __version__ != bb.__version__:
         sys.exit("Bitbake core library version and program version mismatch!")
     try:
+        bb.utils.try_autocomplete(create_bitbake_parser())
         sys.exit(bitbake_main(BitBakeConfigParameters(sys.argv),
                               cookerdata.CookerConfiguration()))
     except BBMainException as err:

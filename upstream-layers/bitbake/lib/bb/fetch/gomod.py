@@ -70,7 +70,6 @@ import bb
 from bb.fetch import FetchError
 from bb.fetch import MissingParameterError
 from bb.fetch import runfetchcmd
-from bb.fetch import subprocess_setup
 from bb.fetch.git import Git
 from bb.fetch.wget import Wget
 
@@ -78,6 +77,13 @@ from bb.fetch.wget import Wget
 def escape(path):
     """Escape capital letters using exclamation points."""
     return re.sub(r'([A-Z])', lambda m: '!' + m.group(1).lower(), path)
+
+
+def go_package_identity(ud):
+    module = ud.parm['module']
+    version = ud.parm['version']
+    return bb.fetch.PackageIdentity(module, version,
+                                    bb.fetch.package_url("golang", module, version))
 
 
 class GoMod(Wget):
@@ -126,6 +132,12 @@ class GoMod(Wget):
         ud.parm['unpackpath'] = os.path.join(moddir, 'cache/download', path)
 
         super().urldata_init(ud, d)
+
+    def package_identity(self, ud, d):
+        # A go.mod file alone is not built into anything
+        if ud.parm.get('mod', '0') == '1':
+            return None
+        return go_package_identity(ud)
 
     def unpack(self, ud, rootdir, d):
         """Unpack the module in the module cache."""
@@ -218,6 +230,9 @@ class GoModGit(Git):
 
         super().urldata_init(ud, d)
 
+    def package_identity(self, ud, d):
+        return go_package_identity(ud)
+
     def unpack(self, ud, rootdir, d):
         """Unpack the module in the module cache."""
 
@@ -251,8 +266,7 @@ class GoModGit(Git):
                 f = os.path.join(ud.parm['subpath'], f)
             if f in files:
                 cmd = ['git', 'cat-file', 'blob', srcrev + ':' + f]
-                subprocess.check_call(cmd, stdout=mf, cwd=repodir,
-                                      preexec_fn=subprocess_setup)
+                subprocess.check_call(cmd, stdout=mf, cwd=repodir)
             else:
                 # If the module does not have a go.mod file, synthesize one
                 # containing only a module statement.
@@ -265,6 +279,5 @@ class GoModGit(Git):
             prefix = module + '@' + version + '/'
             for f in files:
                 cmd = ['git', 'cat-file', 'blob', srcrev + ':' + f]
-                data = subprocess.check_output(cmd, cwd=repodir,
-                                               preexec_fn=subprocess_setup)
+                data = subprocess.check_output(cmd, cwd=repodir)
                 zf.writestr(prefix + f, data)

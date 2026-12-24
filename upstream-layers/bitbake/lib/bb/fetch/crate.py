@@ -24,9 +24,10 @@ import json
 import os
 import subprocess
 import re
+import urllib.parse
 from functools import cmp_to_key
 import bb
-from   bb.fetch import logger, subprocess_setup, UnpackError, runfetchcmd
+from   bb.fetch import logger, UnpackError, runfetchcmd
 from   bb.fetch.wget import Wget
 
 
@@ -92,21 +93,52 @@ class Crate(Wget):
         else:
             proto = 'https'
 
-        # If using crates.io use the CDN directly as per https://crates.io/data-access
+        # Per-host URL templates, for example:
+        #   BB_CRATE_REGISTRY_URL[my-host] = "https://my-host/crates/{crate}/{version}/download"
+        #   BB_CRATE_INDEX_URL[my-host] = "https://my-host/index/{index_path}"
+        # An index template with {index_path} is a sparse index, otherwise a JSON versions API.
+        dl_url = d.getVarFlag('BB_CRATE_REGISTRY_URL', host)
+        index_url = d.getVarFlag('BB_CRATE_INDEX_URL', host)
+
+        # crates.io uses the CDN directly as per https://crates.io/data-access
         if host == 'crates.io':
             if proto != 'https':
                 bb.warn("URL: %s does the %s protocol which is not supported by crates.io. Please change to ;protocol=https in the url." % (ud.url, proto))
-            ud.url = "https://static.crates.io/crates/%s/%s/download" % (name, version)
-            ud.versionsurl = 'https://index.crates.io/' + self._generate_index_path(name)
+            if not dl_url:
+                dl_url = "https://static.crates.io/crates/{crate}/{version}/download"
+            if not index_url:
+                index_url = "https://index.crates.io/{index_path}"
+
+        if dl_url:
+            ud.url = dl_url.format(crate=name, version=version)
         else:
             ud.url = "%s://%s/%s/%s/download" % (proto, host, name, version)
+
+        if index_url:
+            ud.crate_index_format = 'sparse' if '{index_path}' in index_url else 'api'
+            ud.versionsurl = index_url.format(crate=name, version=version,
+                                              index_path=self._generate_index_path(name))
+        else:
+            ud.crate_index_format = 'api'
             ud.versionsurl = "%s://%s/%s/versions" % (proto, host, name)
 
         ud.parm['downloadfilename'] = "%s-%s.crate" % (name, version)
+        # Identify the registry by the scheme the crate is actually fetched with
+        registry = None
+        if host != 'crates.io':
+            scheme = urllib.parse.urlsplit(ud.url).scheme
+            registry = "%s://%s" % (scheme, host)
+        ud.crate = (name, version, registry)
         if 'name' not in ud.parm:
             ud.parm['name'] = '%s-%s' % (name, version)
 
         logger.debug2("Fetching %s to %s" % (ud.url, ud.parm['downloadfilename']))
+
+    def package_identity(self, ud, d):
+        name, version, registry = ud.crate
+        qualifiers = {"repository_url": registry} if registry else None
+        purl = bb.fetch.package_url("cargo", name, version, qualifiers)
+        return bb.fetch.PackageIdentity(name, version, purl)
 
     def unpack(self, ud, rootdir, d):
         """
@@ -164,7 +196,7 @@ class Crate(Wget):
         Return the latest upstream version, dispatching to the appropriate
         parser based on the versionsurl format.
         """
-        if ud.versionsurl.startswith('https://index.crates.io/'):
+        if ud.crate_index_format == 'sparse':
             return self._latest_versionstring_from_index(ud, d, filter_regex)
         return self._latest_versionstring_from_api(ud, d, filter_regex)
 

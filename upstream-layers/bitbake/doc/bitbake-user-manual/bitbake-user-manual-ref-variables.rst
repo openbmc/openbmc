@@ -66,8 +66,7 @@ overview of their function and contents.
       considerations surrounding this variable:
 
       -  This host list is only used if
-         :term:`BB_NO_NETWORK` is either not set or
-         set to "0".
+         :term:`BB_NO_NETWORK` is either not set or set to ``False``.
 
       -  Limited support for the "``*``" wildcard character for matching
          against the beginning of host names exists. For example, the
@@ -335,10 +334,10 @@ overview of their function and contents.
       For performance reasons, creating and placing tarballs of the Git
       repositories is not the default action by BitBake. ::
 
-         BB_GENERATE_MIRROR_TARBALLS = "1"
+         BB_GENERATE_MIRROR_TARBALLS = True
 
    :term:`BB_GENERATE_SHALLOW_TARBALLS`
-      Setting this variable to "1" when :term:`BB_GIT_SHALLOW` is also set to
+      Setting this variable to ``True`` when :term:`BB_GIT_SHALLOW` is also set to
       "1" causes bitbake to generate shallow mirror tarballs when fetching git
       repositories. The number of commits included in the shallow mirror
       tarballs is controlled by :term:`BB_GIT_SHALLOW_DEPTH`.
@@ -357,7 +356,7 @@ overview of their function and contents.
       source code is unpacked in a directory named "git".
 
    :term:`BB_GIT_SHALLOW`
-      Setting this variable to "1" enables the support for fetching, using and
+      Setting this variable to ``True`` enables the support for fetching, using and
       generating mirror tarballs of `shallow git repositories <https://riptutorial.com/git/example/4584/shallow-clone>`_.
       A git shallow fetch is used for shallow mirror tarball creation (i.e.
       ``git fetch --depth <depth> ...`` or
@@ -393,14 +392,14 @@ overview of their function and contents.
 
       Example usage::
 
-         BB_GIT_SHALLOW ?= "1"
+         BB_GIT_SHALLOW ?= True
 
          # Keep only the top commit
          BB_GIT_SHALLOW_DEPTH ?= "1"
 
          # This defaults to enabled if both BB_GIT_SHALLOW and
          # BB_GENERATE_MIRROR_TARBALLS are enabled
-         BB_GENERATE_SHALLOW_TARBALLS ?= "1"
+         BB_GENERATE_SHALLOW_TARBALLS ?= True
 
    :term:`BB_GIT_SHALLOW_DEPTH`
       When used with :term:`BB_GENERATE_SHALLOW_TARBALLS`, this variable sets
@@ -573,9 +572,9 @@ overview of their function and contents.
       additional information.
 
    :term:`BB_NO_NETWORK`
-      Disables network access in the BitBake fetcher modules. With this
-      access disabled, any command that attempts to access the network
-      becomes an error.
+      Disables network access in the BitBake fetcher modules when set to
+      ``True``. With this access disabled, any command that attempts to access
+      the network becomes an error.
 
       Disabling network access is useful for testing source mirrors,
       running builds when not connected to the Internet, and when operating
@@ -775,7 +774,7 @@ overview of their function and contents.
       When running a setscene task, BitBake needs to know which
       dependencies of that setscene task also need to be run. Whether
       dependencies also need to be run is highly dependent on the metadata.
-      The function specified by this variable returns a "True" or "False"
+      The function specified by this variable returns a ``True`` or ``False``
       depending on whether the dependency needs to be met.
 
    :term:`BB_SIGNATURE_EXCLUDE_FLAGS`
@@ -922,48 +921,6 @@ overview of their function and contents.
          You must set this variable in the external environment in order
          for it to work.
 
-   :term:`BBFILE_COLLECTIONS`
-      Lists the names of configured layers. These names are used to find
-      the other ``BBFILE_*`` variables. Typically, each layer appends its
-      name to this variable in its ``conf/layer.conf`` file.
-
-   :term:`BBFILE_PATTERN`
-      Variable that expands to match files from
-      :term:`BBFILES` in a particular layer. This
-      variable is used in the ``conf/layer.conf`` file and must be suffixed
-      with the name of the specific layer (e.g.
-      ``BBFILE_PATTERN_emenlow``).
-
-   :term:`BBFILE_PRIORITY`
-      Assigns the priority for recipe files in each layer.
-
-      This variable is used in the ``conf/layer.conf`` file and must be
-      suffixed with a `_` followed by the name of the specific layer (e.g.
-      ``BBFILE_PRIORITY_emenlow``). Colon as separator is not supported.
-
-      This variable is useful in situations where the same recipe appears
-      in more than one layer. Setting this variable allows you to
-      prioritize a layer against other layers that contain the same recipe
-      --- effectively letting you control the precedence for the multiple
-      layers. The precedence established through this variable stands
-      regardless of a recipe's version (:term:`PV` variable).
-      For example, a layer that has a recipe with a higher :term:`PV` value but
-      for which the :term:`BBFILE_PRIORITY` is set to have a lower precedence
-      still has a lower precedence.
-
-      A larger value for the :term:`BBFILE_PRIORITY` variable results in a
-      higher precedence. For example, the value 6 has a higher precedence
-      than the value 5. If not specified, the :term:`BBFILE_PRIORITY` variable
-      is set based on layer dependencies (see the :term:`LAYERDEPENDS` variable
-      for more information). The default priority, if unspecified for a
-      layer with no dependencies, is the lowest defined priority + 1 (or 1
-      if no priorities are defined).
-
-      .. tip::
-
-         You can use the command bitbake-layers show-layers to list all
-         configured layers along with their priorities.
-
    :term:`BBFILES`
       A space-separated list of recipe files BitBake uses to build
       software.
@@ -972,45 +929,6 @@ overview of their function and contents.
       `glob <https://docs.python.org/3/library/glob.html>`_ syntax.
       For details on the syntax, see the documentation by following the
       previous link.
-
-   :term:`BBFILES_DYNAMIC`
-      Activates content depending on presence of identified layers.  You
-      identify the layers by the collections that the layers define.
-
-      Use the :term:`BBFILES_DYNAMIC` variable to avoid ``.bbappend`` files whose
-      corresponding ``.bb`` file is in a layer that attempts to modify other
-      layers through ``.bbappend`` but does not want to introduce a hard
-      dependency on those other layers.
-
-      Additionally you can prefix the rule with "!" to add ``.bbappend`` and
-      ``.bb`` files in case a layer is not present.  Use this avoid hard
-      dependency on those other layers.
-
-      Use the following form for :term:`BBFILES_DYNAMIC`::
-
-         collection_name:filename_pattern
-
-      The following example identifies two collection names and two filename
-      patterns::
-
-         BBFILES_DYNAMIC += "\
-             clang-layer:${LAYERDIR}/bbappends/meta-clang/*/*/*.bbappend \
-             core:${LAYERDIR}/bbappends/openembedded-core/meta/*/*/*.bbappend \
-         "
-
-      When the collection name is prefixed with "!" it will add the file pattern in case
-      the layer is absent::
-
-         BBFILES_DYNAMIC += "\
-             !clang-layer:${LAYERDIR}/backfill/meta-clang/*/*/*.bb \
-         "
-
-      This next example shows an error message that occurs because invalid
-      entries are found, which cause parsing to fail::
-
-         ERROR: BBFILES_DYNAMIC entries must be of the form {!}<collection name>:<filename pattern>, not:
-         /work/my-layer/bbappends/meta-security-isafw/*/*/*.bbappend
-         /work/my-layer/bbappends/openembedded-core/meta/*/*/*.bbappend
 
    :term:`BBINCLUDED`
       Contains a space-separated list of all of all files that BitBake's
@@ -1065,16 +983,16 @@ overview of their function and contents.
       BitBake to ignore all recipe and recipe append files in
       ``recipes-bsp`` directory (recursively) of ``meta-ti-bsp``::
 
-         BBMASK = "${BBFILE_PATTERN_meta-ti-bsp}/recipes-bsp/"
+         BBMASK = "^${LAYERDIR_meta-ti-bsp}/recipes-bsp/"
 
       If you want to mask out multiple directories or recipes, you can
       specify multiple regular expression fragments. This next example
       masks out multiple directories and individual recipes::
 
-         BBMASK += "${BBFILE_PATTERN_meta-ti-bsp}/recipes-graphics/libgal/"
-         BBMASK += "${BBFILE_PATTERN_openembedded-layer}/recipes-support/"
-         BBMASK += "${BBFILE_PATTERN_openembedded-layer}/.*/openldap"
-         BBMASK += "${BBFILE_PATTERN_meta-ti-bsp}/.*/optee.*\.bbappend"
+         BBMASK += "^${LAYERDIR_meta-ti-bsp}/recipes-graphics/libgal/"
+         BBMASK += "^${LAYERDIR_meta-oe}/recipes-support/"
+         BBMASK += "^${LAYERDIR_meta-oe}/.*/openldap"
+         BBMASK += "^${LAYERDIR_meta-ti-bsp}/.*/optee.*\.bbappend"
 
       This masks:
 
@@ -1095,12 +1013,12 @@ overview of their function and contents.
          directory and not a file, you must end the expression with a trailing
          slash. That is::
 
-            BBMASK += "${BBFILE_PATTERN_meta-ti-bsp}/recipes-graphics/libgal/"
+            BBMASK += "^${LAYERDIR_meta-ti-bsp}/recipes-graphics/libgal/"
 
          Will match anything under ``recipes-graphics/ligbal/`` directory of
          ``meta-ti-bsp``. And::
 
-            BBMASK += "${BBFILE_PATTERN_meta-ti-bsp}/recipes-graphics/libgal"
+            BBMASK += "^${LAYERDIR_meta-ti-bsp}/recipes-graphics/libgal"
 
          Will match in ``meta-ti-bsp`` any file prefixed with ``libgal`` in
          ``recipes-graphics/`` and any directory (recursively; and its
@@ -1117,8 +1035,7 @@ overview of their function and contents.
       .. note::
 
          Because these are complete regular expressions, failing to start the
-         pattern with a ``^`` sign (which is usually the first character in
-         :term:`BBFILE_PATTERN`) means it can match *any* portion of a path.
+         pattern with a ``^`` sign means it can match *any* portion of a path.
          Take the following as an example::
 
             BBMASK = "recipes-graphics/libgal/"
@@ -1152,7 +1069,7 @@ overview of their function and contents.
          makes sure that doesn't happen. However, this doesn't prevent matching
          a directory ``recipes-graphics/libgal/`` from another layer.
 
-         Again, we highly recommend using :term:`BBFILE_PATTERN` in the
+         Again, we highly recommend using ``^`` and :term:`LAYERDIR` in the
          expressions to specify absolute paths specific to one layer.
 
    :term:`BBMULTICONFIG`
@@ -1198,6 +1115,9 @@ overview of their function and contents.
       Allows you to use a configuration file to add to the list of
       command-line target recipes you want to build.
 
+   :term:`BITBAKEDIR`
+      BitBake sets this to location where bitbake is being run from.
+
    :term:`BITBAKE_UI`
       Used to specify the UI module to use when running BitBake. Using this
       variable is equivalent to using the ``-u`` command-line option.
@@ -1216,19 +1136,19 @@ overview of their function and contents.
       so it does not need to be parsed every time BitBake is started.
 
    :term:`DEFAULT_PREFERENCE`
-      Specifies a weak bias for recipe selection priority.
+      Specifies a weak bias for recipe selection priority, when the same recipe
+      is provided by different layers.
 
-      The most common usage of this is variable is to set it to "-1" within
-      a recipe for a development version of a piece of software. Using the
-      variable in this way causes the stable version of the recipe to build
-      by default in the absence of :term:`PREFERRED_VERSION` being used to
-      build the development version.
+      By default, recipes have a preference of "0". Setting
+      :term:`DEFAULT_PREFERENCE` to "-1" makes the recipe unlikely to be used
+      unless it is explicitly selected. Setting :term:`DEFAULT_PREFERENCE` to
+      "1" makes it likely the recipe is used. :term:`PREFERRED_VERSION`
+      overrides any :term:`DEFAULT_PREFERENCE` setting, if the same recipe is
+      provided with different versions among the different layers.
 
-      .. note::
-
-         The bias provided by DEFAULT_PREFERENCE is weak and is overridden by
-         :term:`BBFILE_PRIORITY` if that variable is different between two
-         layers that contain different versions of the same recipe.
+      :term:`DEFAULT_PREFERENCE` is often used to mark newer and more
+      experimental recipe versions until they have undergone sufficient testing
+      to be considered stable.
 
    :term:`DEPENDS`
       Lists a recipe's build-time dependencies (i.e. other recipe files).
@@ -1263,7 +1183,8 @@ overview of their function and contents.
       ``bblayers.conf`` configuration file.
 
       To exclude a recipe from a world build using this variable, set the
-      variable to "1" in the recipe. Set it to "0" to add it back to world build.
+      variable to ``True`` in the recipe. Set it to ``False`` to add it back to world
+      build. Any other value is an error.
 
       .. note::
 
@@ -1356,34 +1277,64 @@ overview of their function and contents.
       ":ref:`bitbake-user-manual/bitbake-user-manual-metadata:\`\`inherit\`\` configuration directive`"
       section.
 
-   :term:`LAYERDEPENDS`
-      Lists the layers, separated by spaces, upon which this recipe
-      depends. Optionally, you can specify a specific layer version for a
-      dependency by adding it to the end of the layer name with a colon,
-      (e.g. "anotherlayer:3" to be compared against
-      :term:`LAYERVERSION`\ ``_anotherlayer`` in
-      this case). BitBake produces an error if any dependency is missing or
-      the version numbers do not match exactly (if specified).
+   :term:`LAYERSERIES_CORENAMES`
+      The :term:`LAYERSERIES_CORENAMES` variable sets a list of versions the
+      other layers enabled in the build should be compatible with. Only one
+      layer should set this variable.
 
-      You use this variable in the ``conf/layer.conf`` file. You must also
-      use the specific layer name as a suffix to the variable (e.g.
-      ``LAYERDEPENDS_mylayer``).
+      In OpenEmbedded, the ``openembedded-core`` layer sets this variable.
+
+   :term:`LAYER_PASSTHROUGH_VARS_PREFIXES`
+      The :term:`LAYER_PASSTHROUGH_VARS_PREFIXES` variable should be set by one
+      layer only (the first one in the :term:`BBLAYERS` list wins) and contains
+      a list of variable prefixes: the matching variables are the **only** ones
+      that can be set from the ``conf/layer.conf`` file and that set a global
+      value for the variable.
+
+   :term:`LAYERDEPENDS`
+      Lists the layers, separated by spaces, on which this layer depends.
+
+      Optionally, you can specify a specific layer version for a dependency
+      by adding it to the end of the layer name. Here is an example::
+
+         LAYERDEPENDS = "anotherlayer (=3)"
+
+      In this previous example, version 3 of ``anotherlayer`` is compared
+      against the :term:`LAYERVERSION` definition of ``anotherlayer``.
+
+      An error is produced if any dependency is missing or the version
+      numbers (if specified) do not match exactly.
+
+      This variable is used in the ``conf/layer.conf`` file.
 
    :term:`LAYERDIR`
-      When used inside the ``layer.conf`` configuration file, this variable
-      provides the path of the current layer. This variable is not
-      available outside of ``layer.conf`` and references are expanded
-      immediately when parsing of the file completes.
+      This variable is automatically defined by BitBake when parsing the
+      layers: when BitBake reads the :term:`BBLAYERS` variable, it sets
+      a new ``LAYERDIR_<layer name>`` variable containing the absolute layer path
+      for each layer in the list. The ``<layer name>`` value is determined from the
+      layer's :term:`LAYERNAME`.
 
-   :term:`LAYERDIR_RE`
+   :term:`LAYERNAME`
       When used inside the ``layer.conf`` configuration file, this variable
-      provides the path of the current layer, escaped for use in a regular
-      expression (:term:`BBFILE_PATTERN`). This
-      variable is not available outside of ``layer.conf`` and references
-      are expanded immediately when parsing of the file completes.
+      provides the name assigned to the current layer.
+
+   :term:`LAYERRECOMMENDS`
+      Lists the layers, separated by spaces, recommended for use with this
+      layer.
+
+      Optionally, you can specify a specific layer version for a
+      recommendation by adding the version to the end of the layer name.
+      Here is an example::
+
+         LAYERRECOMMENDS = "anotherlayer (=3)"
+
+      In this previous example, version 3 of ``anotherlayer`` is compared
+      against the :term:`LAYERVERSION` definition of ``anotherlayer``.
+
+      This variable is used in the ``conf/layer.conf`` file.
 
    :term:`LAYERSERIES_COMPAT`
-      Lists the versions of the OpenEmbedded-Core (OE-Core) for which
+      Lists the versions of the OpenEmbedded-Core (OE-Core) series for which
       a layer is compatible. Using the :term:`LAYERSERIES_COMPAT` variable
       allows the layer maintainer to indicate which combinations of the
       layer and OE-Core can be expected to work. The variable gives the
@@ -1396,7 +1347,7 @@ overview of their function and contents.
       "mickledore"). To specify multiple OE-Core versions for the layer, use
       a space-separated list::
 
-         LAYERSERIES_COMPAT_layer_root_name = "kirkstone mickledore"
+         LAYERSERIES_COMPAT = "kirkstone mickledore"
 
       .. note::
 
@@ -1407,13 +1358,9 @@ overview of their function and contents.
 
    :term:`LAYERVERSION`
       Optionally specifies the version of a layer as a single number. You
-      can use this variable within
-      :term:`LAYERDEPENDS` for another layer in
-      order to depend on a specific version of the layer.
-
-      You use this variable in the ``conf/layer.conf`` file. You must also
-      use the specific layer name as a suffix to the variable (e.g.
-      ``LAYERDEPENDS_mylayer``).
+      can use this within :term:`LAYERDEPENDS` for
+      another layer in order to depend on a specific version of the layer.
+      This variable is used in the ``conf/layer.conf`` file.
 
    :term:`LICENSE`
       The list of source licenses for the recipe.
@@ -1471,7 +1418,7 @@ overview of their function and contents.
       In the above example, the fetcher will try to find a mirror tarball in the
       ``/mirrors/openembedded`` directory. The name of this tarball should follow
       the name of the tarball created by BitBake (for Git repositories,
-      the :term:`BB_GENERATE_MIRROR_TARBALLS` variable must be set to "1" to
+      the :term:`BB_GENERATE_MIRROR_TARBALLS` variable must be set to ``True`` to
       generate them).
 
       If we take ``git://git.openembedded.org/project/repo.git`` as an example,
@@ -1774,96 +1721,21 @@ overview of their function and contents.
       a custom file, the recipe or append file needs an :term:`SRC_URI`
       variable that specifies all those sources.
 
-      The following list explains the available URI protocols. URI
-      protocols are highly dependent on particular BitBake Fetcher
-      submodules. Depending on the fetcher BitBake uses, various URL
-      parameters are employed. For specifics on the supported Fetchers, see
-      the :ref:`bitbake-user-manual/bitbake-user-manual-fetching:fetchers`
-      section.
+      The syntax of an :term:`SRC_URI` entry should match the following URI
+      definition:
 
-      -  ``az://``: Fetches files from an Azure Storage account using HTTPS.
+      .. code-block:: text
 
-      -  ``ccrc://``: Fetches files from a ClearCase repository.
+         <scheme>://<path>;<parameters>
 
-      -  ``file://``: Fetches files, which are usually files shipped
-         with the Metadata, from the local machine.
-         The path is relative to the :term:`FILESPATH`
-         variable. Thus, the build system searches, in order, from the
-         following directories, which are assumed to be a subdirectories of
-         the directory in which the recipe file (``.bb``) or append file
-         (``.bbappend``) resides:
+      For example:
 
-         -  ``${BPN}``: the base recipe name without any special suffix
-            or version numbers.
+      .. code-block:: text
 
-         -  ``${BP}`` - ``${BPN}-${PV}``: the base recipe name and
-            version but without any special package name suffix.
+         https://example.com/example-0.1.tar.zst
 
-         -  ``files``: files within a directory, which is named ``files``
-            and is also alongside the recipe or append file.
-
-      -  ``ftp://``: Fetches files from the Internet using FTP.
-
-      -  ``git://``: Fetches files from a Git revision control
-         repository.
-
-      -  ``gitsm://``: Fetches submodules from a Git revision control
-         repository.
-
-      -  ``hg://``: Fetches files from a Mercurial (``hg``) revision
-         control repository.
-
-      -  ``http://``: Fetches files from the Internet using HTTP.
-
-      -  ``https://``: Fetches files from the Internet using HTTPS.
-
-      -  ``npm://``: Fetches JavaScript modules from a registry.
-
-         .. warning::
-
-            The NPM fetcher is currently disabled due to security concerns. See
-            `355cd226e0720a9ed7683bb01c8c0a58eee03664 <https://git.openembedded.org/bitbake/commit/?id=355cd226e0720a9ed7683bb01c8c0a58eee03664>`__
-            for more information.
-
-      -  ``p4://``: Fetches files from a Perforce (``p4``) revision
-         control repository.
-
-      -  ``repo://``: Fetches files from a repo (Git) repository.
-
-      -  ``ssh://``: Fetches files from a secure shell.
-
-      -  ``svn://``: Fetches files from a Subversion (``svn``) revision
-         control repository.
-
-      Here are some additional options worth mentioning:
-
-      -  ``downloadfilename``: Specifies the filename used when storing
-         the downloaded file.
-
-      -  ``name``: Specifies a name to be used for association with
-         :term:`SRC_URI` checksums or :term:`SRCREV` when you have more than one
-         file or source control repository specified in :term:`SRC_URI`.
-         For example::
-
-            SRC_URI = "git://example.com/foo.git;branch=main;name=first \
-                       git://example.com/bar.git;branch=main;name=second \
-                       http://example.com/file.tar.gz;name=third"
-
-            SRCREV_first = "f1d2d2f924e986ac86fdf7b36c94bcdf32beec15"
-            SRCREV_second = "e242ed3bffccdf271b7fbaf34ed72d089537b42f"
-            SRC_URI[third.sha256sum] = "13550350a8681c84c861aac2e5b440161c2b33a3e4f302ac680ca5b686de48de"
-
-      -  ``subdir``: Places the file (or extracts its contents) into the
-         specified subdirectory. This option is useful for unusual tarballs
-         or other archives that do not have their files already in a
-         subdirectory within the archive. This path can be further modified
-         by fetcher specific parameters.
-
-      -  ``subpath``: Limits the checkout to a specific subpath of the
-         tree when using the Git fetcher is used.
-
-      -  ``unpack``: Controls whether or not to unpack the file if it is
-         an archive. The default action is to unpack the file.
+      For the full list of supported schemes and parameters, see the
+      :ref:`bitbake-user-manual/bitbake-user-manual-fetching:fetchers` section.
 
    :term:`SRCDATE`
       The date of the source code used to build the package. This variable
@@ -1921,6 +1793,19 @@ overview of their function and contents.
       Points to a directory were BitBake places temporary files, which
       consist mostly of task logs and scripts, when building a particular
       recipe.
+
+   :term:`TOASTER_PROJECT`
+      Specifies the name of the Toaster project in which to store a build
+      started from the command line. If the project does not exist, Toaster
+      creates it. If this variable is not set, Toaster stores the build in the
+      default "Command line builds" project. This variable has no effect on
+      builds started from the Toaster web interface.
+
+      Toaster reads this variable from the BitBake datastore, so it is also
+      recorded in event logs. You can set it in a configuration file such as
+      ``local.conf``. To set it from the environment, the variable must be
+      listed in :term:`BB_ENV_PASSTHROUGH_ADDITIONS`, which the ``toaster``
+      start script does for you.
 
    :term:`TOPDIR`
       Points to the build directory. BitBake automatically sets this

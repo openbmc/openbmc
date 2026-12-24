@@ -34,11 +34,15 @@ __config_regexp__  = re.compile( r"""
         =
     ) (?P<whitespace2>\s*)
 
-    (?!'[^']*'[^']*'$)
-    (?!\"[^\"]*\"[^\"]*\"$)
-    (?P<apo>['\"])
-    (?P<value>.*)
-    (?P=apo)
+    (
+        (?!'[^']*'[^']*'$)
+        (?!\"[^\"]*\"[^\"]*\"$)
+        (?P<apo>['\"])
+        (?P<value>.*)
+        (?P=apo)
+    |
+        (?P<boolval>True|False)
+    )
     $
     """, re.X)
 __include_regexp__ = re.compile( r"include\s+(.+)" )
@@ -170,6 +174,10 @@ def feeder(lineno, s, fn, statements, baseconfig=False, conffile=True):
             raise ParseError("Empty variable name in assignment: '%s'" % s, fn, lineno);
         if not groupd['whitespace'] or not groupd['whitespace2']:
             logger.warning("%s:%s has a lack of whitespace around the assignment: '%s'" % (fn, lineno, s))
+        # Unquoted True/False assigns a Python boolean rather than a string
+        boolval = groupd.pop('boolval')
+        if boolval is not None:
+            groupd['value'] = (boolval == "True")
         ast.handleData(statements, fn, lineno, groupd)
         return
 

@@ -465,7 +465,7 @@ exit $ret
     os.chmod(runfile, 0o775)
 
     cmd = runfile
-    if d.getVarFlag(func, 'fakeroot', False):
+    if d.getBoolFlag(func, 'fakeroot', False):
         fakerootcmd = d.getVar('FAKEROOT')
         if fakerootcmd:
             cmd = [fakerootcmd, runfile]
@@ -614,7 +614,7 @@ def _exec_task(fn, task, d, quieterr):
     Execution of a task involves a bit more setup than executing a function,
     running it with its own local metadata, and with some useful variables set.
     """
-    if not d.getVarFlag(task, 'task', False):
+    if not d.getBoolFlag(task, 'task', False):
         event.fire(TaskInvalid(task, fn, d), d)
         logger.error("No such task: %s" % task)
         return 1
@@ -770,16 +770,14 @@ def _exec_task(fn, task, d, quieterr):
 
     event.fire(TaskSucceeded(task, fn, logfn, localdata), localdata)
 
-    if not localdata.getVarFlag(task, 'nostamp', False) and not localdata.getVarFlag(task, 'selfstamp', False):
+    if not localdata.getBoolFlag(task, 'nostamp', False) and not localdata.getBoolFlag(task, 'selfstamp', False):
         make_stamp(task, localdata)
 
     return 0
 
 def exec_task(fn, task, d, profile = False):
     try:
-        quieterr = False
-        if d.getVarFlag(task, "quieterrors", False) is not None:
-            quieterr = True
+        quieterr = d.getBoolFlag(task, "quieterrors", False)
 
         if profile:
             profname = "profile-%s.log" % (d.getVar("PN") + "-" + task)
@@ -904,7 +902,7 @@ def add_tasks(tasklist, d):
     for task in tasklist:
         task = d.expand(task)
 
-        d.setVarFlag(task, 'task', 1)
+        d.setVarFlag(task, 'task', True)
 
         if not task in task_deps['tasks']:
             task_deps['tasks'].append(task)
@@ -914,13 +912,13 @@ def add_tasks(tasklist, d):
             if not name in task_deps:
                 task_deps[name] = {}
             if name in flags:
-                deptask = d.expand(flags[name])
                 if name in ['noexec', 'fakeroot', 'nostamp']:
-                    if deptask != '1':
-                        bb.warn("In a future version of BitBake, setting the '{}' flag to something other than '1' "
-                                "will result in the flag not being set. See YP bug #13808.".format(name))
-
-                task_deps[name][task] = deptask
+                    # Boolean flags are only recorded when True so that
+                    # checking for the task in task_deps[name] works
+                    if d.getBoolFlag(task, name):
+                        task_deps[name][task] = True
+                else:
+                    task_deps[name][task] = d.expand(flags[name])
         getTask('mcdepends')
         getTask('depends')
         getTask('rdepends')
@@ -966,7 +964,7 @@ def addtask(task, before, after, d):
     """
     task = ensure_task_prefix(task)
 
-    d.setVarFlag(task, "task", 1)
+    d.setVarFlag(task, "task", True)
     bbtasks = d.getVar('__BBTASKS', False) or []
     if task not in bbtasks:
         bbtasks.append(task)
@@ -1045,7 +1043,7 @@ def tasksbetween(task_start, task_end, d):
     (and task_end has a dependency chain back to task_start).
     """
     outtasks = []
-    tasks = list(filter(lambda k: d.getVarFlag(k, "task"), d.keys()))
+    tasks = list(filter(lambda k: d.getBoolFlag(k, "task"), d.keys()))
     def follow_chain(task, endtask, chain=None):
         if not chain:
             chain = []

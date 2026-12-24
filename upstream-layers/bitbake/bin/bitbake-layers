@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# PYTHON_ARGCOMPLETE_OK
 
 # This script has subcommands which operate against your bitbake layers, either
 # displaying useful information, or acting against them.
@@ -17,7 +18,7 @@ import argparse
 import warnings
 warnings.simplefilter("default")
 
-__version__ = "2.20.0"
+__version__ = "2.21.0"
 
 bindir = os.path.dirname(__file__)
 toolname = os.path.basename(__file__).split(".")[0]
@@ -27,6 +28,7 @@ sys.path[0:0] = [os.path.join(topdir, 'lib')]
 import bb.tinfoil
 import bb.cooker
 import bb.msg
+import bb.utils
 from bb import __version__ as libbb_version
 
 if __version__ != libbb_version:
@@ -100,6 +102,7 @@ def main():
             logger.error("No commands registered - missing plugins?")
             sys.exit(1)
 
+        bb.utils.try_autocomplete(parser)
         args = parser.parse_args(unparsed_args, namespace=global_args)
 
         if getattr(args, 'parserecipes', False):

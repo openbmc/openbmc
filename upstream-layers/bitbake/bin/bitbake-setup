@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# PYTHON_ARGCOMPLETE_OK
 
 #
 # SPDX-License-Identifier: GPL-2.0-only
@@ -21,7 +22,7 @@ import sys
 import textwrap
 import time
 
-__version__ = "2.20.0"
+__version__ = "2.21.0"
 
 bindir = os.path.abspath(os.path.dirname(__file__))
 sys.path[0:0] = [os.path.join(os.path.dirname(bindir), 'lib')]
@@ -29,6 +30,7 @@ sys.path[0:0] = [os.path.join(os.path.dirname(bindir), 'lib')]
 import bb.msg  # noqa: E402
 import bb.fetch  # noqa: E402
 import bb.process  # noqa: E402
+import bb.utils  # noqa: E402
 from bb import __version__ as libbb_version # noqa: E402
 
 if __name__ == "__main__":
@@ -1404,6 +1406,8 @@ def main():
     parser_settings_unset.add_argument("section", metavar="<section>", help="Section in a settings file, typically 'default'")
     parser_settings_unset.add_argument("setting", metavar="<setting>", help="The setting to remove")
 
+    bb.utils.try_autocomplete(parser)
+
     args = parser.parse_args()
 
     if args.debug:
@@ -1459,21 +1463,13 @@ def main():
 
         logger.info('Bitbake-setup is using {} as top directory.'.format(top_dir))
 
-        try:
-            if args.func == init_config:
-                init_config(top_dir, all_settings, args)
-            else:
-                d = init_bb_cache(top_dir, all_settings, args)
-                args.func(top_dir, all_settings, args, d)
+        if args.func == init_config:
+            init_config(top_dir, all_settings, args)
+        else:
+            d = init_bb_cache(top_dir, all_settings, args)
+            args.func(top_dir, all_settings, args, d)
 
-            save_bb_cache()
-        except (SystemExit, KeyboardInterrupt):
-            raise
-        except Exception as e:
-            if args.debug:
-                raise
-            logger.error(str(e))
-            sys.exit(1)
+        save_bb_cache()
     else:
         parser.print_help()
 

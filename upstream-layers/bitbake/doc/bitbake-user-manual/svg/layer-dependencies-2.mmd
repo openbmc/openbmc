@@ -1,0 +1,15 @@
+---
+config:
+  theme: base
+  look: classic
+  fontFamily: '"Nimbus Sans", Helvetica, Arial, sans-serif'
+  flowchart:
+    wrappingWidth: 200
+---
+flowchart LR
+    openembedded-core["`openembedded-core`"]
+    meta-custom-1["`meta-custom-1`"]
+    meta-custom-2["`meta-custom-2`"]
+    meta-custom-1 -- depends on --> openembedded-core
+    meta-custom-1 -- depends on --> meta-custom-2
+    meta-custom-2 -- depends on --> openembedded-core

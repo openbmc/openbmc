@@ -118,6 +118,8 @@ class VariableParse:
                 raise Exception("variable %s references itself!" % self.varname)
         var = self.d.getVarFlag(key, "_content")
         self.references.add(key)
+        if isinstance(var, bool):
+            return str(var)
         if var is not None:
             return var
         else:
@@ -177,6 +179,16 @@ class DataContext(dict):
             raise KeyError(key)
         else:
             return value
+
+class BoolValueError(ValueError):
+    """A variable read with getBool() was not set to True or False"""
+    def __init__(self, varname, value):
+        self.varname = varname
+        self.value = value
+        super().__init__("Variable %s should hold a boolean value and must be set to True or False, it is set to %s" % (varname, repr(value)))
+
+    def __reduce__(self):
+        return (BoolValueError, (self.varname, self.value))
 
 class ExpansionError(Exception):
     def __init__(self, varname, expression, exception):
@@ -320,6 +332,9 @@ class VariableHistory(object):
                     history.append(loginfo)
 
         commentVal = re.sub('\n', '\n#', str(oval))
+        if isinstance(oval, str):
+            commentVal = '"%s"' % (commentVal)
+
         if history:
             if len(history) == 1:
                 o.write("#\n# $%s\n" % var)
@@ -339,14 +354,20 @@ class VariableHistory(object):
                     flag = '[%s] ' % (event['flag'])
                 else:
                     flag = ''
-                o.write("#   %s %s:%s%s\n#     %s\"%s\"\n" % \
-                    (event['op'], event['file'], event['line'], display_func, flag, re.sub('\n', '\n#     ', str(event['detail']))))
-            if len(history) > 1:
-                o.write("# pre-expansion value:\n")
-                o.write('#   "%s"\n' % (commentVal))
+                val = str(event['detail'])
+                if isinstance(event['detail'], str):
+                    val = '"%s"' % (val)
+                o.write("#   %s %s:%s%s\n#     %s%s\n" % \
+                    (event['op'], event['file'], event['line'], display_func, flag, re.sub('\n', '\n#     ', val)))
         else:
             o.write("#\n# $%s\n#   [no history recorded]\n#\n" % var)
-            o.write('#   "%s"\n' % (commentVal))
+            o.write('#   %s\n' % (commentVal))
+
+        if oval is not None:
+            o.write('# pre-expansion type:\n#   %s\n' % (type(oval).__name__))
+            if len(history) > 1:
+                o.write("# pre-expansion value:\n")
+                o.write('#   %s\n' % (commentVal))
 
     def get_variable_files(self, var):
         """Get the files where operations are made on a variable"""
@@ -666,6 +687,29 @@ class DataSmart(MutableMapping):
     def getVar(self, var, expand=True, noweakdefault=False, parsing=False):
         return self.getVarFlag(var, "_content", expand, noweakdefault, parsing)
 
+    def getBool(self, var, expand=True, default=False):
+        """
+        Return the value of a variable which is expected to hold a boolean.
+        Returns ``default`` if the variable is unset and raises a
+        BoolValueError if it is set to anything other than True or False.
+        """
+        return self.getBoolFlag(var, "_content", expand, default)
+
+    def getBoolFlag(self, var, flag, expand=True, default=False):
+        """
+        Return the value of a variable flag which is expected to hold a
+        boolean. Returns ``default`` if the flag is unset and raises a
+        BoolValueError if it is set to anything other than True or False.
+        """
+        value = self.getVarFlag(var, flag, expand)
+        if value is None:
+            return default
+        if not isinstance(value, bool):
+            if flag != "_content":
+                var = "%s[%s]" % (var, flag)
+            raise BoolValueError(var, value)
+        return value
+
     def renameVar(self, key, newkey, recurse=True, **loginfo):
         """
         Rename the variable key to newkey
@@ -860,6 +904,8 @@ class DataSmart(MutableMapping):
                 if match:
                     if value is None:
                         value = ""
+                    if isinstance(value, bool) or isinstance(r, bool):
+                        raise TypeError("Variable %s: :append cannot be combined with a boolean value" % var)
                     value = value + r
 
         if flag == "_content" and local_var is not None and ":prepend" in local_var and not parsing:
@@ -874,6 +920,8 @@ class DataSmart(MutableMapping):
                 if match:
                     if value is None:
                         value = ""
+                    if isinstance(value, bool) or isinstance(r, bool):
+                        raise TypeError("Variable %s: :prepend cannot be combined with a boolean value" % var)
                     value = r + value
 
         parser = None
@@ -895,6 +943,8 @@ class DataSmart(MutableMapping):
 
         if value and flag == "_content" and not parsing:
             if removes and parser:
+                if isinstance(parser.value, bool):
+                    raise TypeError("Variable %s: :remove cannot be used on a boolean value" % var)
                 expanded_removes = {}
                 for r in removes:
                     expanded_removes[r] = self.expand(r).split()
@@ -918,6 +968,16 @@ class DataSmart(MutableMapping):
             basevar = var.split(":")[0]
             if basevar in self.filters:
                 value = bb.filter.apply_filters(value, [self.filters[basevar],])
+                parser.value = value
+
+        # If we have a string of "True" or "False", promote to a real boolean
+        if value == "True":
+            value = True
+            if parser:
+                parser.value = value
+        elif value == "False":
+            value = False
+            if parser:
                 parser.value = value
 
         if parser and not noweakdefault:
@@ -1132,7 +1192,9 @@ class DataSmart(MutableMapping):
             if key in config_ignore_vars:
                 continue
 
-            value = d.getVar(key, False) or ""
+            value = d.getVar(key, False)
+            if value is None:
+                value = ""
             if type(value) is type(self):
                 data.update({key:value.get_hash()})
             else:

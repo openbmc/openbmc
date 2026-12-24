@@ -257,6 +257,16 @@ be. These unit tests are testing snippets."""
         self.assertReferences(set(["foo"]))
         self.assertExecs(set())
 
+    def test_getbool_reference(self):
+        self.parseExpression("d.getBool('foo')")
+        self.assertReferences(set(["foo"]))
+        self.assertExecs(set())
+
+    def test_getboolflag_reference(self):
+        self.parseExpression("d.getBoolFlag('foo', 'bar')")
+        self.assertReferences(set(["foo[bar]"]))
+        self.assertExecs(set())
+
     def test_getvar_computed_reference(self):
         self.parseExpression("d.getVar('f' + 'o' + 'o')")
         self.assertReferences(set())

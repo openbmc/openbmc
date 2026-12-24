@@ -413,7 +413,8 @@ class ServerClient(bb.asyncrpc.AsyncServerConnection):
                 d = {k: row[k] for k in row.keys()}
             elif self.upstream_client is not None:
                 d = await self.upstream_client.get_taskhash(method, taskhash)
-                await self.insert_unihash(d["method"], d["taskhash"], d["unihash"])
+                if d is not None:
+                    await self.insert_unihash(d["method"], d["taskhash"], d["unihash"])
 
         return d
 

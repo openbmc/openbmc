@@ -36,7 +36,7 @@ bbfatal() {
 }
 
 addtask showdata
-do_showdata[nostamp] = "1"
+do_showdata[nostamp] = True
 python do_showdata() {
     import sys
     # emit variables and shell functions
@@ -48,7 +48,7 @@ python do_showdata() {
 }
 
 addtask listtasks
-do_listtasks[nostamp] = "1"
+do_listtasks[nostamp] = True
 python do_listtasks() {
     import sys
     for e in bb.data.keys(d):
@@ -58,7 +58,7 @@ python do_listtasks() {
 
 addtask build
 do_build[dirs] = "${TOPDIR}"
-do_build[nostamp] = "1"
+do_build[nostamp] = True
 python base_do_build () {
     bb.note("The included, default BB base.bbclass does not define a useful default task.")
     bb.note("Try running the 'listtasks' task against a .bb to see what tasks are defined.")

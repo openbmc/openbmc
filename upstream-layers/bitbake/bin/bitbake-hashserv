@@ -1,4 +1,5 @@
 #! /usr/bin/env python3
+# PYTHON_ARGCOMPLETE_OK
 #
 # Copyright (C) 2018 Garmin Ltd.
 #
@@ -12,12 +13,13 @@ import argparse
 import sqlite3
 import warnings
 
-__version__ = "2.20.0"
+__version__ = "2.21.0"
 
 warnings.simplefilter("default")
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "lib"))
 
+import bb.utils
 import hashserv
 from hashserv.server import DEFAULT_ANON_PERMS
 
@@ -133,6 +135,8 @@ The following permissions are supported by the server:
         action="store_true",
         help="Enable SO_REUSEPORT, allowing multiple servers to bind to the same port for load balancing",
     )
+
+    bb.utils.try_autocomplete(parser)
 
     args = parser.parse_args()
 

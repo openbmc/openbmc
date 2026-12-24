@@ -105,13 +105,13 @@ class Wget(FetchMethod):
         if not ud.localfile:
             ud.localfile = ud.host + ud.path.replace("/", ".")
 
-        self.basecmd = shlex.split(d.getVar("FETCHCMD_wget") or "") or ['wget', '--tries=2', '--timeout=100']
+        ud.basecmd = shlex.split(d.getVar("FETCHCMD_wget") or "") or ['wget', '--tries=2', '--timeout=100']
 
         if ud.type == 'ftp' or ud.type == 'ftps':
-            self.basecmd.append("--passive-ftp")
+            ud.basecmd.append("--passive-ftp")
 
         if not self.check_certs(d):
-            self.basecmd.append("--no-check-certificate")
+            ud.basecmd.append("--no-check-certificate")
 
     def _runwget(self, ud, d, command, quiet, workdir=None):
 
@@ -125,7 +125,7 @@ class Wget(FetchMethod):
     def download(self, ud, d):
         """Fetch urls"""
 
-        fetchcmd = self.basecmd.copy()
+        fetchcmd = ud.basecmd.copy()
 
         wget2 = False
         version = subprocess.check_output(fetchcmd + ["--version"], text=True)
@@ -181,7 +181,7 @@ class Wget(FetchMethod):
         except bb.fetch.ChecksumError as e:
             # The download is resumed with --continue, so a bad file left in place
             # would be reused by the mirrors and by every later attempt
-            bb.fetch.rename_bad_checksum(ud, e.checksum, localpath=localpath)
+            self.rename_bad_checksum(ud, e.checksum, localpath=localpath)
             raise
 
         # Remove the ".tmp" and move the file into position atomically
@@ -481,7 +481,10 @@ class Wget(FetchMethod):
 
                 try:
                     import netrc
-                    auth_data = netrc.netrc().authenticators(urllib.parse.urlparse(uri).hostname)
+                    # Explicit path: skip the owner check, which fails under
+                    # pseudo where getuid() is 0
+                    netrc_path = os.path.join(os.path.expanduser("~"), ".netrc")
+                    auth_data = netrc.netrc(netrc_path).authenticators(urllib.parse.urlparse(uri).hostname)
                     if auth_data:
                         login, _, password = auth_data
                         add_basic_auth("%s:%s" % (login, password), r)
@@ -578,7 +581,7 @@ class Wget(FetchMethod):
         Run fetch checkstatus to get directory information
         """
         with tempfile.TemporaryDirectory(prefix="wget-index-") as workdir, tempfile.NamedTemporaryFile(dir=workdir, prefix="wget-listing-") as f:
-            fetchcmd = self.basecmd + ["--output-document=%s" % f.name, uri]
+            fetchcmd = ud.basecmd + ["--output-document=%s" % f.name, uri]
             try:
                 self._runwget(ud, d, fetchcmd, True, workdir=workdir)
                 fetchresult = f.read()
@@ -686,7 +689,7 @@ class Wget(FetchMethod):
     def _init_regexes(self, package, ud, d):
         """
         Match as many patterns as possible such as:
-                gnome-common-2.20.0.tar.gz (most common format)
+                gnome-common-2.21.0.tar.gz (most common format)
                 gtk+-2.90.1.tar.gz
                 xf86-input-synaptics-12.6.9.tar.gz
                 dri2proto-2.3.tar.gz

@@ -12,13 +12,14 @@ import tempfile
 import subprocess
 import sys
 import time
+import json
 
 #
 # TODO:
 # Add tests on task ordering (X happens before Y after Z)
 #
 
-class RunQueueTests(unittest.TestCase):
+class RunQueueBase(unittest.TestCase):
 
     alltasks = ['package', 'fetch', 'unpack', 'patch', 'prepare_recipe_sysroot', 'configure',
                 'compile', 'install', 'packagedata', 'package_qa', 'package_write_rpm', 'package_write_ipk',
@@ -53,6 +54,13 @@ class RunQueueTests(unittest.TestCase):
                 os.remove(tasklog)
         return tasks
 
+    def shutdown(self, tempdir):
+        # Wait for the hashserve socket to disappear else we'll see races with the tempdir cleanup
+        while (os.path.exists(tempdir + "/hashserve.sock") or os.path.exists(tempdir + "cache/hashserv.db-wal") or os.path.exists(tempdir + "/bitbake.lock")):
+            time.sleep(0.5)
+
+class RunQueueTests(RunQueueBase):
+
     def test_no_setscenevalid(self):
         with tempfile.TemporaryDirectory(prefix="runqueuetest") as tempdir:
             cmd = ["bitbake", "a1"]
@@ -69,6 +77,21 @@ class RunQueueTests(unittest.TestCase):
             tasks = self.run_bitbakecmd(cmd, tempdir, extraenv={"BB_SCHEDULER": "basic"})
             expected = ['a1:' + task for task in self.alltasks]
             self.assertEqual(set(tasks), set(expected))
+
+            self.shutdown(tempdir)
+
+    def test_number_threads(self):
+        with tempfile.TemporaryDirectory(prefix="runqueuetest") as tempdir:
+            postconf = os.path.join(tempdir, "number_threads.conf")
+            with open(postconf, "w") as f:
+                f.write('do_fetch[number_threads] = "1"\n')
+            cmd = ["bitbake", "-R", postconf, "a1", "b1"]
+            # a1:do_fetch is scheduled first, so the quick b1:do_fetch can
+            # only finish after the slow a1:do_fetch if the limit is applied
+            tasks = self.run_bitbakecmd(cmd, tempdir, slowtasks="a1:fetch")
+            expected = ['a1:' + x for x in self.alltasks] + ['b1:' + x for x in self.alltasks]
+            self.assertEqual(set(tasks), set(expected))
+            self.assertLess(tasks.index('a1:fetch'), tasks.index('b1:fetch'))
 
             self.shutdown(tempdir)
 
@@ -412,8 +435,53 @@ class RunQueueTests(unittest.TestCase):
 
             self.shutdown(tempdir)
 
-    def shutdown(self, tempdir):
-        # Wait for the hashserve socket to disappear else we'll see races with the tempdir cleanup
-        while (os.path.exists(tempdir + "/hashserve.sock") or os.path.exists(tempdir + "cache/hashserv.db-wal") or os.path.exists(tempdir + "/bitbake.lock")):
-            time.sleep(0.5)
+# Test BB_CACHE_EXTRAVARS and RecipeCheckEvent
+class cacheExtraVarsTests(RunQueueBase):
+
+    def trigger_recipecheckevent(self, tempdir, conf, targets):
+        # Helper to write the config, run bitbake and trigger RecipeCheckEvent
+        # returning json data of the event
+        postconf = os.path.join(tempdir, "extravars.conf")
+        with open(postconf, "w") as f:
+            f.write('INHERIT += "recipecheckevent"\n' + conf)
+        result = os.path.join(tempdir, "extravars.json")
+        if os.path.exists(result):
+            os.remove(result)
+        try:
+            output = self.run_bitbakecmd(["bitbake", "-R", postconf] + targets, tempdir, cleanup=True)
+            self.assertTrue(os.path.exists(result), "RecipeCheckEvent handler did not run")
+            with open(result) as f:
+                return json.load(f)
+        finally:
+            if os.path.exists(result):
+                os.remove(result)
+
+    def test_cache_extravars(self):
+        # Check variables listed in BB_CACHE_EXTRAVARS are stored in the recipe
+        # cache and passed to RecipeCheckEvent.
+
+        conf = 'OVERRIDES = "pn-${PN}"\n' \
+               'BB_CACHE_EXTRAVARS = "EXTRAVAR_A EXTRAVAR_B EXTRAVAR_UNSET"\n' \
+               'EXTRAVAR_A = "default"\n' \
+               'EXTRAVAR_A:pn-a1 = "a1-value"\n' \
+               'EXTRAVAR_B = "${PN}-b"\n' \
+               'EXTRAVAR_UNLISTED = "should-not-appear"\n'
+        expected = {
+            "a1.bb": {"EXTRAVAR_A": "a1-value", "EXTRAVAR_B": "a1-b", "EXTRAVAR_UNSET": ""},
+            "b1.bb": {"EXTRAVAR_A": "default", "EXTRAVAR_B": "b1-b", "EXTRAVAR_UNSET": ""},
+        }
+        with tempfile.TemporaryDirectory(prefix="runqueuetest") as tempdir:
+            # b1 depends on a1, so both expected
+            data = self.trigger_recipecheckevent(tempdir, conf, ["b1"])
+            self.assertEqual(data, expected)
+
+            self.shutdown(tempdir)
+
+    def test_cache_extravars_unset(self):
+        # Without BB_CACHE_EXTRAVARS the event still fires, with no values
+        with tempfile.TemporaryDirectory(prefix="runqueuetest") as tempdir:
+            data = self.trigger_recipecheckevent(tempdir, "", ["a1"])
+            self.assertEqual(data, {"a1.bb": {}})
+
+            self.shutdown(tempdir)
 

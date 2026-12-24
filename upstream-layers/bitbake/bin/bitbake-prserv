@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# PYTHON_ARGCOMPLETE_OK
 #
 # Copyright BitBake Contributors
 #
@@ -11,10 +12,11 @@ import argparse
 import warnings
 warnings.simplefilter("default")
 
-__version__ = "2.20.0"
+__version__ = "2.21.0"
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "lib"))
 
+import bb.utils
 import prserv
 import prserv.serv
  
@@ -88,6 +90,7 @@ def main():
         help="Upstream PR service (host:port)",
     )
 
+    bb.utils.try_autocomplete(parser)
     args = parser.parse_args()
     init_logger(os.path.abspath(args.log), args.loglevel)
 

@@ -181,32 +181,42 @@ execution environment.
 Locating and Parsing Recipes
 ============================
 
-During the configuration phase, BitBake will have set
-:term:`BBFILES`. BitBake now uses it to construct a
-list of recipes to parse, along with any append files (``.bbappend``) to
-apply. :term:`BBFILES` is a space-separated list of available files and
-supports wildcards. An example would be::
+When parsing, BitBake will expect recipes and append files
+(``.bbappend``) to be found in directories matching the following pattern:
 
-  BBFILES = "/path/to/bbfiles/*.bb /path/to/appends/*.bbappend"
+.. code-block:: text
 
-BitBake parses each
-recipe and append file located with :term:`BBFILES` and stores the values of
+   recipes-*/*/<recipe name>_<recipe version>.bb[append]
+
+An example:
+
+.. code-block:: text
+
+   meta-foo/
+   ├── conf/
+   │   └── layer.conf
+   └── recipes-example/
+       └── example/
+           └── example_0.1.bb
+
+BitBake parses each recipe and append file it finds and stores the values of
 various variables into the :term:`datastore`.
-
-.. note::
-
-   Append files are applied in the order they are encountered in BBFILES.
 
 For each file, a fresh copy of the base configuration is made, then the
 recipe is parsed line by line. Any inherit statements cause BitBake to
 find and then parse class files (``.bbclass``) using
-:term:`BBPATH` as the search path. Finally, BitBake
-parses in order any append files found in :term:`BBFILES`.
+:term:`BBPATH` as the search path. Finally, BitBake parses any append files
+found.
+
+.. note::
+
+   The order in which append files are applied is detailed in the
+   :ref:`bitbake-user-manual/bitbake-user-manual-execution:Parsing Order
+   And Priorities` section below.
 
 One common convention is to use the recipe filename to define pieces of
 metadata. For example, in ``bitbake.conf`` the recipe name and version
-are used to set the variables :term:`PN` and
-:term:`PV`::
+are used to set the variables :term:`PN` and :term:`PV`::
 
    PN = "${@bb.parse.vars_from_file(d.getVar('FILE', False),d)[0] or 'defaultpkgname'}"
    PV = "${@bb.parse.vars_from_file(d.getVar('FILE', False),d)[1] or '1.0'}"
@@ -234,24 +244,105 @@ in the cache and the recipe and class files have not changed, BitBake is
 able to use the cache. BitBake then reloads the cached information about
 the recipe instead of reparsing it from scratch.
 
-Recipe file collections exist to allow the user to have multiple
-repositories of ``.bb`` files that contain the same exact package. For
-example, one could easily use them to make one's own local copy of an
-upstream repository, but with custom modifications that one does not
-want upstream. Here is an example::
+Dynamic Recipes and Append Files
+================================
 
-  BBFILES = "/stuff/openembedded/*/*.bb /stuff/openembedded.modified/*/*.bb"
-  BBFILE_COLLECTIONS = "upstream local"
-  BBFILE_PATTERN_upstream = "^/stuff/openembedded/"
-  BBFILE_PATTERN_local = "^/stuff/openembedded.modified/"
-  BBFILE_PRIORITY_upstream = "5"
-  BBFILE_PRIORITY_local = "10"
+"Dynamic" recipes and bbappends are *always* located in the ``dynamic-recipes/``
+directory of a layer, located at the root of the layer. This directory can be
+used to add additional recipes and bbappends that should be parsed *if and only
+if* another layer is part of the currently enabled layers (part of :term:`BBLAYERS`).
 
 .. note::
 
-   The layers mechanism is now the preferred method of collecting code.
-   While the collections code remains, its main use is to set layer
-   priorities and to deal with overlap (conflicts) between layers.
+   Before BitBake version 2.22, this feature used to be called "dynamic
+   layers".
+
+The expected content of ``dynamic-recipes`` is to have one directory named after
+the layer name (:term:`LAYERNAME`) for which you need to include dynamic
+metadata.
+
+For example, the following ``example_0.1.bbappend`` file below only applies when
+the ``meta-bar`` layer is part of the enabled layers (in :term:`BBLAYERS`):
+
+.. code-block:: text
+
+   meta-foo/
+   ├── conf/
+   │   └── layer.conf
+   └── dynamic-recipes/
+       └── meta-bar/
+           └── example_0.1.bbappend
+
+The file organization of ``meta-bar/`` is up to the user. BitBake will
+recursively try to find recipes or append files in this directory.
+
+.. note::
+
+   The ``dynamic-recipes/`` directory cannot contain classes or configuration
+   files. Its content is limited to recipes or bbappends.
+
+Parsing Order And Priorities
+============================
+
+Layers are parsed by BitBake using the :term:`BBLAYERS` variable. The
+:term:`BBLAYERS` variable contains a list of paths pointing to the currently
+enabled layers. BitBake uses the value of this variable to construct the
+:term:`BBPATH` variable: a colon-separated list of paths that is crucial to
+understand how assignments and file inclusion priorities work with BitBake.
+
+The principle is that a layer is prioritized compared to all the layers it
+depends on. If two or more layers have exactly the same list of dependencies,
+then they are alphabetically ordered, and the last one is prioritized.
+
+For example, in the following graph:
+
+.. figure:: svg/layer-dependencies-1.*
+   :align: center
+   :width: 70%
+
+The ``meta-custom-1`` and ``meta-custom-2`` layers both depend on
+``openembedded-core``, they have the same dependencies, so the resulting
+:term:`BBPATH` will contain the layer paths in this order:
+
+.. code-block:: text
+
+   /path/to/meta-custom-2:/path/to/meta-custom-1:/path/to/openembedded-core
+
+.. note::
+
+   :term:`BBPATH` is iterated from left to right.
+
+In this context, the ``meta-custom-2`` layer always wins in the following situations:
+
+-  Both layers provide the same machine or distro configuration file.
+
+-  Both layers provide the same recipe with the same version (unless one of them
+   sets a higher :term:`DEFAULT_PREFERENCE` than the other, or
+   :term:`PREFERRED_VERSION` selects a specific version for the recipe).
+
+-  Both layers provide the same class.
+
+If, however, we now change the dependency graph to:
+
+.. figure:: svg/layer-dependencies-2.*
+   :align: center
+   :width: 100%
+
+Here, we added the information that ``meta-custom-1`` depends on
+``meta-custom-2`` (both still depend on ``openembedded-core``). Therefore
+``meta-custom-1`` is now prioritized over ``meta-custom-2`` and
+``openembedded-core``, because it depends on both. :term:`BBPATH` will now
+contain the layer paths in this order:
+
+.. code-block:: text
+
+   /path/to/meta-custom-1:/path/to/meta-custom-2:/path/to/openembedded-core
+
+This sort method is called :wikipedia:`topological sorting
+<Topological_sorting>`, and is explained in the Python official documentation
+for the `graphlib.TopologicalSorter
+<https://docs.python.org/3/library/graphlib.html#graphlib.TopologicalSorter>`__
+class, which BitBake uses internally.
 
 .. _bb-bitbake-providers:
 

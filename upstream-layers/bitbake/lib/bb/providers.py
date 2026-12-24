@@ -68,24 +68,7 @@ def sortPriorities(pn, dataCache, pkg_pn = None):
     if not pkg_pn:
         pkg_pn = dataCache.pkg_pn
 
-    files = pkg_pn[pn]
-    priorities = {}
-    for f in files:
-        priority = dataCache.bbfile_priority[f]
-        preference = dataCache.pkg_dp[f]
-        if priority not in priorities:
-            priorities[priority] = {}
-        if preference not in priorities[priority]:
-            priorities[priority][preference] = []
-        priorities[priority][preference].append(f)
-    tmp_pn = []
-    for pri in sorted(priorities):
-        tmp_pref = []
-        for pref in sorted(priorities[pri]):
-            tmp_pref.extend(priorities[pri][pref])
-        tmp_pn = [tmp_pref] + tmp_pn
-
-    return tmp_pn
+    return [sorted(pkg_pn[pn], key=dataCache.pkg_dp.__getitem__)]
 
 def versionVariableMatch(cfgData, keyword, pn):
     """
@@ -160,9 +143,10 @@ def findPreferredProvider(pn, cfgData, dataCache, pkg_pn = None, item = None):
             for f in file_set:
                 pe, pv, pr = dataCache.pkg_pepvpr[f]
                 if preferredVersionMatch(pe, pv, pr, preferred_e, preferred_v, preferred_r):
-                    preferred_file = f
-                    preferred_ver = (pe, pv, pr)
-                    break
+                    # Several files may match (e.g. with a '%' wildcard), keep the highest version
+                    if preferred_file is None or utils.vercmp(preferred_ver, (pe, pv, pr)) < 0:
+                        preferred_file = f
+                        preferred_ver = (pe, pv, pr)
             if preferred_file:
                 break;
         if preferred_r:

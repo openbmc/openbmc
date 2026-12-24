@@ -25,7 +25,7 @@ import subprocess
 import fcntl
 from threading import Thread
 
-__version__ = "2.20.0"
+__version__ = "2.21.0"
  
 if __name__ == "__main__":
     if __version__ != bb.__version__:
@@ -287,7 +287,7 @@ def fork_off_task(cfg, data, databuilder, workerdata, extraconfigdata, runtask):
 
                 bb.utils.set_process_name("%s:%s" % (the_data.getVar("PN"), taskname.replace("do_", "")))
 
-                if not bb.utils.to_boolean(the_data.getVarFlag(taskname, 'network')):
+                if not the_data.getBoolFlag(taskname, 'network'):
                     if bb.utils.is_local_uid(uid):
                         logger.debug("Attempting to disable network for %s" % taskname)
                         bb.utils.disable_network(uid, gid)
@@ -308,18 +308,18 @@ def fork_off_task(cfg, data, databuilder, workerdata, extraconfigdata, runtask):
                 for e in fakeenv:
                     os.environ[e] = fakeenv[e]
                     the_data.setVar(e, fakeenv[e])
-                    the_data.setVarFlag(e, 'export', "1")
+                    the_data.setVarFlag(e, 'export', True)
 
                 task_exports = the_data.getVarFlag(taskname, 'exports')
                 if task_exports:
                     for e in task_exports.split():
-                        the_data.setVarFlag(e, 'export', '1')
+                        the_data.setVarFlag(e, 'export', True)
                         v = the_data.getVar(e)
                         if v is not None:
                             os.environ[e] = v
 
                 if quieterrors:
-                    the_data.setVarFlag(taskname, "quieterrors", "1")
+                    the_data.setVarFlag(taskname, "quieterrors", True)
 
             except Exception:
                 if not quieterrors:
