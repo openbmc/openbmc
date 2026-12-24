@@ -3,7 +3,7 @@ DESCRIPTION = "Public key information to be included in images for image verific
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://${COREBASE}/meta/files/common-licenses/Apache-2.0;md5=89aea4e17d99a7cacdbeed46a0096b10"
 DEPENDS += "openssl-native"
-DEPENDS += "${@oe.utils.conditional('INSECURE_KEY', 'True', 'phosphor-insecure-signing-key-native', '', d)}"
+DEPENDS += "${@'phosphor-insecure-signing-key-native' if bb.utils.to_boolean(d.getVar('INSECURE_KEY'), False) else ''}"
 PR = "r1"
 
 SIGNING_PUBLIC_KEY ?= ""

@@ -86,7 +86,7 @@ SIGNING_PUBLIC_KEY_TYPE = "${@os.path.splitext(os.path.basename('${SIGNING_PUBLI
 
 SIGNING_KEY ?= "${STAGING_DIR_NATIVE}${datadir}/OpenBMC.priv"
 INSECURE_KEY = "${@'${SIGNING_KEY}' == '${STAGING_DIR_NATIVE}${datadir}/OpenBMC.priv'}"
-SIGNING_KEY_DEPENDS = "${@oe.utils.conditional('INSECURE_KEY', 'True', 'phosphor-insecure-signing-key-native:do_populate_sysroot', '', d)}"
+SIGNING_KEY_DEPENDS = "${@'phosphor-insecure-signing-key-native:do_populate_sysroot' if bb.utils.to_boolean(d.getVar('INSECURE_KEY'), False) else ''}"
 
 # Signing an image with the in-repo OpenBMC.priv, whose private half is
 # public, fails the build. Set to "1" to sign with it anyway.
