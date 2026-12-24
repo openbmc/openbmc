@@ -85,7 +85,9 @@ New Features / Enhancements in |yocto-ver|
       Listing these built-in fragments can be done with
       :oe_git:`bitbake-config-build
       list-fragments</bitbake/tree/bin/bitbake-config-build>`, which could
-      list::
+      list:
+
+      .. code-block:: text
 
          Available built-in fragments:
          machine/...     Sets MACHINE = ...
@@ -257,7 +259,9 @@ New Features / Enhancements in |yocto-ver|
       https://web.archive.org/web/20240420122324/https://www.linuxkernelcves.com/).
 
    -  ``kernel-yocto``: allow annotated options to be modified. For example if
-      the following kernel configuration is set::
+      the following kernel configuration is set:
+
+      .. code-block:: kconfig
 
          CONFIG_INET_TUNNEL=y # OVERRIDE:$MODULE_OR_Y
 
@@ -464,7 +468,9 @@ New Features / Enhancements in |yocto-ver|
    -  ``runqemu``:
 
       -  The script can now run compressed images with snapshot mode. For
-         example, with :term:`IMAGE_FSTYPES` containing ``ext4.zst``, you can run::
+         example, with :term:`IMAGE_FSTYPES` containing ``ext4.zst``, you can run:
+
+         .. code-block:: console
 
             $ runqemu snapshot ext4.zst <image-recipe>
 
@@ -704,7 +710,9 @@ New Features / Enhancements in |yocto-ver|
    -  When using the ``ipk`` and ``rpm`` package managers, give out more possible
       reasons about unmatched packages.
 
-      For example::
+      For example:
+
+      .. code-block:: text
 
          E: Package 'catch2' has no installation candidate
          catch2 is a recipe. Its generated packages are: ['catch2-src', 'catch2-dbg', 'catch2-staticdev', 'catch2-dev', 'catch2-doc']

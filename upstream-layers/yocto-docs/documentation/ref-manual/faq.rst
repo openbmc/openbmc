@@ -237,7 +237,9 @@ file.
 
 Here is the applicable code for setting various proxy types in the
 ``.wgetrc`` file. By default, these settings are disabled with comments.
-To use them, remove the comments::
+To use them, remove the comments:
+
+.. code-block:: text
 
    # You can set the default proxies for Wget to use for http, https, and ftp.
    # They will override the value in the environment.
@@ -312,7 +314,9 @@ Why does the build fail with ``iconv.h`` problems?
 
 When you try to build a native recipe, you may get an error message that
 indicates that GNU ``libiconv`` is not in use but ``iconv.h`` has been
-included from ``libiconv``::
+included from ``libiconv``:
+
+.. code-block:: text
 
    #error GNU libiconv not in use but included iconv.h is from libiconv
 
@@ -514,7 +518,9 @@ directly to the build machine's root file system. Consequently, the build
 system uses paths within the Build Directory for ``DESTDIR``, ``bindir``
 and related variables. To better understand this, consider the following
 two paths (artificially broken across lines for readability) where the
-first is relatively normal and the second is not::
+first is relatively normal and the second is not:
+
+.. code-block:: text
 
    /home/user/poky-bootchart2/build/tmp/work/i586-poky-linux/zlib/
       1.2.8-r0/sysroot-destdir/usr/bin
@@ -578,7 +584,9 @@ How do I disable the cursor on my touchscreen device?
 You need to create a form factor file as described in the
 ":ref:`bsp-manual/bsp:miscellaneous bsp-specific recipe files`" section in
 the Yocto Project Board Support Packages (BSP) Developer's Guide. Set
-the ``HAVE_TOUCHSCREEN`` variable equal to one as follows::
+the ``HAVE_TOUCHSCREEN`` variable equal to one as follows:
+
+.. code-block:: shell
 
    HAVE_TOUCHSCREEN=1
 
@@ -592,7 +600,9 @@ to add a BSP-specific netbase that includes an interfaces file. See the
 the Yocto Project Board Support Packages (BSP) Developer's Guide for
 information on creating these types of miscellaneous recipe files.
 
-For example, add the following files to your layer::
+For example, add the following files to your layer:
+
+.. code-block:: text
 
    meta-MACHINE/recipes-bsp/netbase/netbase/MACHINE/interfaces
    meta-MACHINE/recipes-bsp/netbase/netbase_5.0.bbappend

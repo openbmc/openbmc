@@ -91,11 +91,15 @@ Follow these steps to set up and execute multiple configuration builds:
       with "".
 
 -  *Launch BitBake*: Use the following BitBake command form to launch
-   the multiple configuration build::
+   the multiple configuration build:
+
+   .. code-block:: console
 
       $ bitbake [mc:multiconfigname:]target [[[mc:multiconfigname:]target] ... ]
 
-   For the example in this section, the following command applies::
+   For the example in this section, the following command applies:
+
+   .. code-block:: console
 
       $ bitbake mc:x86:core-image-minimal mc:arm:core-image-sato mc::core-image-base
 
@@ -150,7 +154,9 @@ task on which the :ref:`ref-tasks-image` task in the recipe depends is the
 with the "arm" multiconfig.
 
 Once you set up this dependency, you can build the "x86" multiconfig
-using a BitBake command as follows::
+using a BitBake command as follows:
+
+.. code-block:: console
 
    $ bitbake mc:x86:core-image-sato
 
@@ -192,7 +198,9 @@ Suggested best practices
    the deployed item based on :term:`TMPDIR`.
 
    The :ref:`ref-tasks-install` and :ref:`ref-tasks-deploy` tasks should look
-   like this::
+   like this:
+
+   .. code-block:: text
 
       do_install() {
           install -m 0644 ${TMPDIR}-<multiconfig>/tmp/deploy/images/<machine>/somefile ${D}/some/path
@@ -261,7 +269,9 @@ following that the file is named ``my-firmware.elf``.
 Building the firmware
 ---------------------
 
-The firmware can be built with BitBake with the following command::
+The firmware can be built with BitBake with the following command:
+
+.. code-block:: console
 
    $ bitbake mc:baremetal-firmware:my-firmware
 

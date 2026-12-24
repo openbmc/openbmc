@@ -36,7 +36,9 @@ after adding ``tools-profile`` to the :term:`EXTRA_IMAGE_FEATURES` variable.
 
 So, in order to be able
 to access all of the tools described here, you can build and boot
-an ``sdk`` image, perhaps one of::
+an ``sdk`` image, perhaps one of:
+
+.. code-block:: console
 
    $ bitbake core-image-sato-sdk
    $ bitbake core-image-weston-sdk
@@ -48,7 +50,9 @@ your :ref:`structure-build-conf-local.conf` file::
    EXTRA_IMAGE_FEATURES:append = " tools-profile"
 
 If you use the ``tools-profile`` method, you don't need to build an sdk image ---
-the tracing and profiling tools will be included in non-sdk images as well e.g.::
+the tracing and profiling tools will be included in non-sdk images as well e.g.:
+
+.. code-block:: console
 
    $ bitbake core-image-sato
 

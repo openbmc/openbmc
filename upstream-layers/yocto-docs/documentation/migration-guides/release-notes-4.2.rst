@@ -171,7 +171,9 @@ New Features / Enhancements in 4.2
       which is a thin wrapper over :oe_git:`resulttool
       </openembedded-core/tree/scripts/resulttool>`. Here is an example
       command, which allowed to spot and fix a regression in the
-      ``quilt`` ptest::
+      ``quilt`` ptest:
+
+      .. code-block:: console
 
          $ yocto_testresults_query.py regression-report 4.2_M1 4.2_M2
 

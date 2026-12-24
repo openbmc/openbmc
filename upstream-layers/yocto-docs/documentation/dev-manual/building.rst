@@ -55,7 +55,9 @@ The following figure and list overviews the build process:
    define the :term:`MACHINE` or :term:`DISTRO`, and open your
    :ref:`structure-build-conf-site.conf` file to set site-specific settings.
 
-#. *Build the Image:* Build the image using the ``bitbake`` command::
+#. *Build the Image:* Build the image using the ``bitbake`` command:
+
+   .. code-block:: console
 
       $ bitbake target
 
@@ -74,7 +76,9 @@ The following figure and list overviews the build process:
    Project Reference Manual.
 
    As an example, the following command builds the
-   ``core-image-minimal`` image::
+   ``core-image-minimal`` image:
+
+   .. code-block:: console
 
       $ bitbake core-image-minimal
 
@@ -387,7 +391,9 @@ happens, which changes the way you build them. You can also modify the
 filesystem itself or select a different filesystem.
 
 First, find out what is hogging your root filesystem by running the
-``dirsize.py`` script from your root directory::
+``dirsize.py`` script from your root directory:
+
+.. code-block:: console
 
    $ cd root-directory-of-image
    $ dirsize.py 100000 > dirsize-100k.log
@@ -402,7 +408,9 @@ the root filesystem that take up large amounts of memory.
 
 You need to be sure that what you eliminate does not cripple the
 functionality you need. One way to see how packages relate to each other
-is by using the Dependency Explorer UI with the BitBake command::
+is by using the Dependency Explorer UI with the BitBake command:
+
+.. code-block:: console
 
    $ cd image-directory
    $ bitbake -u taskexp -g image
@@ -445,7 +453,9 @@ building? Which drivers do you build by default?
    You can modify the kernel source if you want to help with boot time.
 
 Run the ``ksize.py`` script from the top-level Linux build directory to
-get an idea of what is making up the kernel::
+get an idea of what is making up the kernel:
+
+.. code-block:: console
 
    $ cd top-level-linux-build-directory
    $ ksize.py > ksize.log
@@ -459,7 +469,9 @@ in a compressed kernel image. Look to reduce the areas that are large
 and taking up around the "90% rule."
 
 To examine, or drill down, into any particular area, use the ``-d``
-option with the script::
+option with the script:
+
+.. code-block:: console
 
    $ ksize.py -d > ksize.log
 
@@ -771,7 +783,9 @@ Follow these steps to populate your Downloads directory:
    variable for more information.
 
 #. *Populate Your Downloads Directory Without Building:* Use BitBake to
-   fetch your sources but inhibit the build::
+   fetch your sources but inhibit the build:
+
+   .. code-block:: console
 
       $ bitbake target --runall=fetch
 
@@ -812,7 +826,9 @@ directory:
    removing the ``${``\ :term:`TMPDIR`\ ``}`` directory or using a new
    :term:`Build Directory`.
 
-#. *Build Your Target:* Use BitBake to build your target::
+#. *Build Your Target:* Use BitBake to build your target:
+
+   .. code-block:: console
 
       $ bitbake target
 

@@ -20,7 +20,9 @@ Hash Equivalence Server Setup
 From this point onwards, the commands displayed below are assumed to be run from
 the :term:`BitBake` repository, which can be found :oe_git:`here </bitbake>`.
 
-To start a basic Hash Equivalence server, one could simply run::
+To start a basic Hash Equivalence server, one could simply run:
+
+.. code-block:: console
 
    $ ./bin/bitbake-hashserv
 
@@ -124,6 +126,8 @@ With ``hashequiv.json`` containing the following content:
    }
 
 This will make Hash Equivalence related changes be printed on the console, such
-as::
+as:
+
+.. code-block:: text
 
    NOTE: Task <recipe.bb>:do_<task> unihash changed to dc0da29c62a2d78d8d853fbb9c173778fe7d6fa4a68c67494b17afffe8ca1894

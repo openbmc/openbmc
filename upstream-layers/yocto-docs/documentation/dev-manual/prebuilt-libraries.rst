@@ -27,7 +27,9 @@ Versioned Libraries
 
 In this example we work with pre-built libraries for the FT4222H USB I/O chip.
 Libraries are built for several target architecture variants and packaged in
-an archive as follows::
+an archive as follows:
+
+.. code-block:: text
 
    ├── build-arm-hisiv300
    │   └── libft4222.so.1.4.4.44

@@ -69,7 +69,9 @@ section:
 
 #. *Create a Layer for Patches:* You need to create a layer to hold
    patches created for the kernel image. You can use the
-   ``bitbake-layers create-layer`` command as follows::
+   ``bitbake-layers create-layer`` command as follows:
+
+   .. code-block:: console
 
       $ cd bitbake-builds/build
       $ bitbake-layers create-layer ../layers/meta-mylayer
@@ -92,14 +94,18 @@ section:
 #. *Inform the BitBake Build Environment About Your Layer:* As directed
    when you created your layer, you need to add the layer to the
    :term:`BBLAYERS` variable in the
-   :ref:`structure-build-conf-bblayers.conf` file as follows::
+   :ref:`structure-build-conf-bblayers.conf` file as follows:
+
+   .. code-block:: console
 
       $ cd bitbake-builds/build
       $ bitbake-layers add-layer ../../meta-mylayer
       NOTE: Starting bitbake server...
 
 #. *Build the Clean Image:* The final step in preparing to work on the
-   kernel is to build an initial image using ``bitbake``::
+   kernel is to build an initial image using ``bitbake``:
+
+   .. code-block:: console
 
       $ bitbake core-image-minimal
       Parsing recipes: 100% |##########################################| Time: 0:00:05
@@ -164,7 +170,9 @@ section:
 
 #. *Create a Layer for Patches:* You need to create a layer to hold
    patches created for the kernel image. You can use the
-   ``bitbake-layers create-layer`` command as follows::
+   ``bitbake-layers create-layer`` command as follows:
+
+   .. code-block:: console
 
       $ cd bitbake-builds/build
       $ bitbake-layers create-layer ../../meta-mylayer
@@ -187,7 +195,9 @@ section:
 #. *Inform the BitBake Build Environment About Your Layer:* As directed
    when you created your layer, you need to add the layer to the
    :term:`BBLAYERS` variable in the
-   :ref:`structure-build-conf-bblayers.conf` file as follows::
+   :ref:`structure-build-conf-bblayers.conf` file as follows:
+
+   .. code-block:: console
 
       $ cd bitbake-builds/build
       $ bitbake-layers add-layer ../../meta-mylayer
@@ -204,7 +214,9 @@ section:
    ``standard/base`` branch.
 
    The following commands show how to create a local copy of the
-   ``linux-yocto-4.12`` kernel and be in the ``standard/base`` branch::
+   ``linux-yocto-4.12`` kernel and be in the ``standard/base`` branch:
+
+   .. code-block:: console
 
       $ cd ~
       $ git clone https://git.yoctoproject.org/linux-yocto-4.12 --branch standard/base
@@ -230,7 +242,9 @@ section:
    the ``yocto-4.12`` branch.
 
    The following commands show how to create a local copy of the
-   ``yocto-kernel-cache`` and switch to the ``yocto-4.12`` branch::
+   ``yocto-kernel-cache`` and switch to the ``yocto-4.12`` branch:
+
+   .. code-block:: console
 
       $ cd ~
       $ git clone https://git.yoctoproject.org/yocto-kernel-cache --branch yocto-4.12
@@ -255,48 +269,16 @@ you create and prepare your own layer in which to do your work. Your
 layer contains its own :term:`BitBake`
 append files (``.bbappend``) and provides a convenient mechanism to
 create your own recipe files (``.bb``) as well as store and use kernel
-patch files. For background information on working with layers, see the
-":ref:`dev-manual/layers:understanding and creating layers`"
-section in the Yocto Project Development Tasks Manual.
-
-.. note::
-
-   The Yocto Project comes with many tools that simplify tasks you need
-   to perform. One such tool is the ``bitbake-layers create-layer``
-   command, which simplifies creating a new layer. See the
-   ":ref:`dev-manual/layers:Creating Your Own Layer`"
-   section in the Yocto Project Development Tasks Manual for
-   information on how to use this script to quick set up a new layer.
+patch files.
 
 To better understand the layer you create for kernel development, the
 following section describes how to create a layer without the aid of
-tools. These steps assume creation of a layer named ``mylayer`` in your
+tools. These steps assume creation of a layer named ``meta-mylayer`` in your
 home directory:
 
-#. *Create Structure*: Create the layer's structure::
-
-      $ mkdir -p meta-mylayer/conf meta-mylayer/recipes-kernel/linux/linux-yocto
-
-   The ``conf`` directory holds your configuration files, while the
-   ``recipes-kernel`` directory holds your append file and eventual
-   patch files.
-
-#. *Create the Layer Configuration File*: Move to the
-   ``meta-mylayer/conf`` directory and create the ``layer.conf`` file as
-   follows::
-
-      # We have a conf and classes directory, add to BBPATH
-      BBPATH .= ":${LAYERDIR}"
-
-      # We have recipes-* directories, add to BBFILES
-      BBFILES += "${LAYERDIR}/recipes-*/*/*.bb \
-                  ${LAYERDIR}/recipes-*/*/*.bbappend"
-
-      BBFILE_COLLECTIONS += "mylayer"
-      BBFILE_PATTERN_mylayer = "^${LAYERDIR}/"
-      BBFILE_PRIORITY_mylayer = "5"
-
-   Notice ``mylayer`` as part of the last three statements.
+#. *Create Structure*: Follow the instructions in
+   :ref:`dev-manual/layers:Creating Your Own Layer` to create the basic
+   structure for your layer.
 
 #. *Create the Kernel Recipe Append File*: Move to the
    ``meta-mylayer/recipes-kernel/linux`` directory and create the
@@ -362,7 +344,9 @@ The path ``${``\ :term:`THISDIR`\ ``}/${``\ :term:`PN`\ ``}``
 expands to "linux-yocto" in the current directory for this example. If
 you add any new files that modify the kernel recipe and you have
 extended :term:`FILESPATH` as described above, you must place the files in
-your layer in the following area::
+your layer in the following area:
+
+.. code-block:: text
 
    your-layer/recipes-kernel/linux/linux-yocto/
 
@@ -553,7 +537,9 @@ Generally speaking, the preferred approach is to determine the
 incremental change you want to make and add that as a configuration
 fragment. For example, if you want to add support for a basic serial
 console, create a file named ``8250.cfg`` in the ``${PN}`` directory
-with the following content (without indentation)::
+with the following content (without indentation):
+
+.. code-block:: kconfig
 
    CONFIG_SERIAL_8250=y
    CONFIG_SERIAL_8250_CONSOLE=y
@@ -650,7 +636,9 @@ the ":ref:`kernel-dev/common:getting ready to develop using ``devtool```" Sectio
       ":ref:`kernel-dev/common:getting ready to develop using ``devtool```"
       section for more information.
 
-   Use the following ``devtool`` command to check out the code::
+   Use the following ``devtool`` command to check out the code:
+
+   .. code-block:: console
 
       $ devtool modify linux-yocto
 
@@ -661,12 +649,16 @@ the ":ref:`kernel-dev/common:getting ready to develop using ``devtool```" Sectio
       noted where you can find the source files (e.g.
       ``build/workspace/sources/linux-yocto``). Change to where the
       kernel source code is before making your edits to the
-      ``calibrate.c`` file::
+      ``calibrate.c`` file:
+
+      .. code-block:: console
 
          $ cd build/workspace/sources/linux-yocto
 
    #. *Edit the source file*: Edit the ``init/calibrate.c`` file to have
-      the following changes::
+      the following changes:
+
+      .. code-block:: c
 
          void calibrate_delay(void)
          {
@@ -686,13 +678,17 @@ the ":ref:`kernel-dev/common:getting ready to develop using ``devtool```" Sectio
                     */
 
 #. *Build the Updated Kernel Source:* To build the updated kernel
-   source, use ``devtool``::
+   source, use ``devtool``:
+
+   .. code-block:: console
 
       $ devtool build linux-yocto
 
 #. *Create the Image With the New Kernel:* Use the
    ``devtool build-image`` command to create a new image that has the
-   new kernel::
+   new kernel:
+
+   .. code-block:: console
 
       $ cd ~
       $ devtool build-image core-image-minimal
@@ -709,7 +705,9 @@ the ":ref:`kernel-dev/common:getting ready to develop using ``devtool```" Sectio
    using QEMU to verify your changes:
 
    #. *Boot the image*: Boot the modified image in the QEMU emulator
-      using this command::
+      using this command:
+
+      .. code-block:: console
 
          $ runqemu qemux86
 
@@ -717,7 +715,7 @@ the ":ref:`kernel-dev/common:getting ready to develop using ``devtool```" Sectio
       password and then use the following shell command to scroll
       through the console's boot output.
 
-      .. code-block:: none
+      .. code-block:: console
 
          root@qemux86:~# dmesg | less
 
@@ -727,7 +725,9 @@ the ":ref:`kernel-dev/common:getting ready to develop using ``devtool```" Sectio
 
 #. *Stage and commit your changes*: Change
    your working directory to where you modified the ``calibrate.c`` file
-   and use these Git commands to stage and commit your changes::
+   and use these Git commands to stage and commit your changes:
+
+   .. code-block:: console
 
       $ cd build/workspace/sources/linux-yocto
       $ git status
@@ -736,7 +736,9 @@ the ":ref:`kernel-dev/common:getting ready to develop using ``devtool```" Sectio
 
 #. *Export the Patches and Create an Append File:* To export your
    commits as patches and create a ``.bbappend`` file, use the following
-   command. This example uses the previously established layer named ``meta-mylayer``::
+   command. This example uses the previously established layer named ``meta-mylayer``:
+
+   .. code-block:: console
 
       $ devtool finish linux-yocto ~/meta-mylayer
 
@@ -753,7 +755,9 @@ the ":ref:`kernel-dev/common:getting ready to develop using ``devtool```" Sectio
 #. *Build the Image With Your Modified Kernel:* You can now build an
    image that includes your kernel patches. Execute the following
    command from your :term:`Build Directory` in the terminal
-   set up to run BitBake::
+   set up to run BitBake:
+
+   .. code-block:: console
 
       $ cd bitbake-builds/build
       $ bitbake core-image-minimal
@@ -797,12 +801,16 @@ Section.
    #. *Change the working directory*: You need to locate the source
       files in the local copy of the kernel Git repository. Change to
       where the kernel source code is before making your edits to the
-      ``calibrate.c`` file::
+      ``calibrate.c`` file:
+
+      .. code-block:: console
 
          $ cd ~/linux-yocto-4.12/init
 
    #. *Edit the source file*: Edit the ``calibrate.c`` file to have the
-      following changes::
+      following changes:
+
+      .. code-block:: c
 
          void calibrate_delay(void)
          {
@@ -822,7 +830,9 @@ Section.
                     */
 
 #. *Stage and Commit Your Changes:* Use standard Git commands to stage
-   and commit the changes you just made::
+   and commit the changes you just made:
+
+   .. code-block:: console
 
       $ git add calibrate.c
       $ git commit -m "calibrate.c - Added some printk statements"
@@ -837,7 +847,9 @@ Section.
    updated kernel source files. Add
    :term:`SRC_URI` and
    :term:`SRCREV` statements similar
-   to the following to your :ref:`structure-build-conf-local.conf`::
+   to the following to your :ref:`structure-build-conf-local.conf`:
+
+   .. code-block:: console
 
       $ cd bitbake-builds/build/conf
 
@@ -857,14 +869,18 @@ Section.
 
 #. *Build the Image:* With the source modified, your changes staged and
    committed, and the :ref:`structure-build-conf-local.conf` file pointing to the kernel files,
-   you can now use BitBake to build the image::
+   you can now use BitBake to build the image:
+
+   .. code-block:: console
 
       $ cd bitbake-builds/build
       $ bitbake core-image-minimal
 
 #. *Boot the image*: Boot the modified image in the QEMU emulator using
    this command. When prompted to login to the QEMU console, use "root"
-   with no password::
+   with no password:
+
+   .. code-block:: console
 
       $ cd bitbake-builds/build
       $ runqemu qemux86
@@ -873,7 +889,7 @@ Section.
    changes rapidly scroll by. If not, use these commands to see your
    changes:
 
-   .. code-block:: none
+   .. code-block:: console
 
       root@qemux86:~# dmesg | less
 
@@ -883,7 +899,9 @@ Section.
 
 #. *Generate the Patch File:* Once you are sure that your patch works
    correctly, you can generate a ``*.patch`` file in the kernel source
-   repository::
+   repository:
+
+   .. code-block:: console
 
       $ cd ~/linux-yocto-4.12/init
       $ git format-patch -1
@@ -896,14 +914,18 @@ Section.
    ``meta-mylayer``. When the layer was created using the
    ``yocto-create`` script, no additional hierarchy was created to
    support patches. Before moving the patch file, you need to add
-   additional structure to your layer using the following commands::
+   additional structure to your layer using the following commands:
+
+   .. code-block:: console
 
       $ cd ~/meta-mylayer
       $ mkdir -p recipes-kernel recipes-kernel/linux/linux-yocto
 
    Once you have created this
    hierarchy in your layer, you can move the patch file using the
-   following command::
+   following command:
+
+   .. code-block:: console
 
       $ mv ~/linux-yocto-4.12/init/0001-calibrate.c-Added-some-printk-statements.patch ~/meta-mylayer/recipes-kernel/linux/linux-yocto
 
@@ -931,7 +953,9 @@ Section.
       To build ``core-image-minimal`` again and see the effects of your patch,
       you can essentially eliminate the temporary source files saved in
       ``bitbake-builds/build/tmp/work/...`` and residual effects of the build by entering
-      the following sequence of commands::
+      the following sequence of commands:
+
+      .. code-block:: console
 
          $ cd bitbake-builds/build
          $ bitbake -c cleanall linux-yocto
@@ -976,7 +1000,9 @@ environment, you must do the following:
 -  You must be sure of the state of your build's configuration in the
    :term:`Source Directory`.
 
--  Your build host must have the following two packages installed::
+-  Your build host must have the following two packages installed:
+
+   .. code-block:: text
 
       libncurses5-dev
       libtinfo-dev
@@ -984,7 +1010,9 @@ environment, you must do the following:
 The following commands initialize the BitBake environment, run the
 :ref:`ref-tasks-kernel_configme`
 task, and launch ``menuconfig``. These commands assume the Source
-Directory's top-level folder is ``work``::
+Directory's top-level folder is ``work``:
+
+.. code-block:: console
 
    $ cd work
    $ source layers/openembedded-core/oe-init-build-env
@@ -1046,7 +1074,9 @@ the ``.config`` file would be:
 
 Within the ``.config`` file, you can see the kernel settings. For
 example, the following entry shows that symmetric multi-processor
-support is not set::
+support is not set:
+
+.. code-block:: kconfig
 
    # CONFIG_SMP is not set
 
@@ -1136,7 +1166,9 @@ It is simple to create a configuration fragment. One method is to use
 shell commands. For example, issuing the following from the shell
 creates a configuration fragment file named ``my_changes.cfg`` that enables
 multi-processor support within the kernel and disables the FPGA
-Configuration Framework::
+Configuration Framework:
+
+.. code-block:: console
 
    $ echo "CONFIG_SMP=y" >> my_changes.cfg
    $ echo "# CONFIG_FPGA is not set" >> my_changes.cfg
@@ -1155,7 +1187,9 @@ To create a configuration fragment using this method, follow these
 steps:
 
 #. *Complete a Build Through Kernel Configuration:* Complete a build at
-   least through the kernel configuration task as follows::
+   least through the kernel configuration task as follows:
+
+   .. code-block:: console
 
       $ bitbake linux-yocto -c kernel_configme -f
 
@@ -1164,7 +1198,9 @@ steps:
    your build state might become unknown, it is best to run this task
    prior to starting ``menuconfig``.
 
-#. *Launch menuconfig:* Run the ``menuconfig`` command::
+#. *Launch menuconfig:* Run the ``menuconfig`` command:
+
+   .. code-block:: console
 
       $ bitbake linux-yocto -c menuconfig
 
@@ -1172,7 +1208,9 @@ steps:
    to prepare a configuration fragment. The resulting file
    ``fragment.cfg`` is placed in the
    ``${``\ :term:`WORKDIR`\ ``}``
-   directory::
+   directory:
+
+   .. code-block:: console
 
       $ bitbake linux-yocto -c diffconfig
 
@@ -1217,7 +1255,9 @@ Validating Configuration
 
 You can use the
 :ref:`ref-tasks-kernel_configcheck`
-task to provide configuration validation::
+task to provide configuration validation:
+
+.. code-block:: console
 
    $ bitbake linux-yocto -c kernel_configcheck -f
 
@@ -1344,7 +1384,9 @@ To streamline the configuration, do the following:
    successfully. Use this configuration file as your baseline.
 
 #. *Run Configure and Check Tasks:* Separately run the
-   :ref:`ref-tasks-kernel_configme` and :ref:`ref-tasks-kernel_configcheck` tasks::
+   :ref:`ref-tasks-kernel_configme` and :ref:`ref-tasks-kernel_configcheck` tasks:
+
+   .. code-block:: console
 
       $ bitbake linux-yocto -c kernel_configme -f
       $ bitbake linux-yocto -c kernel_configcheck -f
@@ -1377,7 +1419,9 @@ Expanding Variables
 
 Sometimes it is helpful to determine what a variable expands to during a
 build. You can examine the value of a variable by running the ``bitbake-getvar``
-command::
+command:
+
+.. code-block:: console
 
    $ bitbake-getvar -r virtual/kernel VARIABLE
 
@@ -1393,13 +1437,17 @@ source directory. Follow these steps to clean up the version string:
 
 #. *Discover the Uncommitted Changes:* Go to the kernel's locally cloned
    Git repository (source directory) and use the following Git command
-   to list the files that have been changed, added, or removed::
+   to list the files that have been changed, added, or removed:
+
+   .. code-block:: console
 
       $ git status
 
 #. *Commit the Changes:* You should commit those changes to the kernel
    source tree regardless of whether or not you will save, export, or
-   use the changes::
+   use the changes:
+
+   .. code-block:: console
 
       $ git add
       $ git commit -s -a -m "getting rid of -dirty"
@@ -1451,7 +1499,9 @@ Here are some basic steps you can use to work with your own sources:
    ``defconfig`` file or configuration fragment files in your layer.
    When you use the ``linux-yocto-custom.bb`` recipe, you must specify a
    configuration. If you do not have a ``defconfig`` file, you can run
-   the following::
+   the following:
+
+   .. code-block:: console
 
       $ make defconfig
 
@@ -1549,7 +1599,7 @@ Prior to attempting to build the out-of-tree modules, you need to be on
 the target as root and you need to change to the ``/usr/src/kernel``
 directory. Next, ``make`` the scripts:
 
-.. code-block:: none
+.. code-block:: console
 
    root@machine:~# cd /usr/src/kernel
    root@machine:/usr/src/kernel# make scripts
@@ -1587,7 +1637,9 @@ Typically, you will need to set the following variables:
 
 Depending on the build system used by the module sources, you might need
 to make some adjustments. For example, a typical module ``Makefile``
-looks much like the one provided with the ``hello-mod`` template::
+looks much like the one provided with the ``hello-mod`` template:
+
+.. code-block:: make
 
    obj-m := hello.o
 
@@ -1666,26 +1718,36 @@ Here is an example that looks at what has changed in the ``emenlow``
 branch of the ``linux-yocto-3.19`` kernel. The lower commit range is the
 commit associated with the ``standard/base`` branch, while the upper
 commit range is the commit associated with the ``standard/emenlow``
-branch::
+branch:
+
+.. code-block:: console
 
    $ git whatchanged origin/standard/base..origin/standard/emenlow
 
-To see short, one line summaries of changes use the ``git log`` command::
+To see short, one line summaries of changes use the ``git log`` command:
+
+.. code-block:: console
 
    $ git log --oneline origin/standard/base..origin/standard/emenlow
 
-Use this command to see code differences for the changes::
+Use this command to see code differences for the changes:
+
+.. code-block:: console
 
    $ git diff origin/standard/base..origin/standard/emenlow
 
 Use this command to see the commit log messages and the text
-differences::
+differences:
+
+.. code-block:: console
 
    $ git show origin/standard/base..origin/standard/emenlow
 
 Use this command to create individual patches for each change. Here is
 an example that creates patch files for each commit and places them
-in your ``Documents`` directory::
+in your ``Documents`` directory:
+
+.. code-block:: console
 
    $ git format-patch -o $HOME/Documents origin/standard/base..origin/standard/emenlow
 
@@ -1694,13 +1756,17 @@ Showing a Particular Feature or Branch Change
 
 Tags in the Yocto Project kernel tree divide changes for significant
 features or branches. The ``git show`` tag command shows changes based
-on a tag. Here is an example that shows ``systemtap`` changes::
+on a tag. Here is an example that shows ``systemtap`` changes:
+
+.. code-block:: console
 
    $ git show systemtap
 
 You can use the ``git branch --contains`` tag command to
 show the branches that contain a particular feature. This command shows
-the branches that contain the ``systemtap`` feature::
+the branches that contain the ``systemtap`` feature:
+
+.. code-block:: console
 
    $ git branch --contains systemtap
 
@@ -1755,7 +1821,9 @@ build.
          searched during the build as potential feature directories.
 
    Continuing with the example, suppose the "test.scc" feature you are
-   adding has a ``test.scc`` file in the following directory::
+   adding has a ``test.scc`` file in the following directory:
+
+   .. code-block:: text
 
       my_recipe
       |

@@ -65,11 +65,15 @@ The ``oe.utils.all_distro_features()`` and ``oe.utils.any_distro_features()``
 functions have been removed from :term:`OpenEmbedded-Core (OE-Core)`.
 
 Those can be replaced by ``bb.utils.contains()`` and ``bb.utils.contains_any()``
-calls::
+calls:
+
+.. code-block:: text
 
    oe.utils.all_distro_features("x y", ...) -> bb.utils.contains("DISTRO_FEATURES", "x y", ...)
 
-And::
+And:
+
+.. code-block:: text
 
    oe.utils.any_distro_features("x y", ...) -> bb.utils.contains_any("DISTRO_FEATURES", "x y", ...)
 

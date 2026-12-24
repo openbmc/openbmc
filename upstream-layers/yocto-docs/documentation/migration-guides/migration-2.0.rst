@@ -92,7 +92,9 @@ unlikely to require any changes to Metadata. However, these minor
 changes in behavior exist:
 
 -  All potential overrides are now visible in the variable history as
-   seen when you run the following::
+   seen when you run the following:
+
+   .. code-block:: console
 
       $ bitbake -e
 

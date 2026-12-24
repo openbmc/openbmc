@@ -128,6 +128,27 @@ but require you to use Pipenv for them to run and aren't available when
 following the instructions from
 https://docs.yoctoproject.org/dev/ref-manual/system-requirements.html#required-packages-for-the-build-host.
 
+Note 2: while not a requirement to build the documentation, some parts of it
+need the [BitBake] and [OpenEmbedded-Core] repositories to be cloned next to the
+yocto-docs repository. This is used to generate documentation from Python
+docstrings. The expected default layout of the different repositories is is:
+
+ bitbake/
+ openembedded-core/
+ yocto-docs/
+
+The paths to BitBake and OpenEmbedded-Core can be overridden by setting the
+BITBAKE_REPO_PATH and OECORE_REPO_PATH environment variables respectively
+before building.
+
+Both BitBake and OpenEmbedded-Core should be cloned to the closest matching tag
+(e.g. 'yocto-6.1' for each of them).
+
+If not cloned, these parts of the documentation will be left empty.
+
+[BitBake]: https://git.openembedded.org/bitbake/
+[OpenEmbedded-Core]: https://git.openembedded.org/openembedded-core/
+
 Style checking the Yocto Project documentation
 ==============================================
 

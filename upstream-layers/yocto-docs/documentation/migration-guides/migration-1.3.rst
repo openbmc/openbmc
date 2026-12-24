@@ -184,7 +184,9 @@ include :term:`PE` as part of the filename::
 
 Because the :term:`PE` variable is not set by default, these binary files
 could result with names that include two dash characters. Here is an
-example::
+example:
+
+.. code-block:: text
 
    bzImage--3.10.9+git0+cd502a8814_7144bcc4b8-r0-qemux86-64-20130830085431.bin
 

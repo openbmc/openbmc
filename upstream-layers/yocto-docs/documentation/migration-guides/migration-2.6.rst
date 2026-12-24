@@ -166,7 +166,9 @@ The following changes have been made:
 
       IMAGE_VERSION_SUFFIX = "-${DATETIME}"
 
--  Several variables have changed names for consistency::
+-  Several variables have changed names for consistency:
+
+   .. code-block:: text
 
       Old Variable Name             New Variable Name
       ========================================================
@@ -288,7 +290,9 @@ avoids the ``systemd`` recipe from becoming machine-specific for cases
 where machine-specific configurations need to be applied (e.g. for
 ``qemu*`` machines).
 
-Currently, the new recipe packages the following files::
+Currently, the new recipe packages the following files:
+
+.. code-block:: text
 
    ${sysconfdir}/machine-id
    ${sysconfdir}/systemd/coredump.conf

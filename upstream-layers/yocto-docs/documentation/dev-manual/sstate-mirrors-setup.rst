@@ -119,7 +119,9 @@ Going Further
 
    The recommended way to do that is by setting the following parameters
    in ``$HOME/.netrc`` (``$HOME`` being the :term:`build host` home
-   directory)::
+   directory):
+
+   .. code-block:: text
 
       machine someserver.tld
       login <user>

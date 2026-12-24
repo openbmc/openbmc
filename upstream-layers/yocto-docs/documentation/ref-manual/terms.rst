@@ -26,7 +26,9 @@ universal, the list includes them just in case:
 
       When you name an append file, you can use the "``%``" wildcard character
       to allow for matching recipe names. For example, suppose you have an
-      append file named as follows::
+      append file named as follows:
+
+      .. code-block:: text
 
          busybox_1.21.%.bbappend
 
@@ -144,7 +146,9 @@ universal, the list includes them just in case:
       </bitbake/tree/bin/bitbake-config-build>` command-line utility.
 
       When declared, a built-in fragment follows the following naming
-      convention::
+      convention:
+
+      .. code-block:: text
 
          <fragment>:<variable name>
 
@@ -154,7 +158,9 @@ universal, the list includes them just in case:
       -  ``<variable name>`` is the name of the variable to be modified by this
          fragment.
 
-      For example::
+      For example:
+
+      .. code-block:: text
 
          machine:MACHINE
 
@@ -162,7 +168,9 @@ universal, the list includes them just in case:
       the :term:`MACHINE` variable.
 
       Setting the :term:`MACHINE` variable through this fragment must follow
-      this syntax::
+      this syntax:
+
+      .. code-block:: text
 
          machine/qemux86-64
 
@@ -305,6 +313,9 @@ universal, the list includes them just in case:
       Toolchain Generation`" section in the Yocto Project Overview and Concepts
       Manual. You can also find more information on using the relocatable
       toolchain in the :doc:`/sdk-manual/index` manual.
+
+   :term:`Datastore`
+      See the definition in the :term:`BitBake User Manual <bitbake:Datastore>`.
 
    :term:`Extensible Software Development Kit (eSDK)`
       A custom SDK for application developers. This eSDK allows developers to

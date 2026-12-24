@@ -10,8 +10,10 @@ import datetime
 import importlib.util
 import os
 import re
+import subprocess
 import sys
 
+from pathlib import Path
 from sphinx.builders.epub3 import Epub3Builder
 from sphinx.search import SearchEnglish
 from sphinx.search import languages
@@ -37,6 +39,30 @@ author = 'The Linux Foundation'
 
 sys.path.insert(0, os.path.abspath('sphinx'))
 
+# We require openembedded-core's library to auto-document utilities and such,
+# which itself requires bitbake's library. We assume their default location is
+# next to the yocto-docs repository, but can be overridden with environment
+# variables.
+yocto_docs_parent_dir = Path(__file__).resolve().parent.parent.parent
+bitbake_dir = os.getenv("BITBAKE_REPO_PATH", str(yocto_docs_parent_dir / 'bitbake'))
+oecore_dir = os.getenv("OECORE_REPO_PATH", str(yocto_docs_parent_dir / 'openembedded-core'))
+sys.path.insert(0, os.path.join(bitbake_dir, 'lib'))
+sys.path.insert(0, os.path.join(oecore_dir, 'meta/lib'))
+
+# Check that we can import the oe module. If we can, show some information about
+# the repositories (useful for debugging in case of version mismatch).
+if not importlib.util.find_spec('oe'):
+    print("NOTE: bitbake and/or openembedded-core not found next to yocto-docs, "
+          "auto-documenting oe.* functions will not work")
+    if os.getenv('AUTOBUILDER_BUILD', '0') == '1':
+        sys.exit(1)
+else:
+    bitbake_rev = subprocess.check_output(["git", "-C", bitbake_dir, "describe"], encoding="utf-8").strip()
+    oecore_rev = subprocess.check_output(["git", "-C", oecore_dir, "describe"], encoding="utf-8").strip()
+    print("Found bb and oe modules:\n"
+          f"{bitbake_dir} ({bitbake_rev})\n"
+          f"{oecore_dir} ({oecore_rev})")
+
 # -- General configuration ---------------------------------------------------
 
 # Prevent building with an outdated version of sphinx
@@ -46,12 +72,15 @@ needs_sphinx = "4.0"
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
 extensions = [
+    'sphinx.ext.autodoc',
     'sphinx.ext.autosectionlabel',
     'sphinx.ext.extlinks',
     'sphinx.ext.intersphinx',
     'sphinx_copybutton',
     'sphinxcontrib.rsvgconverter',
-    'yocto-vars'
+    'yocto-vars',
+    'wks-lexer',
+    'pydevshell-lexer'
 ]
 
 # current_version = "dev"
@@ -82,6 +111,9 @@ templates_path = ['_templates']
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This pattern also affects html_static_path and html_extra_path.
+# Code blocks are BitBake unless they say otherwise.
+highlight_language = 'bitbake'
+
 exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store', 'boilerplate.rst']
 
 # master document name. The default changed from contents to index. so better
@@ -100,6 +132,12 @@ manpages_url = 'https://manpages.debian.org/{path}'
 
 # Suppress "WARNING: unknown mimetype for ..."
 suppress_warnings = ['epub.unknown_project_files']
+
+# Unless, we're building the docs with the Autobuilder, suppress warnings from
+# the autodoc module, as it assumes openembedded-core and bitbake are cloned
+# in yocto-docs.
+if not os.getenv('AUTOBUILDER_BUILD', '0') == '1':
+    suppress_warnings.append('autodoc.import_object')
 
 # We need XeTeX to process special unicode character, sometimes the contributor
 # list from the release note contains those.

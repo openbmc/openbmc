@@ -174,7 +174,9 @@ stopping the server.
 If you have a more complex setup where multiple host development systems
 work against a common, shared package feed, you have a single PR Service
 running and it is connected to each building system. For this scenario,
-you need to start the PR Service using the ``bitbake-prserv`` command::
+you need to start the PR Service using the ``bitbake-prserv`` command:
+
+.. code-block:: console
 
    $ bitbake-prserv --host ip --port port --start
 
@@ -261,7 +263,9 @@ code changes. Here is an example::
    PV = "1.0+git"
 
 The OpenEmbedded build system will automatically add the source control
-information to the end of the variable :term:`PKGV`, in this format::
+information to the end of the variable :term:`PKGV`, in this format:
+
+.. code-block:: text
 
    AUTOINC+source_code_revision
 
@@ -384,7 +388,9 @@ directory of :term:`OpenEmbedded-Core (OE-Core)`. You can
 also find examples in ``meta/classes-recipe/kernel.bbclass``.
 
 Here is a reference that shows ``do_split_packages`` mandatory and
-optional arguments::
+optional arguments:
+
+.. code-block:: text
 
    Mandatory arguments
 
@@ -595,13 +601,17 @@ target's package database(s) later once your image is up and running.
 Whenever you perform any sort of build step that can potentially
 generate a package or modify existing package, it is always a good idea
 to re-generate the package index after the build by using the following
-command::
+command:
+
+.. code-block:: console
 
    $ bitbake package-index
 
 It might be tempting to build the
 package and the package index at the same time with a command such as
-the following::
+the following:
+
+.. code-block:: console
 
    $ bitbake some-package package-index
 
@@ -654,7 +664,9 @@ Lighttpd, or Nginx), take the appropriate steps to do so.
 From within the :term:`Build Directory` where you have built an image based on
 your packaging choice (i.e. the :term:`PACKAGE_CLASSES` setting), simply start
 the server. The following example assumes a :term:`Build Directory` of ``bitbake-builds/build``
-and a :term:`PACKAGE_CLASSES` setting of ":ref:`ref-classes-package_rpm`"::
+and a :term:`PACKAGE_CLASSES` setting of ":ref:`ref-classes-package_rpm`":
+
+.. code-block:: console
 
    $ cd bitbake-builds/build/tmp/deploy/rpm
    $ python3 -m http.server
@@ -709,7 +721,7 @@ for all architectures. You cannot do both:
 -  *Create an Explicit List of Architectures:* Define individual base
    URLs to identify where each package database is located:
 
-   .. code-block:: none
+   .. code-block:: ini
 
       [oe-packages]
       baseurl=http://my.server/rpm/i586  http://my.server/rpm/qemux86 http://my.server/rpm/all
@@ -719,7 +731,9 @@ for all architectures. You cannot do both:
    architectures.
 
 -  *Create a Single (Full) Package Index:* Define a single base URL that
-   identifies where a full package database is located::
+   identifies where a full package database is located:
+
+   .. code-block:: ini
 
       [oe-packages]
       baseurl=http://my.server/rpm
@@ -804,7 +818,7 @@ serving packages from a ``deb/`` directory containing the ``i586``,
 ``all``, and ``qemux86`` databases through an HTTP server named
 ``my.server``. The list file should contain:
 
-.. code-block:: none
+.. code-block:: sourceslist
 
    deb http://my.server/deb/all ./
    deb http://my.server/deb/i586 ./
@@ -813,7 +827,7 @@ serving packages from a ``deb/`` directory containing the ``i586``,
 Next, instruct the ``apt`` application
 to fetch the repository information:
 
-.. code-block:: none
+.. code-block:: console
 
   $ sudo apt update
 
@@ -984,7 +998,9 @@ which is a file browser web application.
    You must know the ``cute-files`` module version.
 
 The first thing you need to do is use ``devtool`` and the NPM fetcher to
-create the recipe::
+create the recipe:
+
+.. code-block:: console
 
    $ devtool add "npm://registry.npmjs.org;package=cute-files;version=1.0.2"
 
@@ -994,7 +1010,9 @@ fetch URI to download each dependency and capture license details where
 possible. The result is a generated recipe.
 
 After running for quite a long time, in particular building the
-``nodejs-native`` package, the command should end as follows::
+``nodejs-native`` package, the command should end as follows:
+
+.. code-block:: text
 
    INFO: Recipe /home/.../build/workspace/recipes/cute-files/cute-files_1.0.2.bb has been automatically created; further editing may be required to make it fully functional
 
@@ -1017,7 +1035,9 @@ runs.
    practical way to have the licenses for all of the dependencies
    represented in the license manifest of the image.
 
-The ``devtool edit-recipe`` command lets you take a look at the recipe::
+The ``devtool edit-recipe`` command lets you take a look at the recipe:
+
+.. code-block:: console
 
    $ devtool edit-recipe cute-files
    # Recipe created by recipetool
@@ -1070,7 +1090,9 @@ Three key points in the previous example are:
 -  The ``inherit npm`` statement causes the :ref:`ref-classes-npm` class to
    package up all the modules.
 
-You can run the following command to build the ``cute-files`` package::
+You can run the following command to build the ``cute-files`` package:
+
+.. code-block:: console
 
    $ devtool build cute-files
 
@@ -1078,12 +1100,16 @@ Remember that ``nodejs`` must be installed on
 the target before your package.
 
 Assuming 192.168.7.2 for the target's IP address, use the following
-command to deploy your package::
+command to deploy your package:
+
+.. code-block:: console
 
    $ devtool deploy-target -s cute-files root@192.168.7.2
 
 Once the package is installed on the target, you can
-test the application to show the contents of any directory::
+test the application to show the contents of any directory:
+
+.. code-block:: console
 
   $ cd /usr/lib/node_modules/cute-files
   $ cute-files
@@ -1110,7 +1136,9 @@ projects method, you provide ``devtool`` with an URL that points to the
 source files.
 
 Replicating the same example, (i.e. ``cute-files``) use the following
-command::
+command:
+
+.. code-block:: console
 
    $ devtool add https://github.com/martinaglv/cute-files.git
 

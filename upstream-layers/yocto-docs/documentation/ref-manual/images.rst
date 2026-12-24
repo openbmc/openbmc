@@ -28,7 +28,9 @@ image you want.
        INCOMPATIBLE_LICENSE:pn-your-image-name = "GPL-3.0* LGPL-3.0*"
 
 From within the :term:`OpenEmbedded-Core (OE-Core)` Git repository, you can use the following
-command to display the list of directories that contain image recipe files::
+command to display the list of directories that contain image recipe files:
+
+.. code-block:: console
 
    $ ls meta*/recipes*/images/*.bb
 

@@ -85,7 +85,9 @@ systemd changes
    the other service files were automatically added to the :term:`FILES` variable of
    the same package. Example:
 
-   a.service contains::
+   a.service contains:
+
+   .. code-block:: systemd
 
       [Install]
       Also=b.service
@@ -130,7 +132,9 @@ key toolchain providers listed in ``BB_VIRTUAL_RECIPE_PROVIDERS``. As part of
 that support, the ``cross`` providers were simplified to remove the triplet
 prefix (:term:`TARGET_PREFIX`, :term:`SDK_PREFIX` and :term:`HOST_PREFIX`) and
 generalise the naming. Here are examples of how references to these variables
-can be changed to use the new ``cross`` syntax::
+can be changed to use the new ``cross`` syntax:
+
+.. code-block:: text
 
    virtual/${HOST_PREFIX}binutils -> virtual/cross-binutils
    virtual/${TARGET_PREFIX}binutils -> virtual/cross-binutils
@@ -145,7 +149,9 @@ can be changed to use the new ``cross`` syntax::
 
    virtual/${TARGET_PREFIX}g++ -> virtual/cross-c++
 
-A :term:`PREFERRED_PROVIDER` assignment can be transformed as follows::
+A :term:`PREFERRED_PROVIDER` assignment can be transformed as follows:
+
+.. code-block:: text
 
    PREFERRED_PROVIDER_virtual/${TARGET_PREFIX}binutils -> PREFERRED_PROVIDER_virtual/cross-binutils
    PREFERRED_PROVIDER_virtual/${SDK_PREFIX}binutils -> PREFERRED_PROVIDER_virtual/cross-binutils:class-nativesdk

@@ -17,7 +17,9 @@ this way can be helpful when debugging a build or preparing software to
 be used with the OpenEmbedded build system.
 
 Here is an example that uses ``devshell`` on a target named
-``matchbox-desktop``::
+``matchbox-desktop``:
+
+.. code-block:: console
 
   $ bitbake matchbox-desktop -c devshell
 
@@ -46,7 +48,9 @@ corresponding ``run.*`` script in the
 directory (e.g., ``run.do_configure.``\ `pid`). If a task's script does
 not exist, which would be the case if the task was skipped by way of the
 sstate cache, you can create the task by first running it outside of the
-``devshell``::
+``devshell``:
+
+.. code-block:: console
 
    $ bitbake -c task
 

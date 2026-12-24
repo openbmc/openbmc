@@ -80,7 +80,9 @@ disable the scripts due to the scripts previously requiring error-prone
 path substitution. Software that links against these libraries using
 these scripts should use the much more robust ``pkg-config`` instead.
 The list of recipes changed in this version (and their configuration
-scripts) is as follows::
+scripts) is as follows:
+
+.. code-block:: text
 
    directfb (directfb-config)
    freetype (freetype-config)

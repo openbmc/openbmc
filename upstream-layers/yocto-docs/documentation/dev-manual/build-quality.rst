@@ -136,7 +136,9 @@ collect the stored :term:`SRCREV` values from build history and report them
 in a format suitable for use in global configuration (e.g.,
 a distro include :term:`configuration file`) to override floating
 :term:`AUTOREV` values to a fixed set of revisions. Here is some example
-output from this command::
+output from this command:
+
+.. code-block:: console
 
    $ buildhistory-collect-srcrevs -a
    # all-poky-linux
@@ -359,7 +361,9 @@ interface.
 To see any changes that have occurred (assuming you have
 :term:`BUILDHISTORY_COMMIT` = "1"),
 you can simply use any Git command that allows you to view the history
-of a repository. Here is one method::
+of a repository. Here is one method:
+
+.. code-block:: console
 
    $ git log -p
 
@@ -369,7 +373,9 @@ however, that this method does show changes that are not significant
 
 There is a command-line tool called ``buildhistory-diff``, though,
 that queries the Git repository and prints just the differences that
-might be significant in human-readable form. Here is an example::
+might be significant in human-readable form. Here is an example:
+
+.. code-block:: console
 
    $ bitbake-builds/layers/openembedded-core/scripts/buildhistory-diff . HEAD^
    Changes to images/qemux86_64/glibc/core-image-minimal (files-in-image.txt):
@@ -389,7 +395,9 @@ might be significant in human-readable form. Here is an example::
 .. note::
 
    The ``buildhistory-diff`` tool requires the ``GitPython``
-   package. Be sure to install it using Pip3 as follows::
+   package. Be sure to install it using Pip3 as follows:
+
+   .. code-block:: console
 
          $ pip3 install GitPython --user
 

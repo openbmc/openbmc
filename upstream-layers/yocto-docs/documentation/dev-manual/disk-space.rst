@@ -31,7 +31,9 @@ multiple cache files for a given package, consuming a substantial amount of
 disk space. However, only the most recent ones are likely to be reused.
 
 The following command is a quick way to purge all the cache files which
-haven't been used for a least a specified number of days::
+haven't been used for a least a specified number of days:
+
+.. code-block:: console
 
    $ find build/sstate-cache -type f -mtime +$DAYS -delete
 
@@ -47,7 +49,9 @@ architecture, and also to remove files that it considers unreachable by
 exploring a set of build configurations. However, this command
 requires a full build environment to be available and doesn't work well
 covering multiple releases. It won't work either on limited environments
-such as BSD based NAS::
+such as BSD based NAS:
+
+.. code-block:: console
 
    $ sstate-cache-management.py --remove-duplicated --cache-dir=sstate-cache
 

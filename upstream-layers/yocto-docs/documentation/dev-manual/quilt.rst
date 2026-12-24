@@ -32,13 +32,17 @@ Follow these general steps:
 
 #. *Create a New Patch:* Before modifying source code, you need to
    create a new patch. To create a new patch file, use ``quilt new`` as
-   below::
+   below:
+
+   .. code-block:: console
 
       $ quilt new my_changes.patch
 
 #. *Notify Quilt and Add Files:* After creating the patch, you need to
    notify Quilt about the files you plan to edit. You notify Quilt by
-   adding the files to the patch you just created::
+   adding the files to the patch you just created:
+
+   .. code-block:: console
 
       $ quilt add file1.c file2.c file3.c
 
@@ -47,7 +51,9 @@ Follow these general steps:
 
 #. *Test Your Changes:* Once you have modified the source code, the
    easiest way to test your changes is by calling the :ref:`ref-tasks-compile`
-   task as shown in the following example::
+   task as shown in the following example:
+
+   .. code-block:: console
 
       $ bitbake -c compile -f package
 
@@ -67,7 +73,9 @@ Follow these general steps:
 
 #. *Generate the Patch:* Once your changes work as expected, you need to
    use Quilt to generate the final patch that contains all your
-   modifications::
+   modifications:
+
+   .. code-block:: console
 
       $ quilt refresh
 

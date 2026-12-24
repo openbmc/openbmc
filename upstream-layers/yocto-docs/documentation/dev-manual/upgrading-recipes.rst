@@ -59,19 +59,25 @@ The following steps describe how to set up the AUH utility:
 #. *Make Sure Git is Configured:* The AUH utility requires Git to be
    configured because AUH uses Git to save upgrades. Thus, you must have
    Git user and email configured. The following command shows your
-   configurations::
+   configurations:
+
+   .. code-block:: console
 
       $ git config --list
 
    If you do not have the user and
-   email configured, you can use the following commands to do so::
+   email configured, you can use the following commands to do so:
+
+   .. code-block:: console
 
       $ git config --global user.name some_name
       $ git config --global user.email username@domain.com
 
 #. *Clone the AUH Repository:* To use AUH, you must clone the repository
    onto your development host. The following command uses Git to create
-   a local copy of the repository on your system::
+   a local copy of the repository on your system:
+
+   .. code-block:: console
 
       $ git clone https://git.yoctoproject.org/auto-upgrade-helper
       Cloning into 'auto-upgrade-helper'... remote: Counting objects: 768, done.
@@ -87,7 +93,9 @@ The following steps describe how to set up the AUH utility:
 #. *Create a Dedicated Build Directory:* Create a new :term:`bitbake:Setup` with
    ``bitbake-setup`` or manually run the :ref:`structure-core-script`
    script to create a fresh :term:`Build Directory` that you use exclusively
-   for running the AUH utility::
+   for running the AUH utility:
+
+   .. code-block:: console
 
       $ source layers/openembedded-core/oe-init-build-env your_AUH_build_directory
 
@@ -129,7 +137,9 @@ The following steps describe how to set up the AUH utility:
 
 
 #. *Optionally Start a vncserver:* If you are running in a server
-   without an X11 session, you need to start a vncserver::
+   without an X11 session, you need to start a vncserver:
+
+   .. code-block:: console
 
       $ vncserver :1
       $ export DISPLAY=:1
@@ -154,38 +164,52 @@ The following steps describe how to set up the AUH utility:
 This next set of examples describes how to use the AUH:
 
 -  *Upgrading a Specific Recipe:* To upgrade a specific recipe, use the
-   following form::
+   following form:
+
+   .. code-block:: console
 
       $ upgrade-helper.py recipe_name
 
-   For example, this command upgrades the ``xmodmap`` recipe::
+   For example, this command upgrades the ``xmodmap`` recipe:
+
+   .. code-block:: console
 
       $ upgrade-helper.py xmodmap
 
 -  *Upgrading a Specific Recipe to a Particular Version:* To upgrade a
-   specific recipe to a particular version, use the following form::
+   specific recipe to a particular version, use the following form:
+
+   .. code-block:: console
 
       $ upgrade-helper.py recipe_name -t version
 
-   For example, this command upgrades the ``xmodmap`` recipe to version 1.2.3::
+   For example, this command upgrades the ``xmodmap`` recipe to version 1.2.3:
+
+   .. code-block:: console
 
       $ upgrade-helper.py xmodmap -t 1.2.3
 
 -  *Upgrading all Recipes to the Latest Versions and Suppressing Email
    Notifications:* To upgrade all recipes to their most recent versions
-   and suppress the email notifications, use the following command::
+   and suppress the email notifications, use the following command:
+
+   .. code-block:: console
 
       $ upgrade-helper.py all
 
 -  *Upgrading all Recipes to the Latest Versions and Send Email
    Notifications:* To upgrade all recipes to their most recent versions
    and send email messages to maintainers for each attempted recipe as
-   well as a status email, use the following command::
+   well as a status email, use the following command:
+
+   .. code-block:: console
 
       $ upgrade-helper.py -e all
 
 Once you have run the AUH utility, you can find the results in the AUH
-:term:`Build Directory`::
+:term:`Build Directory`:
+
+.. code-block:: text
 
    ${BUILDDIR}/upgrade-helper/timestamp
 
@@ -210,13 +234,17 @@ section in the Yocto Project Application Development and the Extensible
 Software Development Kit (eSDK) Manual.
 
 To see all the command-line options available with ``devtool upgrade``,
-use the following help command::
+use the following help command:
+
+.. code-block:: console
 
    $ devtool upgrade -h
 
 If you want to find out what version a recipe is currently at upstream
 without any attempt to upgrade your local version of the recipe, you can
-use the following command::
+use the following command:
+
+.. code-block:: console
 
    $ devtool latest-version recipe_name
 
@@ -242,12 +270,16 @@ could add it easily using the
 ":ref:`bitbake-layers <bsp-manual/bsp:creating a new bsp layer using the \`\`bitbake-layers\`\` script>`"
 script. For example, suppose you use the ``nano.bb`` recipe from the
 ``meta-oe`` layer in the ``meta-openembedded`` repository. For this
-example, assume that the layer has been cloned into following area::
+example, assume that the layer has been cloned into following area:
+
+.. code-block:: text
 
    /home/user/bitbake-builds/layers/meta-openembedded
 
 The following command from your :term:`Build Directory` adds the layer to
-your build configuration (i.e. ``${BUILDDIR}/conf/bblayers.conf``)::
+your build configuration (i.e. ``${BUILDDIR}/conf/bblayers.conf``):
+
+.. code-block:: console
 
    $ bitbake-layers add-layer /home/user/bitbake-builds/layers/meta-openembedded/meta-oe
    NOTE: Starting bitbake server...
@@ -261,7 +293,9 @@ your build configuration (i.e. ``${BUILDDIR}/conf/bblayers.conf``)::
 For this example, assume that the ``nano.bb`` recipe that
 is upstream has a 2.9.3 version number. However, the version in the
 local repository is 2.7.4. The following command from your build
-directory automatically upgrades the recipe for you::
+directory automatically upgrades the recipe for you:
+
+.. code-block:: console
 
    $ devtool upgrade nano -V 2.9.3
    NOTE: Starting bitbake server...
@@ -286,7 +320,9 @@ directory automatically upgrades the recipe for you::
    ``devtool upgrade`` to upgrade the recipe to the most recent version.
 
 Continuing with this example, you can use ``devtool build`` to build the
-newly upgraded recipe::
+newly upgraded recipe:
+
+.. code-block:: console
 
    $ devtool build nano
    NOTE: Starting bitbake server...
@@ -311,7 +347,9 @@ and submit commits for the changes generated by the upgrade process.
 
 Once the tree is clean, you can clean things up in this example with the
 following command from the ``${BUILDDIR}/workspace/sources/nano``
-directory::
+directory:
+
+.. code-block:: console
 
    $ devtool finish nano meta-oe
    NOTE: Starting bitbake server...

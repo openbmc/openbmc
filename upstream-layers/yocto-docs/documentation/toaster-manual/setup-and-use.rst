@@ -1,6 +1,4 @@
 .. SPDX-License-Identifier: CC-BY-SA-2.0-UK
-.. Set default pygment highlighting to 'shell' for this document
-.. highlight:: shell
 
 ****************************
 Setting Up and Using Toaster
@@ -15,16 +13,22 @@ Toaster`" chapter, you are ready to start
 Toaster.
 
 Navigate to the root of your
-:term:`Source Directory` (e.g. ``poky``)::
+:term:`Source Directory` (e.g. ``poky``):
+
+.. code-block:: console
 
    $ cd poky
 
-Once in that directory, source the build environment script::
+Once in that directory, source the build environment script:
+
+.. code-block:: console
 
    $ source oe-init-build-env
 
 Next, from the :term:`Build Directory` (e.g. ``poky/build``), start Toaster
-using this command::
+using this command:
+
+.. code-block:: console
 
    $ source toaster start
 
@@ -33,7 +37,9 @@ as explained in section
 ":ref:`toaster-manual/setup-and-use:using the toaster web interface`".
 
 To access the Toaster web interface, open your favorite browser and
-enter the following::
+enter the following:
+
+.. code-block:: text
 
    http://127.0.0.1:8000
 
@@ -42,7 +48,9 @@ Setting a Different Port
 
 By default, Toaster starts on port 8000. You can use the ``WEBPORT``
 parameter to set a different port. For example, the following command
-sets the port to "8400"::
+sets the port to "8400":
+
+.. code-block:: console
 
    $ source toaster start webport=8400
 
@@ -69,7 +77,9 @@ Toaster environment. Before closing the environment, however, you should
 allow a few minutes to ensure the complete transfer of its BitBake build
 statistics to the Toaster database. If you have a separate Toaster web
 server instance running, you can watch this command-line build's
-progress and examine the results as soon as they are posted::
+progress and examine the results as soon as they are posted:
+
+.. code-block:: console
 
    $ source toaster start noweb
    $ bitbake target
@@ -87,7 +97,9 @@ disabled. Doing so is useful for the following:
 -  Allowing only local command-line builds to be captured into the
    Toaster database.
 
-Use the following command to set up Toaster without a build server::
+Use the following command to set up Toaster without a build server:
+
+.. code-block:: console
 
    $ source toaster start nobuild webport=port
 
@@ -101,11 +113,15 @@ to the network, specifically the IP address that your NIC uses to
 connect to the network. You can also bind to all IP addresses the
 computer supports by using the shortcut "0.0.0.0:port".
 
-The following example binds to all IP addresses on the host::
+The following example binds to all IP addresses on the host:
+
+.. code-block:: console
 
    $ source toaster start webport=0.0.0.0:8400
 
-This example binds to a specific IP address on the host's NIC::
+This example binds to a specific IP address on the host's NIC:
+
+.. code-block:: console
 
    $ source toaster start webport=192.168.1.1:8400
 
@@ -147,13 +163,17 @@ superuser by following these steps:
 #. If you used ``pip3``, which is recommended, to set up the Toaster
    system dependencies, you need be sure the local user path is in your
    ``PATH`` list. To append the pip3 local user path, use the following
-   command::
+   command:
+
+   .. code-block:: console
 
       $ export PATH=$PATH:$HOME/.local/bin
 
 #. From the directory containing the Toaster database, which by default
    is the :term:`Build Directory`, invoke the ``createsuperuser`` command from
-   ``manage.py``::
+   ``manage.py``:
+
+   .. code-block:: console
 
       $ cd poky/build
       $ ../bitbake/lib/toaster/manage.py createsuperuser
@@ -167,14 +187,18 @@ superuser by following these steps:
 #. Django prompts you to re-enter your password for verification.
 
 After completing these steps, the following confirmation message
-appears::
+appears:
+
+.. code-block:: text
 
    Superuser created successfully.
 
 Creating a superuser allows you to access the Django administration
 interface through a browser. The URL for this interface is the same as
 the URL used for the Toaster instance with "/admin" on the end. For
-example, if you are running Toaster locally, use the following URL::
+example, if you are running Toaster locally, use the following URL:
+
+.. code-block:: text
 
    http://127.0.0.1:8000/admin
 
@@ -209,16 +233,22 @@ Be sure you meet the following requirements:
 
 -  Use the Mysql database server.
 
--  If you are using Ubuntu, run the following::
+-  If you are using Ubuntu, run the following:
+
+   .. code-block:: console
 
       $ sudo apt install apache2 libapache2-mod-wsgi-py3 mysql-server python3-pip libmysqlclient-dev
 
 -  If you are using Fedora or a RedHat distribution, run the
-   following::
+   following:
+
+   .. code-block:: console
 
       $ sudo dnf install httpd python3-mod_wsgi python3-pip mariadb-server mariadb-devel python3-devel
 
--  If you are using openSUSE, run the following::
+-  If you are using openSUSE, run the following:
+
+   .. code-block:: console
 
       $ sudo zypper install apache2 apache2-mod_wsgi-python3 python3-pip mariadb mariadb-client python3-devel
 
@@ -228,19 +258,25 @@ Installation
 Perform the following steps to install Toaster:
 
 #.  Create toaster user and set its home directory to
-    ``/var/www/toaster``::
+    ``/var/www/toaster``:
+
+    .. code-block:: console
 
       $ sudo /usr/sbin/useradd toaster -md /var/www/toaster -s /bin/false
       $ sudo su - toaster -s /bin/bash
 
 #.  Checkout a copy of ``poky`` into the web server directory. You will
-    be using ``/var/www/toaster``::
+    be using ``/var/www/toaster``:
+
+    .. code-block:: console
 
       $ git clone https://git.yoctoproject.org/poky
       $ git checkout &DISTRO_NAME_NO_CAP;
 
 #.  Install Toaster dependencies using the ``--user`` flag which keeps the
-    Python packages isolated from your system-provided packages::
+    Python packages isolated from your system-provided packages:
+
+    .. code-block:: console
 
       $ cd /var/www/toaster/
       $ pip3 install --user -r ./poky/bitbake/toaster-requirements.txt
@@ -287,7 +323,9 @@ Perform the following steps to install Toaster:
 
          STATIC_ROOT = '/var/www/toaster/static_files/'
 
-#.  Add the database and user to the ``mysql`` server defined earlier::
+#.  Add the database and user to the ``mysql`` server defined earlier:
+
+    .. code-block:: console
 
       $ mysql -u root -p
       mysql> CREATE DATABASE toaster_data;
@@ -296,7 +334,9 @@ Perform the following steps to install Toaster:
       mysql> quit
 
 #.  Get Toaster to create the database schema, default data, and gather
-    the statically-served files::
+    the statically-served files:
+
+    .. code-block:: console
 
       $ cd /var/www/toaster/poky/
       $ ./bitbake/lib/toaster/manage.py migrate
@@ -320,12 +360,16 @@ Perform the following steps to install Toaster:
     the location of the Toaster :term:`Build Directory`. The Toaster
     root directory ``TOASTER_DIR`` determines where the Toaster build
     directory is created on the file system. In the example above,
-    ``TOASTER_DIR`` is set as follows::
+    ``TOASTER_DIR`` is set as follows:
+
+    .. code-block:: text
 
        /var/www/toaster/poky
 
 
-    This setting causes the Toaster :term:`Build Directory` to be::
+    This setting causes the Toaster :term:`Build Directory` to be:
+
+    .. code-block:: text
 
        /var/www/toaster/poky/build
 
@@ -341,7 +385,9 @@ Perform the following steps to install Toaster:
     from the Layer Index is complete.
 
     To start the default Toaster Django web server with the Toaster
-    database now in Mysql, use the standard start commands::
+    database now in Mysql, use the standard start commands:
+
+    .. code-block:: console
 
       $ source oe-init-build-env
       $ source toaster start
@@ -352,16 +398,22 @@ Perform the following steps to install Toaster:
 
 #.  Add an Apache configuration file for Toaster to your Apache web
     server's configuration directory. If you are using Ubuntu or Debian,
-    put the file here::
+    put the file here:
+
+    .. code-block:: text
 
       /etc/apache2/conf-available/toaster.conf
 
 
-    If you are using Fedora or RedHat, put it here::
+    If you are using Fedora or RedHat, put it here:
+
+    .. code-block:: text
 
       /etc/httpd/conf.d/toaster.conf
 
-    If you are using openSUSE, put it here::
+    If you are using openSUSE, put it here:
+
+    .. code-block:: text
 
       /etc/apache2/conf.d/toaster.conf
 
@@ -394,25 +446,31 @@ Perform the following steps to install Toaster:
 
 
     If you are using Ubuntu or Debian, you will need to enable the config and
-    module for Apache::
+    module for Apache:
+
+    .. code-block:: console
 
       $ sudo a2enmod wsgi
       $ sudo a2enconf toaster
       $ chmod +x bitbake/lib/toaster/toastermain/wsgi.py
 
     Finally, restart Apache to make sure all new configuration is loaded. For Ubuntu,
-    Debian, and openSUSE use::
+    Debian, and openSUSE use:
+
+    .. code-block:: console
 
       $ sudo service apache2 restart
 
-    For Fedora and RedHat use::
+    For Fedora and RedHat use:
+
+    .. code-block:: console
 
       $ sudo service httpd restart
 
 #.  Prepare the systemd service to run Toaster builds. Here is a sample
     configuration file for the service:
 
-    .. code-block:: ini
+    .. code-block:: systemd
 
       [Unit]
       Description=Toaster runbuilds
@@ -429,7 +487,9 @@ Perform the following steps to install Toaster:
 
     Prepare the ``runbuilds-service.sh`` script that you need to place in the
     ``/var/www/toaster/poky/bitbake/lib/toaster/`` directory by setting
-    up executable permissions::
+    up executable permissions:
+
+    .. code-block:: shell
 
       #!/bin/bash
 
@@ -441,12 +501,16 @@ Perform the following steps to install Toaster:
       source ../bitbake/bin/toaster $1 noweb
       [ "$1" == 'start' ] && /bin/bash
 
-#.  Run the service::
+#.  Run the service:
+
+    .. code-block:: console
 
        $ sudo service runbuilds start
 
     Since the service is running in a detached screen session, you can
-    attach to it using this command::
+    attach to it using this command:
+
+    .. code-block:: console
 
        $ sudo su - toaster
        $ screen -rS runbuilds

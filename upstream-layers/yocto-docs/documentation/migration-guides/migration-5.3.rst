@@ -81,16 +81,22 @@ How to make those adjustments without tedious manual editing
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The following sed command can be used to remove S = "${WORKDIR}/git
-across a whole layer::
+across a whole layer:
+
+.. code-block:: console
 
    $ sed -i "/^S = \"\${WORKDIR}\/git\"/d" `find . -name '*.bb' -o -name '*.inc' -o -name '*.bbclass'`
 
 Then, the following command can tweak the remaining :term:`S` assignments to
-refer to :term:`UNPACKDIR` instead of :term:`WORKDIR`::
+refer to :term:`UNPACKDIR` instead of :term:`WORKDIR`:
+
+.. code-block:: console
 
    $ sed -i "s/^S = \"\${WORKDIR}\//S = \"\${UNPACKDIR}\//g" `find . -name '*.bb' -o -name '*.inc' -o -name '*.bbclass'`
 
-The first change can introduce a lot of consecutive empty lines, so those can be removed with::
+The first change can introduce a lot of consecutive empty lines, so those can be removed with:
+
+.. code-block:: console
 
    $ sed -i -z -E 's/([ \t\f\v\r]*\n){3,}/\n\n/g' `find . -name '*.bb' -o -name '*.inc'`
 
@@ -108,7 +114,9 @@ Space around equal assignment
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 A new warning is now printed when there are no whitespaces around an ``=``
-assignment in recipes::
+assignment in recipes:
+
+.. code-block:: text
 
    <filename>:<line number> has a lack of whitespace around the assignment: '<assignment>'
 
@@ -310,11 +318,15 @@ The following classes have been removed in this release:
          KERNEL_CLASSES += "kernel-fit-extra-artifacts"
 
    #. Use the specific FIT image recipe rather than the base kernel recipe.
-      For example, instead of::
+      For example, instead of:
+
+      .. code-block:: console
 
          $ bitbake linux-yocto
 
-      the FIT image is now build by::
+      the FIT image is now build by:
+
+      .. code-block:: console
 
          $ bitbake linux-yocto-fitimage
 

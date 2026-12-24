@@ -20,7 +20,9 @@ each of those targets on a separate buildbot worker. To understand the
 configuration, you need to look at the entry on ``config.json`` file
 within the :yocto_git:`yocto-autobuilder-helper </yocto-autobuilder-helper>`
 repository. The targets are defined in the ``overrides`` section, a quick
-example could be ``qemux86-64`` which looks like::
+example could be ``qemux86-64`` which looks like:
+
+.. code-block:: json
 
    "qemux86-64" : {
          "MACHINE" : "qemux86-64",
@@ -30,10 +32,12 @@ example could be ``qemux86-64`` which looks like::
                      "IMAGE_FSTYPES:append = ' wic wic.bmap'"
                     ]
         }
-   },
+   }
 
 And to expand that, you need the ``arch-qemu`` entry from
-the ``templates`` section, which looks like::
+the ``templates`` section, which looks like:
+
+.. code-block:: json
 
    "arch-qemu" : {
          "BUILDINFO" : true,
@@ -52,7 +56,7 @@ the ``templates`` section, which looks like::
                "EXTRACMDS" : ["${SCRIPTSDIR}/checkvnc; DISPLAY=:1 oe-selftest ${HELPERSTMACHTARGS} -j 15"],
                "ADDLAYER" : ["${BUILDDIR}/../meta-selftest"]
          }
-   },
+   }
 
 Combining these two entries you can see that ``qemux86-64`` is a three step
 build where ``bitbake BBTARGETS`` would be run, then ``bitbake SANITYTARGETS``
@@ -276,18 +280,24 @@ The standard ``config.json`` minimally attempts to allow substitution of
 the paths. The Helper script repository includes a
 ``local-example.json`` file to show how you could override these from a
 separate configuration file. Pass the following into the environment of
-the Autobuilder::
+the Autobuilder:
+
+.. code-block:: console
 
    $ ABHELPER_JSON="config.json local-example.json"
 
 As another example, you could also pass the following into the
-environment::
+environment:
+
+.. code-block:: console
 
    $ ABHELPER_JSON="config.json /some/location/local.json"
 
 One issue users often run into is validation of the ``config.json`` files. A
 tip for minimizing issues from invalid JSON files is to use a Git
 ``pre-commit-hook.sh`` script to verify the JSON file before committing
-it. Create a symbolic link as follows::
+it. Create a symbolic link as follows:
+
+.. code-block:: console
 
    $ ln -s ../../scripts/pre-commit-hook.sh .git/hooks/pre-commit

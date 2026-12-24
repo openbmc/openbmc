@@ -134,6 +134,38 @@ Note that only "absolute" paths (starting with a '/') are allowed. The root
 directory of that path is documentation/, that is, :doc:`/bsp-manual/index`
 points at documentation/bsp-manual/index.rst.
 
+### Code blocks
+
+A code block is highlighted as BitBake unless it says otherwise, because
+most of the code in the manuals is BitBake metadata. That includes a
+literal block, the indented block that follows a paragraph ending in
+`::`:
+
+    Add the following to your ``local.conf`` file::
+
+       IMAGE_INSTALL:append = " strace"
+
+A block of anything else states its language with the `code-block`
+directive:
+
+    .. code-block:: console
+
+       $ bitbake core-image-minimal
+
+The language is the short name of a lexer from the
+[Pygments lexer list](https://pygments.org/docs/lexers/). Use the
+language the block actually is, not the one it resembles. A session with
+a prompt is `console`, a script without one is `shell`, and a listing of
+paths or program output is `text`.
+
+If the BitBake lexer cannot read a valid BitBake block, show it as `text`
+and say why in a comment above it, so it can be switched back once the
+lexer is fixed:
+
+    .. Shown as text: the Pygments BitBake lexer misreads this block.
+
+    .. code-block:: text
+
 ## Adding screenshots
 
 The preferred format for adding screenshots is

@@ -478,7 +478,9 @@ The ``install-buildtools`` script is the easiest of the three methods by
 which you can get these tools. It downloads a pre-built :term:`buildtools`
 installer and automatically installs the tools for you:
 
-#. Execute the ``install-buildtools`` script. Here is an example::
+#. Execute the ``install-buildtools`` script. Here is an example:
+
+   .. code-block:: console
 
       $ cd /path/to/bitbake-builds
       $ ./layers/openembedded-core/scripts/install-buildtools \
@@ -493,26 +495,34 @@ installer and automatically installs the tools for you:
    installation is functional.
 
    To avoid the need of ``sudo`` privileges, the ``install-buildtools``
-   script will by default tell the installer to install in::
+   script will by default tell the installer to install in:
+
+   .. code-block:: text
 
       /path/to/bitbake-builds/buildtools
 
    If your host development system needs the additional tools provided
    in the :term:`buildtools-extended` tarball, you can instead execute the
-   ``install-buildtools`` script with the default parameters::
+   ``install-buildtools`` script with the default parameters:
+
+   .. code-block:: console
 
       $ cd /path/to/bitbake-builds
       $ ./layers/openembedded-core/scripts/install-buildtools
 
    Alternatively if your host development system has a broken ``make``
    version such that you only need a known good version of ``make``,
-   you can use the ``--make-only`` option::
+   you can use the ``--make-only`` option:
+
+   .. code-block:: console
 
       $ cd /path/to/bitbake-builds
       $ ./layers/openembedded-core/scripts/install-buildtools --make-only
 
 #. Source the tools environment setup script by using a command like the
-   following::
+   following:
+
+   .. code-block:: console
 
       $ source /path/to/bitbake-builds/buildtools/environment-setup-x86_64-pokysdk-linux
 
@@ -536,15 +546,21 @@ steps:
    and to :term:`buildtools`, :term:`buildtools-extended` or :term:`buildtools-make`.
 
 #. Execute the installation script. Here is an example for the
-   traditional installer::
+   traditional installer:
+
+   .. code-block:: console
 
       $ sh ~/Downloads/x86_64-buildtools-nativesdk-standalone-&DISTRO;.sh
 
-   Here is an example for the extended installer::
+   Here is an example for the extended installer:
+
+   .. code-block:: console
 
       $ sh ~/Downloads/x86_64-buildtools-extended-nativesdk-standalone-&DISTRO;.sh
 
-   An example for the make-only installer::
+   An example for the make-only installer:
+
+   .. code-block:: console
 
       $ sh ~/Downloads/x86_64-buildtools-make-nativesdk-standalone-&DISTRO;.sh
 
@@ -553,7 +569,9 @@ steps:
    ``/home/your-username/buildtools``
 
 #. As instructed by the installer script, you will have to source the tools
-   environment setup script::
+   environment setup script:
+
+   .. code-block:: console
 
       $ source /home/your_username/buildtools/environment-setup-x86_64-pokysdk-linux
 
@@ -581,15 +599,21 @@ installer:
    your build environment with the setup script
    (:ref:`structure-core-script`).
 
-#. Run the BitBake command to build the tarball::
+#. Run the BitBake command to build the tarball:
+
+   .. code-block:: console
 
       $ bitbake buildtools-tarball
 
-   or to build the extended tarball::
+   or to build the extended tarball:
+
+   .. code-block:: console
 
       $ bitbake buildtools-extended-tarball
 
-   or to build the make-only tarball::
+   or to build the make-only tarball:
+
+   .. code-block:: console
 
       $ bitbake buildtools-make-tarball
 
@@ -607,15 +631,21 @@ installer:
    does not meet the Git, tar, or Python (or gcc) requirements.
 
 #. On this machine, run the ``.sh`` file to install the tools. Here is an
-   example for the traditional installer::
+   example for the traditional installer:
+
+   .. code-block:: console
 
       $ sh ~/Downloads/x86_64-buildtools-nativesdk-standalone-&DISTRO;.sh
 
-   For the extended installer::
+   For the extended installer:
+
+   .. code-block:: console
 
       $ sh ~/Downloads/x86_64-buildtools-extended-nativesdk-standalone-&DISTRO;.sh
 
-   And for the make-only installer::
+   And for the make-only installer:
+
+   .. code-block:: console
 
       $ sh ~/Downloads/x86_64-buildtools-make-nativesdk-standalone-&DISTRO;.sh
 
@@ -624,7 +654,9 @@ installer:
    ``/home/your_username/buildtools``
 
 #. Source the tools environment setup script by using a command like the
-   following::
+   following:
+
+   .. code-block:: console
 
       $ source /home/your_username/buildtools/environment-setup-x86_64-poky-linux
 

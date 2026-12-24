@@ -474,13 +474,6 @@ the end user utilizes the released build system to build an image, the
 development organization's layers are included in the :ref:`structure-build-conf-bblayers.conf` file
 automatically::
 
-   # POKY_BBLAYERS_CONF_VERSION is increased each time build/conf/bblayers.conf
-   # changes incompatibly
-   POKY_BBLAYERS_CONF_VERSION = "2"
-
-   BBPATH = "${TOPDIR}"
-   BBFILES ?= ""
-
    BBLAYERS ?= " \
      ##OEROOT##/meta \
      ##OEROOT##/../meta-yocto/meta-poky \

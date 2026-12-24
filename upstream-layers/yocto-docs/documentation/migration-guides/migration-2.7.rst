@@ -18,7 +18,7 @@ The following changes have been made to BitBake:
    indentation. If found, BitBake produces a warning.
 
 -  BitBake now checks
-   :term:`BBFILE_COLLECTIONS` for duplicate
+   ``BBFILE_COLLECTIONS`` for duplicate
    entries and triggers an error if any are found.
 
 .. _migration-2.7-eclipse-support-dropped:

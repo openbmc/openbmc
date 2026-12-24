@@ -116,7 +116,9 @@ Changes to Scripts
 The following changes to scripts took place:
 
 -  ``oe-find-native-sysroot``: The usage for the
-   ``oe-find-native-sysroot`` script has changed to the following::
+   ``oe-find-native-sysroot`` script has changed to the following:
+
+   .. code-block:: console
 
       $ . oe-find-native-sysroot recipe
 
@@ -125,7 +127,9 @@ The following changes to scripts took place:
    was not necessary to provide the script with the command.
 
 -  ``oe-run-native``: The usage for the ``oe-run-native`` script has
-   changed to the following::
+   changed to the following:
+
+   .. code-block:: console
 
       $ oe-run-native native_recipe tool
 

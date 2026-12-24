@@ -102,7 +102,9 @@ details.
 
       This script can be stopped by pressing Control + C.
 
-   #.  Then, start a heavy-load build, for example::
+   #.  Then, start a heavy-load build, for example:
+
+       .. code-block:: console
 
           $ bitbake virtual/kernel -c compile -f
 
@@ -140,7 +142,9 @@ details.
    This variable will limit the number of threads :term:`BitBake` will start
    by monitoring the current CPU load of the host system. :term:`BitBake` will
    print the following when the limit set by :term:`BB_LOADFACTOR_MAX` is
-   reached::
+   reached:
+
+   .. code-block:: text
 
       Load average limiting set to True as load average: 0.7188262939453125 - using 37/64 bitbake threads
 

@@ -87,7 +87,9 @@ it always depends upon the paths it is built in.
    classes, etc.
 
 To run our automated selftest, as we use in our CI on the Autobuilder, you can
-run::
+run:
+
+.. code-block:: console
 
    $ oe-selftest -r reproducible.ReproducibleTests.test_reproducible_builds
 

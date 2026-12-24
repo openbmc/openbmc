@@ -11,7 +11,9 @@ message that is shown when setting up the build. This can be done by
 creating one or more template configuration directories in your
 custom distribution layer.
 
-This can be done by using ``bitbake-layers save-build-conf``::
+This can be done by using ``bitbake-layers save-build-conf``:
+
+.. code-block:: console
 
    $ bitbake-layers save-build-conf ../../meta-alex/ test-1
    NOTE: Starting bitbake server...
@@ -25,7 +27,9 @@ replaces site-specific paths in :ref:`structure-build-conf-bblayers.conf` with `
 the config files into a specified layer under a specified template name.
 
 To use those saved templates as a starting point for a build, users should point
-to one of them with :term:`TEMPLATECONF` environment variable::
+to one of them with :term:`TEMPLATECONF` environment variable:
+
+.. code-block:: shell
 
    TEMPLATECONF=/srv/bitbake-builds/layers/meta-alex/conf/templates/test-1 . /srv/bitbake-builds/layers/openembedded-core/oe-init-build-env build-try-test-1
 
@@ -37,7 +41,9 @@ configuration information that ultimately ends up in the
 If :term:`TEMPLATECONF` is not set, the default value is obtained
 from ``.templateconf`` file that is read from the same directory as
 ``oe-init-build-env`` script. For the Poky reference distribution this
-would be::
+would be:
+
+.. code-block:: shell
 
    TEMPLATECONF=${TEMPLATECONF:-meta/conf/templates/default}
 

@@ -113,7 +113,9 @@ the following types of tests:
    ensure we have no single point of failure and can ensure the
    different distros work effectively.
 
--  *eSDK Testing:* Image tests initiated through the following command::
+-  *eSDK Testing:* Image tests initiated through the following command:
+
+   .. code-block:: console
 
       $ bitbake image -c testsdkext
 
@@ -124,7 +126,9 @@ the following types of tests:
    :ref:`OpenEmbedded Self test (oe-selftest) <ref-manual/release-process:Testing and Quality Assurance>`. We test oe-selftest on each of the main distributions
    we support.
 
--  *Image Testing:* Image tests initiated through the following command::
+-  *Image Testing:* Image tests initiated through the following command:
+
+   .. code-block:: console
 
       $ bitbake image -c testimage
 
@@ -146,7 +150,9 @@ the following types of tests:
    ":yocto_wiki:`Ptest </Ptest>`" Wiki page for more
    information on Ptest.
 
--  *SDK Testing:* Image tests initiated through the following command::
+-  *SDK Testing:* Image tests initiated through the following command:
+
+   .. code-block:: console
 
       $ bitbake image -c testsdk
 
@@ -175,21 +181,29 @@ Tests map into the codebase as follows:
 
    Some of these tests run the ``bitbake`` command, so ``bitbake/bin``
    must be added to the ``PATH`` before running ``bitbake-selftest``.
-   From within the BitBake repository, run the following::
+   From within the BitBake repository, run the following:
+
+   .. code-block:: console
 
       $ export PATH=$PWD/bin:$PATH
 
-   After that, you can run the selftest script::
+   After that, you can run the selftest script:
+
+   .. code-block:: console
 
       $ bitbake-selftest
 
    The default output is quiet and just prints a summary of what was
-   run. To see more information, there is a verbose option::
+   run. To see more information, there is a verbose option:
+
+   .. code-block:: console
 
       $ bitbake-selftest -v
 
    To skip tests that access the Internet, use the ``BB_SKIP_NETTESTS``
-   variable when running ``bitbake-selftest`` as follows::
+   variable when running ``bitbake-selftest`` as follows:
+
+   .. code-block:: console
 
       $ BB_SKIP_NETTESTS=yes bitbake-selftest
 
@@ -197,12 +211,16 @@ Tests map into the codebase as follows:
    which are mostly necessary to test the fetcher modules. To specify
    individual test modules to run, append the test module name to the
    ``bitbake-selftest`` command. For example, to specify the tests for
-   ``bb.tests.data.DataExpansions``, run::
+   ``bb.tests.data.DataExpansions``, run:
+
+   .. code-block:: console
 
       $ bitbake-selftest bb.tests.data.DataExpansions
 
    You can also specify individual tests by defining the full name and module
-   plus the class path of the test, for example::
+   plus the class path of the test, for example:
+
+   .. code-block:: console
 
       $ bitbake-selftest bb.tests.data.DataExpansions.test_one_var
 
@@ -226,23 +244,31 @@ Tests map into the codebase as follows:
    -  The code for the tests resides in
       ``meta/lib/oeqa/selftest/cases/``.
 
-   -  To run all the tests, enter the following command::
+   -  To run all the tests, enter the following command:
+
+      .. code-block:: console
 
          $ oe-selftest -a
 
    -  To run a specific test, use the following command form where
-      ``testname`` is the name of the specific test::
+      ``testname`` is the name of the specific test:
+
+      .. code-block:: console
 
          $ oe-selftest -r <testname>
 
       For example, the following command would run the ``tinfoil``
-      ``getVar`` API test::
+      ``getVar`` API test:
+
+      .. code-block:: console
 
          $ oe-selftest -r tinfoil.TinfoilTests.test_getvar
 
       It is also possible to run a set
       of tests. For example the following command will run all of the
-      ``tinfoil`` tests::
+      ``tinfoil`` tests:
+
+      .. code-block:: console
 
          $ oe-selftest -r tinfoil
 
@@ -257,7 +283,9 @@ Tests map into the codebase as follows:
 
          IMAGE_CLASSES += "testimage"
 
-   -  Run the tests using the following command form::
+   -  Run the tests using the following command form:
+
+      .. code-block:: console
 
          $ bitbake image -c testimage
 
@@ -268,7 +296,9 @@ Tests map into the codebase as follows:
 
    -  The code for these tests resides in ``meta/lib/oeqa/sdk/cases/``.
 
-   -  Run the test using the following command form::
+   -  Run the test using the following command form:
+
+      .. code-block:: console
 
          $ bitbake image -c testsdk
 
@@ -279,7 +309,9 @@ Tests map into the codebase as follows:
 
    -  The code for these tests resides in ``meta/lib/oeqa/sdkext/cases/``.
 
-   -  To run the tests, use the following command form::
+   -  To run the tests, use the following command form:
+
+      .. code-block:: console
 
          $ bitbake image -c testsdkext
 
@@ -290,7 +322,9 @@ Tests map into the codebase as follows:
 
    -  The code for these tests resides in ``meta/lib/oeqa/buildperf``.
 
-   -  To run the tests, use the following command form::
+   -  To run the tests, use the following command form:
+
+      .. code-block:: console
 
          $ oe-build-perf-test <options>
 
@@ -492,7 +526,9 @@ working correctly. The test would only run if Python3 is installed in the SDK.
 
 The performance tests usually measure how long operations take and the
 resource utilization as that happens. An example from
-``meta/lib/oeqa/buildperf/test_basic.py`` contains the following::
+``meta/lib/oeqa/buildperf/test_basic.py`` contains the following:
+
+.. code-block:: python
 
    class Test3(BuildPerfTestCase):
       def test3(self):

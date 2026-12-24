@@ -370,7 +370,9 @@ your Yocto Project build host:
    <https://learn.microsoft.com/en-us/windows/wsl/install-on-server>`__.
 
    To check which build version you are running, you may open a command
-   prompt on Windows and execute the command "ver"::
+   prompt on Windows and execute the command "ver":
+
+   .. code-block:: doscon
 
       C:\Users\myuser> ver
 
@@ -387,7 +389,9 @@ your Yocto Project build host:
    distribution.
 
 #. *Check which Linux distribution WSL 2 is using:* Open a Windows
-   PowerShell and run::
+   PowerShell and run:
+
+   .. code-block:: doscon
 
       C:\WINDOWS\system32> wsl -l -v
       NAME    STATE   VERSION
@@ -412,7 +416,9 @@ your Yocto Project build host:
    1. *Find the location of your VHDX file:*
 
       First you need to find the distro app package directory, to achieve this
-      open a Windows Powershell as Administrator and run::
+      open a Windows Powershell as Administrator and run:
+
+      .. code-block:: doscon
 
          C:\WINDOWS\system32> Get-AppxPackage -Name "*Ubuntu*" | Select PackageFamilyName
          PackageFamilyName
@@ -422,7 +428,9 @@ your Yocto Project build host:
 
       You should now
       replace the PackageFamilyName and your user on the following path
-      to find your VHDX file::
+      to find your VHDX file:
+
+      .. code-block:: doscon
 
          C:\WINDOWS\system32> ls C:\Users\myuser\AppData\Local\Packages\CanonicalGroupLimited.UbuntuonWindows_79abcdefgh\LocalState
          Mode                 LastWriteTime         Length Name
@@ -435,7 +443,9 @@ your Yocto Project build host:
 
        To use the ``optimize-vhd`` cmdlet below, first install the Hyper-V
        option on Windows. Then, open a Windows Powershell as Administrator to
-       optimize your VHDX file, shutting down WSL first::
+       optimize your VHDX file, shutting down WSL first:
+
+       .. code-block:: doscon
 
          C:\WINDOWS\system32> wsl --shutdown
          C:\WINDOWS\system32> optimize-vhd -Path C:\Users\myuser\AppData\Local\Packages\CanonicalGroupLimited.UbuntuonWindows_79abcdefgh\LocalState\ext4.vhdx -Mode full
@@ -449,7 +459,9 @@ your Yocto Project build host:
        The ``optimize-vhd`` cmdlet noted in step 2a above is provided by
        Hyper-V. Not all SKUs of Windows can install Hyper-V. As an alternative,
        use the DiskPart tool. To start, open a Windows command prompt as
-       Administrator to optimize your VHDX file, shutting down WSL first::
+       Administrator to optimize your VHDX file, shutting down WSL first:
+
+       .. code-block:: doscon
 
          C:\WINDOWS\system32> wsl --shutdown
          C:\WINDOWS\system32> diskpart

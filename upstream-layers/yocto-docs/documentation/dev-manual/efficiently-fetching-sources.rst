@@ -57,7 +57,9 @@ download directory :ref:`structure-build-downloads`,
 which is located with :term:`DL_DIR`.
 
 Use the following BitBake command form to fetch all the necessary
-sources without starting the build::
+sources without starting the build:
+
+.. code-block:: console
 
    $ bitbake target --runall=fetch
 

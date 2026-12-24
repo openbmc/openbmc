@@ -78,13 +78,17 @@ Alternatively, you can run Weston through the command-line interpretor
 (CLI), which is better suited for development work. To run Weston under
 the CLI, you need to do the following after your image is built:
 
-#. Run these commands to export ``XDG_RUNTIME_DIR``::
+#. Run these commands to export ``XDG_RUNTIME_DIR``:
+
+   .. code-block:: console
 
       user@machine:~$ mkdir -p /tmp/$USER-weston
       user@machine:~$ chmod 0700 /tmp/$USER-weston
       user@machine:~$ export XDG_RUNTIME_DIR=/tmp/$USER-weston
 
-#. Launch Weston in the shell::
+#. Launch Weston in the shell:
+
+   .. code-block:: console
 
       user@machine:~$ weston
 

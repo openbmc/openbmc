@@ -270,7 +270,9 @@ License Updates
 When you change the :term:`LICENSE` or :term:`LIC_FILES_CHKSUM` in the recipe
 due to upstream making modifications to the license files, you need to briefly
 explain the reason for the change via a ``License-Update:`` tag. Often it's
-quite trivial, such as::
+quite trivial, such as:
+
+.. code-block:: text
 
     License-Update: copyright years refreshed
 
@@ -372,7 +374,9 @@ responsibility for upstreaming.
 Examples
 --------
 
-Here's an example of a patch that has been submitted upstream::
+Here's an example of a patch that has been submitted upstream:
+
+.. code-block:: text
 
    rpm: Adjusted the foo setting in bar
 
@@ -388,7 +392,9 @@ Here's an example of a patch that has been submitted upstream::
 A future update can change the value to ``Backport`` or ``Denied`` as
 appropriate.
 
-Another example of a patch that is specific to OpenEmbedded::
+Another example of a patch that is specific to OpenEmbedded:
+
+.. code-block:: text
 
    Do not treat warnings as errors
 
@@ -398,7 +404,9 @@ Another example of a patch that is specific to OpenEmbedded::
 
    Upstream-Status: Inappropriate [oe specific]
 
-Here's a patch that has been backported from an upstream commit::
+Here's a patch that has been backported from an upstream commit:
+
+.. code-block:: text
 
    include missing sys/file.h for LOCK_EX
 
@@ -414,7 +422,9 @@ one CVE is fixed, separate them using spaces.
 CVE Examples
 ------------
 
-This should be the header of patch that fixes :cve_nist:`2015-8370` in GRUB2::
+This should be the header of patch that fixes :cve_nist:`2015-8370` in GRUB2:
+
+.. code-block:: text
 
    grub2: Fix CVE-2015-8370
 
@@ -434,7 +444,9 @@ Patch format
 
 By default, patches created with ``git format-patch`` have a `Git` version signature at the end.
 To avoid having a `Git` signature at the end of generated or updated patches,
-you can use `Git` configuration settings::
+you can use `Git` configuration settings:
+
+.. code-block:: console
 
    $ git config --global format.signature ""
 

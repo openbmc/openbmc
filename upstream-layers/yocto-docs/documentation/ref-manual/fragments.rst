@@ -53,7 +53,7 @@ enabled or disabled.
 
 The :ref:`ref-bitbake-config-build-show-fragment` command is used to show the
 location and value of a fragment. For example, running ``bitbake-config-build
-show-fragment core/yocto/sstate-mirror-cdn`` will show the content of the
+show-fragment oe-core/yocto/sstate-mirror-cdn`` will show the content of the
 :ref:`ref-fragments-core-yocto-sstate-mirror-cdn` fragment.
 
 .. _ref-bitbake-config-build-enable-fragment:
@@ -70,25 +70,33 @@ From the list obtained with the :ref:`ref-bitbake-config-build-list-fragments`
 command, you can determine which fragments can be enabled for your build.
 
 For example, the following command would enable the
-:ref:`ref-fragments-core-yocto-sstate-mirror-cdn` fragment::
+:ref:`ref-fragments-core-yocto-sstate-mirror-cdn` fragment:
 
-   $ bitbake-config-build enable-fragment core/yocto/sstate-mirror-cdn
+.. code-block:: console
+
+   $ bitbake-config-build enable-fragment oe-core/yocto/sstate-mirror-cdn
 
 .. note::
 
-   Multiple fragments can be enabled at once with the same command::
+   Multiple fragments can be enabled at once with the same command:
+
+   .. code-block:: console
 
       $ bitbake-config-build enable-fragment <fragment1> <fragment2> ...
 
 :term:`Built-in fragments <Built-in Fragment>` are enabled the same way, and
 their values are defined from the command-line directly. For example, the
 following command sets the ``qemuarm64`` :term:`MACHINE` through the
-:ref:`ref-fragments-builtin-core-machine` fragment::
+:ref:`ref-fragments-builtin-core-machine` fragment:
+
+.. code-block:: console
 
    $ bitbake-config-build enable-fragment machine/qemuarm64
 
 This fragment can be overridden from the command-line by setting it to another
-value, for example::
+value, for example:
+
+.. code-block:: console
 
    $ bitbake-config-build enable-fragment machine/qemux86-64
 
@@ -116,18 +124,24 @@ command. The list of enabled fragments can be obtained with
 :ref:`ref-bitbake-config-build-list-fragments`.
 
 For example, the following command disables the
-:ref:`ref-fragments-core-yocto-sstate-mirror-cdn` fragment::
+:ref:`ref-fragments-core-yocto-sstate-mirror-cdn` fragment:
 
-   $ bitbake-config-build disable-fragment core/yocto/sstate-mirror-cdn
+.. code-block:: console
+
+   $ bitbake-config-build disable-fragment oe-core/yocto/sstate-mirror-cdn
 
 Likewise, :term:`Built-in Fragments <Built-in Fragment>` are disabled the
-same way. For example, this would disable the ``machine/qemuarm64`` fragment::
+same way. For example, this would disable the ``machine/qemuarm64`` fragment:
+
+.. code-block:: console
 
    $ bitbake-config-build disable-fragment machine/qemuarm64
 
 .. note::
 
-   Multiple fragments can be disabled at once with the same command::
+   Multiple fragments can be disabled at once with the same command:
+
+   .. code-block:: console
 
       $ bitbake-config-build disable-fragment <fragment1> <fragment2>
 
@@ -140,7 +154,9 @@ The :ref:`ref-bitbake-config-build-disable-all-fragments` command disables all o
 currently enabled fragments.  The list of enabled fragments can be obtained with
 :ref:`ref-bitbake-config-build-list-fragments`.
 
-This command is run without arguments::
+This command is run without arguments:
+
+.. code-block:: console
 
    $ bitbake-config-build disable-all-fragments
 
@@ -181,10 +197,10 @@ general.
 
 .. _ref-fragments-core-yocto-sstate-mirror-cdn:
 
-``core/yocto/sstate-mirror-cdn``
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+``oe-core/yocto/sstate-mirror-cdn``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The ``core/yocto/sstate-mirror-cdn`` :term:`configuration fragment` can be used
+The ``oe-core/yocto/sstate-mirror-cdn`` :term:`configuration fragment` can be used
 to set up :term:`BB_HASHSERVE_UPSTREAM` and :term:`SSTATE_MIRRORS` to use
 pre-built :ref:`shared state cache <overview-manual/concepts:shared state
 cache>` artifacts for standard Yocto build configurations.
@@ -197,19 +213,19 @@ which will depend on your network configuration.
 
 .. _ref-fragments-root-login-with-empty-password:
 
-``core/yocto/root-login-with-empty-password``
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+``oe-core/yocto/root-login-with-empty-password``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The ``core/yocto/root-login-with-empty-password`` :term:`configuration fragment`
+The ``oe-core/yocto/root-login-with-empty-password`` :term:`configuration fragment`
 can be used to allow to login as the ``root`` user to login without a password
 on the serial console and over SSH.
 
 .. _ref-fragments-core-yocto-sbom-cve-check:
 
-``core/yocto/sbom-cve-check``
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+``oe-core/yocto/sbom-cve-check``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The ``core/yocto/sbom-cve-check`` :term:`configuration fragment` can be used
+The ``oe-core/yocto/sbom-cve-check`` :term:`configuration fragment` can be used
 to set up the build to use the :ref:`ref-classes-sbom-cve-check` class.
 
 This configuration fragment does multiple things:
@@ -226,10 +242,10 @@ This configuration fragment does multiple things:
 
 .. _ref-fragments-core-yocto-monitor-disk-space:
 
-``core/yocto/monitor-disk-space``
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+``oe-core/yocto/monitor-disk-space``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The ``core/yocto/monitor-disk-space`` :term:`configuration fragment` can be used
+The ``oe-core/yocto/monitor-disk-space`` :term:`configuration fragment` can be used
 to produce warnings or errors when the disk currently in use during the build
 is out of space, by setting a sensible value for the :term:`BB_DISKMON_DIRS`
 variable. See the definition of :term:`BB_DISKMON_DIRS` for more information.
@@ -243,28 +259,28 @@ the Yocto Project Test Environment Manual.
 
 .. _ref-fragment-core-yocto-autobuilder-autobuilder:
 
-``core/yocto-autobuilder/autobuilder``
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+``oe-core/yocto-autobuilder/autobuilder``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The ``core/yocto-autobuilder/autobuilder`` fragment defines common variables
+The ``oe-core/yocto-autobuilder/autobuilder`` fragment defines common variables
 used in builds started by the Yocto Project Autobuilder.
 
 .. _ref-fragment-core-yocto-autobuilder-autobuilder-resource-constraints:
 
-``core/yocto-autobuilder/autobuilder-resource-constraints``
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+``oe-core/yocto-autobuilder/autobuilder-resource-constraints``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The ``core/yocto-autobuilder/autobuilder`` fragment defines variables for
+The ``oe-core/yocto-autobuilder/autobuilder`` fragment defines variables for
 limiting the resources used by the Yocto Project Autobuilder during builds. For
 more details on how to limit resources, see the :doc:`/dev-manual/limiting-resources`
 section of the Yocto Project Development Tasks Manual.
 
 .. _ref-fragment-core-yocto-autobuilder-multilib-mips64-n32:
 
-``core/yocto-autobuilder/multilib-mips64-n32``
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+``oe-core/yocto-autobuilder/multilib-mips64-n32``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The ``core/yocto-autobuilder/multilib-mips64-n32`` fragment enables
+The ``oe-core/yocto-autobuilder/multilib-mips64-n32`` fragment enables
 tri-architecture :ref:`multilib <dev-manual/libraries:Combining Multiple
 Versions of Library Files into One Image>` configurations for :wikipedia:`MIPS64
 <MIPS_architecture>` machines, which includes ``mips64-n32``, ``mips64``, and
@@ -272,20 +288,20 @@ Versions of Library Files into One Image>` configurations for :wikipedia:`MIPS64
 
 .. _ref-fragment-core-yocto-autobuilder-multilib-x86-lib32:
 
-``core/yocto-autobuilder/multilib-x86-lib32``
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+``oe-core/yocto-autobuilder/multilib-x86-lib32``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The ``core/yocto-autobuilder/multilib-x86-lib32`` fragment enables
+The ``oe-core/yocto-autobuilder/multilib-x86-lib32`` fragment enables
 :ref:`multilib <dev-manual/libraries:Combining Multiple Versions of Library
 Files into One Image>` configurations for supporting 32-bit libraries on 64-bit
 :wikipedia:`X86 <X86>` builds.
 
 .. _ref-fragment-core-yocto-autobuilder-multilib-x86-lib64:
 
-``core/yocto-autobuilder/multilib-x86-lib64``
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+``oe-core/yocto-autobuilder/multilib-x86-lib64``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The ``core/yocto-autobuilder/multilib-x86-lib64`` fragment enables
+The ``oe-core/yocto-autobuilder/multilib-x86-lib64`` fragment enables
 :ref:`multilib <dev-manual/libraries:Combining Multiple Versions of Library
 Files into One Image>` configurations for supporting 64-bit libraries on 32-bit
 :wikipedia:`X86 <X86>` builds.

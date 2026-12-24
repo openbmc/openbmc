@@ -18,13 +18,16 @@ import tempfile
 
 from pathlib import Path
 
+# documentation/ directory in yocto-docs
+documentation_dir = Path(__file__).resolve().parent.parent
+
 parser = argparse.ArgumentParser(
     description="Parse releases.json and output a releases.svg file"
 )
 parser.add_argument("-i", help="Path to the releases.json file", dest="releases_json_path",
-                    default=Path(__file__).resolve().parent.parent / "releases.json")
+                    default=documentation_dir / "releases.json")
 parser.add_argument("-o", help="Path to the output SVG", dest="output",
-                    default=Path(__file__).resolve().parent.parent / "ref-manual/svg/releases.svg")
+                    default=documentation_dir / "ref-manual/svg/releases.svg")
 args = parser.parse_args()
 
 if not shutil.which("mmdc"):
@@ -54,42 +57,49 @@ gantt
 with open(args.releases_json_path, "r") as f:
     releases_from_json = json.load(f)
 
-with tempfile.TemporaryDirectory() as tmpdir:
-    mmdpath = Path(tmpdir) / "diagram.mmd"
-    with open(mmdpath, "w", encoding="utf-8") as mmd:
-        mmd.write(MMD_HEADER)
+# Find the oldest active release release date to make it the start of our timeline.
+oldest_supported_release_date = datetime.datetime.now(datetime.timezone.utc)
+for release in releases_from_json:
+    if release["series"] == "previous":
+        continue
+    if not release["original_release_date"]:
+        continue
+    oldest_supported_release_date = min(oldest_supported_release_date, datetime.datetime.strptime(
+        release["original_release_date"], "%Y-%m-%dT%H:%M:%S%z"))
 
-        first_active_rel_found = False
-        for release in releases_from_json:
-            codename = release["release_codename"]
-            series_version = release["series_version"]
-            if release["status"] == "Active Development":
-                mmd.write(f"    {codename} {series_version} :done, after current_rel, 6M\n")
-                continue
-            if not release["original_release_date"]:
-                continue
-            original_release_date = datetime.datetime.strptime(release["original_release_date"], "%Y-%m-%dT%H:%M:%S%z")
-            if original_release_date < datetime.datetime(2022, 4, 1, tzinfo=datetime.timezone.utc):
-                continue
-            original_release_date = original_release_date.date().isoformat()
-            end_date = datetime.datetime.strptime(release["latest_release_date"], "%Y-%m-%dT%H:%M:%S%z")
-            end_date = end_date.date().isoformat()
-            lts = False
-            if "LTS until" in release["status"]:
-                lts = True
-            status = "done"
-            if release["series"] == "current":
-                status = "active"
-                if not first_active_rel_found:
-                    status += ", current_rel"
-                    first_active_rel_found = True
-                end_date = "6M"
-                if lts:
-                    end_date = "4y"
-            mmd.write(f"    {codename} {series_version}{" (LTS)" if lts else ""}"
-                      f" :{status}, {original_release_date}, {end_date}\n")
+with tempfile.NamedTemporaryFile("w") as mmd:
+    mmd.write(MMD_HEADER)
 
-    result = subprocess.run(
-        ["mmdc", "--input", mmdpath, "--output", args.output],
-        check=True,
-    )
+    first_active_rel_found = False
+    for release in releases_from_json:
+        codename = release["release_codename"]
+        series_version = release["series_version"]
+        if release["status"] == "Active Development":
+            mmd.write(f"    {codename} {series_version} :done, after current_rel, 6M\n")
+            continue
+        if not release["original_release_date"]:
+            continue
+        original_release_date = datetime.datetime.strptime(release["original_release_date"], "%Y-%m-%dT%H:%M:%S%z")
+        if original_release_date < oldest_supported_release_date:
+            continue
+        original_release_date = original_release_date.date().isoformat()
+        end_date = datetime.datetime.strptime(release["latest_release_date"], "%Y-%m-%dT%H:%M:%S%z")
+        end_date = end_date.date().isoformat()
+        lts = False
+        if "LTS until" in release["status"]:
+            lts = True
+        status = "done"
+        if release["series"] == "current":
+            status = "active"
+            if not first_active_rel_found:
+                status += ", current_rel"
+                first_active_rel_found = True
+            end_date = "6M"
+            if lts:
+                end_date = "4y"
+        mmd.write(f"    {codename} {series_version}{" (LTS)" if lts else ""}"
+                  f" :{status}, {original_release_date}, {end_date}\n")
+
+    mmd.flush()
+
+    subprocess.check_call(["mmdc", "--input", mmd.name, "--output", args.output])

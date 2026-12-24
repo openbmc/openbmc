@@ -32,17 +32,23 @@ specific signatures, forcing BitBake to use the sstate cache for them.
 Locking tasks and recipes
 -------------------------
 
-To lock a recipe, use::
+To lock a recipe, use:
+
+.. code-block:: console
 
    $ bblock recipe
 
-You can also use a space-separated list of recipes to lock multiple recipes::
+You can also use a space-separated list of recipes to lock multiple recipes:
+
+.. code-block:: console
 
    $ bblock recipe1 recipe2
 
 Locking a recipe means locking all tasks of the recipe. If you need to
 lock only particular tasks, use the `-t` option with a comma-separated
-list of tasks::
+list of tasks:
+
+.. code-block:: console
 
   $ bblock -t task1,task2 recipe
 
@@ -50,21 +56,29 @@ list of tasks::
 Unlocking tasks and recipes
 ---------------------------
 
-To unlock a recipe, use the ``-r`` option::
+To unlock a recipe, use the ``-r`` option:
+
+.. code-block:: console
 
    $ bblock -r recipe
 
-You can also use a space-separated list of recipes to unlock multiple recipes::
+You can also use a space-separated list of recipes to unlock multiple recipes:
+
+.. code-block:: console
 
    $ bblock -r recipe1 recipe2
 
 Unlocking a recipe means unlocking all tasks of the recipe. If you need to
 unlock only particular tasks use the ``-t`` option with a comma-separated
-list of tasks::
+list of tasks:
+
+.. code-block:: console
 
   $ bblock -r -t task1,task2 recipe
 
-To unlock all recipes, do not specify any recipe::
+To unlock all recipes, do not specify any recipe:
+
+.. code-block:: console
 
   $ bblock -r
 
@@ -75,7 +89,9 @@ Configuration file
 ``bblock`` will dump the signatures in the :ref:`structure-build-conf-bblock.conf` file,
 included by default in :oe_git:`meta/conf/bitbake.conf </openembedded-core/tree/meta/conf/bitbake.conf>`.
 
-To dump the file, use the ``-d`` option::
+To dump the file, use the ``-d`` option:
+
+.. code-block:: console
 
   $ bblock -d
 
@@ -101,7 +117,9 @@ Example
 -------
 
 When working on the ``python3`` recipe, we can lock ``python3-native`` with
-the following::
+the following:
+
+.. code-block:: console
 
   $ bblock python3-native
   $ bblock -d

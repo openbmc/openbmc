@@ -13,7 +13,9 @@ specified target. Then a new terminal is opened. Additionally, key
 Python objects and code are available in the same way they are to
 BitBake tasks, in particular, the data store 'd'. So, commands such as
 the following are useful when exploring the data store and running
-functions::
+functions:
+
+.. code-block:: pydevshell
 
    pydevshell> d.getVar("STAGING_DIR")
    '/media/build1/bitbake-builds/build/tmp/sysroots'
@@ -35,7 +37,9 @@ helpful when debugging a build or preparing software to be used with the
 OpenEmbedded build system.
 
 Here is an example that uses ``pydevshell`` on a target named
-``matchbox-desktop``::
+``matchbox-desktop``:
+
+.. code-block:: console
 
    $ bitbake matchbox-desktop -c pydevshell
 

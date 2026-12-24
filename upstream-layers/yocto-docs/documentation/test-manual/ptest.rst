@@ -13,7 +13,9 @@ hand, the test can be anything from a simple shell script that runs a
 binary and checks the output to an elaborate system of test binaries and
 data files.
 
-The test generates output in the format used by Automake::
+The test generates output in the format used by Automake:
+
+.. code-block:: text
 
    result: testname
 
@@ -117,7 +119,9 @@ test. Here is what you have to do for each recipe:
    script where you will refer to it using
    :term:`SRC_URI`. Be sure ``run-ptest`` exits with 0 to mark it
    as successfully executed otherwise will be marked as fail.
-   Here is an example that starts a test for ``dbus``::
+   Here is an example that starts a test for ``dbus``:
+
+   .. code-block:: shell
 
       #!/bin/sh
       cd test
@@ -129,7 +133,9 @@ test. Here is what you have to do for each recipe:
 
 -  *Make sure the test prints at least one test result*: The execution of the
    ``run-ptest`` script must result in at least one test result output on the
-   console, with the following format::
+   console, with the following format:
+
+   .. code-block:: text
 
       result: testname
 

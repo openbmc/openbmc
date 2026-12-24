@@ -156,7 +156,9 @@ When you run this script, your Yocto Project environment is set up, a
 :term:`Build Directory` is created, your working directory becomes the
 :term:`Build Directory`, and you are presented with some simple
 suggestions as to what to do next, including a list of some possible
-targets to build. Here is an example::
+targets to build. Here is an example:
+
+.. code-block:: console
 
    $ source oe-init-build-env
 
@@ -200,7 +202,9 @@ you provide a :term:`Build Directory` argument when you ``source`` the script,
 you direct the OpenEmbedded build system to create a :term:`Build Directory` of
 your choice. For example, the following command creates a
 :term:`Build Directory` named ``mybuilds/`` that is outside of the
-:term:`Source Directory`::
+:term:`Source Directory`:
+
+.. code-block:: console
 
    $ source oe-init-build-env ~/mybuilds
 
@@ -321,7 +325,9 @@ The source ``local.conf.sample`` file used depends on the
 Because the script variable points to the source of the
 ``local.conf.sample`` file, this implies that you can configure your
 build environment from any layer by setting the variable in the
-top-level build environment setup script as follows::
+top-level build environment setup script as follows:
+
+.. code-block:: shell
 
    TEMPLATECONF=your_layer/conf/templates/your_template_name
 
@@ -355,7 +361,9 @@ file used depends on the :term:`TEMPLATECONF` script variable, which
 defaults to :oecore_path:`meta/conf/templates/default` . Because the script
 variable points to the source of the ``bblayers.conf.sample`` file, this
 implies that you can base your build from any layer by setting the
-variable in the top-level build environment setup script as follows::
+variable in the top-level build environment setup script as follows:
+
+.. code-block:: shell
 
    TEMPLATECONF=your_layer/conf/templates/your_template_name
 
@@ -382,7 +390,9 @@ want to access downloaded files (:term:`DL_DIR`).
 This file can be shared for multiple build directories. For example,
 :doc:`bitbake-setup <bitbake:bitbake-user-manual/bitbake-user-manual-environment-setup>`
 makes the :ref:`structure-build-conf-site.conf` file a symbolic link to a common
-:ref:`structure-build-conf-auto.conf` file::
+:ref:`structure-build-conf-auto.conf` file:
+
+.. code-block:: text
 
    ├── poky-master-poky-distro_poky-machine_qemux86-64/
    │   └── build/
@@ -571,7 +581,9 @@ image again.
 If you do accidentally delete files here, you will need to force them to
 be re-created. In order to do that, you will need to know the target
 that produced them. For example, these commands rebuild and re-create
-the kernel files::
+the kernel files:
+
+.. code-block:: console
 
    $ bitbake -c clean virtual/kernel
    $ bitbake virtual/kernel
@@ -666,7 +678,9 @@ recipe-specific :term:`WORKDIR` directories. Thus, the
 This directory holds information that BitBake uses for accounting
 purposes to track what tasks have run and when they have run. The
 directory is sub-divided by architecture, package name, and version.
-Here is an example::
+Here is an example:
+
+.. code-block:: text
 
       stamps/all-poky-linux/distcc-config/1.0-r0.do_build-2fdd....2do
 

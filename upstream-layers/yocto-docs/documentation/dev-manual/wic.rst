@@ -343,7 +343,7 @@ Mode that uses the ``directdisk`` file:
 Here are the actual partition language commands used in the
 ``genericx86.wks`` file to generate an image:
 
-.. code-block:: shell
+.. code-block:: wks
 
    # short-description: Create an EFI disk image for genericx86*
    # long-description: Creates a partitioned EFI disk image for genericx86* machines
@@ -403,7 +403,7 @@ implementation, it looks for the plugin with the same name as the
 partition. For example, if the partition is set up using the following
 command in a kickstart file:
 
-.. code-block:: shell
+.. code-block:: wks
 
    part /boot --source bootimg_pcbios --ondisk sda --label boot --active --align 1024
 
@@ -598,7 +598,7 @@ changes all instances of "``--ondisk sda``" to "``--ondisk sdb``". The
 example changes the following two lines and leaves the remaining lines
 untouched:
 
-.. code-block:: shell
+.. code-block:: wks
 
    part /boot --source bootimg_pcbios --ondisk sdb --label boot --active --align 1024
    part / --source rootfs --ondisk sdb --fstype=ext4 --label platform --align 1024 --use-uuid

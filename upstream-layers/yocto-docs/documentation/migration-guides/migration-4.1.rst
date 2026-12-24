@@ -166,11 +166,15 @@ Miscellaneous changes
   :ref:`ref-classes-archiver` class then you may need to adjust it to
   the new structure.
 - If you are not using `systemd` then udev is now configured to use labels
-  (``LABEL`` or ``PARTLABEL``) to set the mount point for the device. For example::
+  (``LABEL`` or ``PARTLABEL``) to set the mount point for the device. For example:
+
+  .. code-block:: text
 
     /run/media/rootfs-sda2
 
-  instead of::
+  instead of:
+
+  .. code-block:: text
 
     /run/media/sda2
 

@@ -56,7 +56,9 @@ In order to run tests, you need to do the following:
          -  Ensure that your host has the package ``iptables`` installed.
 
          -  The package recipe ``qemu-helper-native`` is required to run
-            this script. Build the package using the following command::
+            this script. Build the package using the following command:
+
+            .. code-block:: console
 
                $ bitbake qemu-helper-native
 
@@ -230,7 +232,9 @@ The final thing you need to do when setting :term:`TEST_TARGET` to
       TEST_TARGET = "SystemdbootTarget"
       TEST_TARGET_IP = "192.168.2.3"
 
-#. *Build your test image:* Use BitBake to build the image::
+#. *Build your test image:* Use BitBake to build the image:
+
+   .. code-block:: console
 
       $ bitbake core-image-sato
 
@@ -324,7 +328,9 @@ You can start the tests automatically or manually:
       TESTIMAGE_AUTO = "1"
 
    Next, build your image. If the image successfully builds, the
-   tests run::
+   tests run:
+
+   .. code-block:: console
 
       $ bitbake core-image-sato
 
@@ -334,7 +340,9 @@ You can start the tests automatically or manually:
 
       IMAGE_CLASSES += "testimage"
 
-   Next, use BitBake to run the tests::
+   Next, use BitBake to run the tests:
+
+   .. code-block:: console
 
       $ bitbake -c testimage image
 
@@ -408,7 +416,9 @@ If your image is already built, make sure the following are set in your
    TEST_SERVER_IP = "IP-address-for-the-test-server"
 
 You can then export the tests with the
-following BitBake command form::
+following BitBake command form:
+
+.. code-block:: console
 
    $ bitbake image -c testexport
 
@@ -416,7 +426,9 @@ Exporting the tests places them in the :term:`Build Directory` in
 ``tmp/testimage/``\ image, which is controlled by the :term:`TEST_EXPORT_DIR`
 variable.
 
-You can now run the tests outside of the build environment::
+You can now run the tests outside of the build environment:
+
+.. code-block:: console
 
    $ cd tmp/testimage/image
    $ ./oe-test runtime
@@ -433,12 +445,16 @@ Here is a complete example that shows IP addresses and uses the
    TEST_TARGET_IP = "192.168.7.2"
    TEST_SERVER_IP = "192.168.7.1"
 
-Use BitBake to export the tests::
+Use BitBake to export the tests:
+
+.. code-block:: console
 
    $ bitbake core-image-sato -c testexport
 
 Run the tests outside of
-the build environment using the following::
+the build environment using the following:
+
+.. code-block:: console
 
    $ cd tmp/testimage/core-image-sato
    $ ./oe-test runtime
@@ -580,7 +596,9 @@ data:
 
 Here is an example JSON file that handles test "foo" installing
 package "bar" and test "foobar" installing packages "foo" and "bar".
-Once the test is complete, the packages are removed from the DUT::
+Once the test is complete, the packages are removed from the DUT:
+
+.. code-block:: json
 
      {
          "foo": {

@@ -123,7 +123,9 @@ working in an image:
 
 #. Launch a Terminal and then start Python in the terminal.
 
-#. Enter the following in the terminal::
+#. Enter the following in the terminal:
+
+   .. code-block:: pycon
 
       >>> from gi.repository import GLib
       >>> GLib.get_host_name()

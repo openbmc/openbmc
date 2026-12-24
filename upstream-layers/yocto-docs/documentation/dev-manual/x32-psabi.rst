@@ -48,7 +48,9 @@ configuration file as follows::
 
 Once you have set
 up your configuration file, use BitBake to build an image that supports
-the x32 psABI. Here is an example::
+the x32 psABI. Here is an example:
+
+.. code-block:: console
 
    $ bitbake core-image-sato
 

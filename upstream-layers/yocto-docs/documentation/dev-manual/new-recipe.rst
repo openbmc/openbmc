@@ -74,7 +74,9 @@ license requirements, and checksums configured.
 To run the tool, you just need to be in your :term:`Build Directory` and
 have sourced the build environment setup script (i.e.
 :ref:`structure-core-script`). To get help on the tool, use the following
-command::
+command:
+
+.. code-block:: console
 
    $ recipetool -h
    NOTE: Starting bitbake server...
@@ -104,19 +106,25 @@ locates it properly in the layer that contains your source files.
 Here are some syntax examples:
 
  - Use this syntax to generate a recipe based on source. Once generated,
-   the recipe resides in the existing source code layer::
+   the recipe resides in the existing source code layer:
+
+   .. code-block:: console
 
       $ recipetool create -o OUTFILE source
 
  - Use this syntax to generate a recipe using code that
    you extract from source. The extracted code is placed in its own layer
-   defined by :term:`EXTERNALSRC`::
+   defined by :term:`EXTERNALSRC`:
+
+   .. code-block:: console
 
       $ recipetool create -o OUTFILE -x EXTERNALSRC source
 
  - Use this syntax to generate a recipe based on source. The options
    direct ``recipetool`` to generate debugging information. Once generated,
-   the recipe resides in the existing source code layer::
+   the recipe resides in the existing source code layer:
+
+   .. code-block:: console
 
       $ recipetool create -d -o OUTFILE source
 
@@ -166,23 +174,18 @@ name it appropriately. Locating it correctly ensures that the
 OpenEmbedded build system can find it when you use BitBake to process
 the recipe.
 
--  *Storing Your Recipe:* The OpenEmbedded build system locates your
-   recipe through the layer's ``conf/layer.conf`` file and the
-   :term:`BBFILES` variable. This
-   variable sets up a path from which the build system can locate
-   recipes. Here is the typical use::
-
-      BBFILES += "${LAYERDIR}/recipes-*/*/*.bb \
-                  ${LAYERDIR}/recipes-*/*/*.bbappend"
-
-   Consequently, you need to be sure you locate your new recipe inside
-   your layer such that it can be found.
+-  *Storing Your Recipe:* :term:`BitBake` locates your
+   recipe through the layer's :ref:`structure-conf-layer.conf` file and the
+   :term:`BBFILES` variable.
 
    You can find more information on how layers are structured in the
-   ":ref:`dev-manual/layers:understanding and creating layers`" section.
+   ":ref:`bitbake-user-manual/bitbake-user-manual-execution:Locating and Parsing
+   Recipes`" section.
 
 -  *Naming Your Recipe:* When you name your recipe, you need to follow
-   this naming convention::
+   this naming convention:
+
+   .. code-block:: text
 
       basename_version.bb
 
@@ -208,7 +211,9 @@ progressively discover and add information to the recipe file.
 Assuming you have sourced the build environment setup script (i.e.
 :ref:`structure-core-script`) and you are in the :term:`Build Directory`, use
 BitBake to process your recipe. All you need to provide is the
-``basename`` of the recipe as described in the previous section::
+``basename`` of the recipe as described in the previous section:
+
+.. code-block:: console
 
    $ bitbake basename
 
@@ -220,7 +225,9 @@ compilation and packaging files, and so forth.
 
 The path to the per-recipe temporary work directory depends on the
 context in which it is being built. The quickest way to find this path
-is to use the ``bitbake-getvar`` utility::
+is to use the ``bitbake-getvar`` utility:
+
+.. code-block:: console
 
    $ bitbake-getvar -r basename WORKDIR
 
@@ -231,7 +238,9 @@ top-level folder named ``bitbake-builds``, a default :term:`Build Directory` at
 
 Furthermore, suppose your recipe is named ``foo_1.3.0.bb``. In this
 case, the work directory the build system uses to build the package
-would be as follows::
+would be as follows:
+
+.. code-block:: text
 
    bitbake-builds/build/tmp/work/cortexa57-poky-linux/foo/1.3.0
 
@@ -289,7 +298,9 @@ recipe to match the new version.
 Here is a simple example from the
 :oe_git:`strace recipe </openembedded-core/tree/meta/recipes-devtools/strace>`
 where the source comes from a single tarball. Notice the use of the
-:term:`PV` variable::
+:term:`PV` variable:
+
+.. code-block:: text
 
    SRC_URI = "${GITHUB_BASE_URI}/download/v${PV}/strace-${PV}.tar.xz \
 

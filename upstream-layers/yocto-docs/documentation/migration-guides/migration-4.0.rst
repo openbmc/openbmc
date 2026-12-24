@@ -65,7 +65,9 @@ A :oe_git:`convert-variable-renames.py
 script is provided to convert your recipes and configuration,
 and also warns you about the use of problematic words. The script performs
 changes and you need to review them before committing. An example warning
-looks like::
+looks like:
+
+.. code-block:: text
 
     poky/scripts/lib/devtool/upgrade.py needs further work at line 275 since it contains abort
 
@@ -254,7 +256,9 @@ Miscellaneous changes
   these with ``cortexa72`` and ``cortexa72-crypto`` respectively.
 
 - The Python development shell (previously known as ``devpyshell``) feature has been
-  renamed to ``pydevshell``. To start it you should now run::
+  renamed to ``pydevshell``. To start it you should now run:
+
+  .. code-block:: console
 
      $ bitbake <target> -c pydevshell
 

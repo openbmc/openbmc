@@ -135,12 +135,16 @@ on this particular tuning, see
 
 The example then includes ``lib32-glib-2.0`` in all the images, which
 illustrates one method of including a multiple library dependency. You
-can use a normal image build to include this dependency, for example::
+can use a normal image build to include this dependency, for example:
+
+.. code-block:: console
 
    $ bitbake core-image-sato
 
 You can also build Multilib packages
-specifically with a command like this::
+specifically with a command like this:
+
+.. code-block:: console
 
    $ bitbake lib32-glib-2.0
 

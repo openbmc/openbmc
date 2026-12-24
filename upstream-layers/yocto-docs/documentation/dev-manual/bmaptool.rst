@@ -15,12 +15,16 @@ system image files much faster.
    -  If you are using Ubuntu or Debian distributions, you can install
       the ``bmaptool`` package using the following command and then
       use the tool without specifying ``PATH`` even from the root
-      account::
+      account:
+
+      .. code-block:: console
 
          $ sudo apt install bmaptool
 
    -  If you are unable to install the ``bmaptool`` package, you will
-      need to build `bmaptool` before using it. Use the following command::
+      need to build `bmaptool` before using it. Use the following command:
+
+      .. code-block:: console
 
          $ bitbake bmaptool-native -caddto_recipe_sysroot
 
@@ -36,7 +40,9 @@ any type of image. Use these steps to flash an image using `bmaptool`:
 
 #. *Get Your Image:* Either have your image ready (pre-built with the
    :term:`IMAGE_FSTYPES`
-   setting previously mentioned) or take the step to build the image::
+   setting previously mentioned) or take the step to build the image:
+
+   .. code-block:: console
 
       $ bitbake image
 
@@ -44,16 +50,22 @@ any type of image. Use these steps to flash an image using `bmaptool`:
    depending on your particular setup. The following commands assume the
    image resides in the :term:`Build Directory`'s ``deploy/images/`` area:
 
-   -  If you installed the package for `bmaptool`, you can directly run::
+   -  If you installed the package for `bmaptool`, you can directly run:
+
+      .. code-block:: console
 
          $ sudo bmaptool copy build-directory/tmp/deploy/images/machine/image.wic /dev/sdX
 
-   -  Otherwise, if you built `bmaptool` with BitBake, run::
+   -  Otherwise, if you built `bmaptool` with BitBake, run:
+
+      .. code-block:: console
 
          $ sudo chmod a+w /dev/sdX       # get write access to the media, needed only once after booting
          $ oe-run-native bmaptool-native bmaptool copy build-directory/tmp/deploy/images/machine/image.wic /dev/sdX
 
-For help on the ``bmaptool`` command, use the following command::
+For help on the ``bmaptool`` command, use the following command:
+
+.. code-block:: console
 
    $ bmaptool --help
 

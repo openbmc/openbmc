@@ -50,7 +50,9 @@ command:
       to be extracted. In this situation, the source code is extracted
       to the default workspace --- you do not want the files in some
       specific location outside of the workspace. Thus, everything you
-      need will be located in the workspace::
+      need will be located in the workspace:
+
+      .. code-block:: console
 
          $ devtool add recipe fetchuri
 
@@ -65,7 +67,9 @@ command:
       ``devtool`` workspace.
 
       The following command provides a new recipe name and identifies
-      the existing source tree location::
+      the existing source tree location:
+
+      .. code-block:: console
 
          $ devtool add recipe srctree
 
@@ -93,7 +97,9 @@ command:
       Furthermore, the first positional argument ``srctree`` in this case
       identifies where the ``devtool add`` command will locate the
       extracted code outside of the workspace. You need to specify an
-      empty directory::
+      empty directory:
+
+      .. code-block:: console
 
          $ devtool add recipe srctree fetchuri
 
@@ -105,7 +111,9 @@ command:
 
 #. *Edit the Recipe*: You can use ``devtool edit-recipe`` to open up the
    editor as defined by the ``$EDITOR`` environment variable and modify
-   the file::
+   the file:
+
+   .. code-block:: console
 
       $ devtool edit-recipe recipe
 
@@ -124,14 +132,18 @@ command:
    depends on what you are going to do with the new code.
 
    If you need to eventually move the build output to the target
-   hardware, use the following ``devtool`` command::
+   hardware, use the following ``devtool`` command:
+
+   .. code-block:: console
 
       $ devtool build recipe
 
    On the other hand, if you want an image to contain the recipe's
    packages from the workspace for immediate deployment onto a device
    (e.g. for testing purposes), you can use the ``devtool build-image``
-   command::
+   command:
+
+   .. code-block:: console
 
       $ devtool build-image image
 
@@ -149,7 +161,9 @@ command:
       development machine.
 
    You can deploy your build output to that target hardware by using the
-   ``devtool deploy-target`` command::
+   ``devtool deploy-target`` command:
+
+   .. code-block:: console
 
       $ devtool deploy-target recipe target
 
@@ -177,7 +191,9 @@ command:
    creates any patches corresponding to commits in the local Git
    repository, moves the new recipe to a more permanent layer, and then
    resets the recipe so that the recipe is built normally rather than
-   from the workspace::
+   from the workspace:
+
+   .. code-block:: console
 
       $ devtool finish recipe layer
 
@@ -245,7 +261,9 @@ command:
       The following command tells ``devtool`` the recipe with which to
       work, uses the "-n" option to indicate source does not need to be
       extracted, and uses ``srctree`` to point to the previously extracted
-      source files::
+      source files:
+
+      .. code-block:: console
 
          $ devtool modify -n recipe srctree
 
@@ -271,7 +289,9 @@ command:
       outside the workspace (i.e. ``meta-``\ layername).
 
       The following command identifies the recipe and, by default,
-      extracts the source files::
+      extracts the source files:
+
+      .. code-block:: console
 
          $ devtool modify recipe
 
@@ -319,7 +339,9 @@ command:
       The following command tells ``devtool`` the recipe with which to
       work and, in this case, identifies a local area for the extracted
       source files that exists outside of the default ``devtool``
-      workspace::
+      workspace:
+
+      .. code-block:: console
 
          $ devtool modify recipe srctree
 
@@ -357,14 +379,18 @@ command:
    depends on what you are going to do with the new code.
 
    If you need to eventually move the build output to the target
-   hardware, use the following ``devtool`` command::
+   hardware, use the following ``devtool`` command:
+
+   .. code-block:: console
 
       $ devtool build recipe
 
    On the other hand, if you want an image to contain the recipe's
    packages from the workspace for immediate deployment onto a device
    (e.g. for testing purposes), you can use the ``devtool build-image``
-   command::
+   command:
+
+   .. code-block:: console
 
       $ devtool build-image image
 
@@ -382,7 +408,9 @@ command:
       development machine.
 
    You can deploy your build output to that target hardware by using the
-   ``devtool deploy-target`` command::
+   ``devtool deploy-target`` command:
+
+   .. code-block:: console
 
       $ devtool deploy-target recipe target
 
@@ -401,7 +429,9 @@ command:
    repository, updates the recipe to point to them (or creates a
    ``.bbappend`` file to do so, depending on the specified destination
    layer), and then resets the recipe so that the recipe is built
-   normally rather than from the workspace::
+   normally rather than from the workspace:
+
+   .. code-block:: console
 
       $ devtool finish recipe layer
 
@@ -646,7 +676,9 @@ Assuming the BitBake environment is set up correctly and a ``devtool``
 workspace has been created for the recipe using ``devtool modify my-recipe``
 (or, for a more useful debug build, ``devtool modify my-recipe --debug-build``),
 the following command can create the SDK and the configuration for VSCode in
-the recipe's ``devtool`` workspace::
+the recipe's ``devtool`` workspace:
+
+.. code-block:: console
 
    $ devtool ide-sdk my-recipe core-image-minimal --target root@192.168.7.2
 
@@ -657,14 +689,18 @@ see :ref:`dev-manual/devtool:selecting the ide`.
 The command requires an image recipe (``core-image-minimal`` for this
 example) that is used to create the SDK.
 This firmware image should also be installed on the target device.
-It is possible to pass multiple recipes::
+It is possible to pass multiple recipes:
+
+.. code-block:: console
 
    $ devtool ide-sdk my-recipe-1 my-recipe-2 core-image-minimal --target root@192.168.7.2
 
 If only an image recipe is passed, all recipes currently modified in the
 ``devtool`` workspace (i.e. everything with a
 ``<workspace>/appends/*.bbappend`` file) are used automatically, so the above
-is usually equivalent to just::
+is usually equivalent to just:
+
+.. code-block:: console
 
    $ devtool ide-sdk core-image-minimal --target root@192.168.7.2
 
@@ -715,7 +751,9 @@ privileges, but is only reachable through forwarded host ports.
 ``devtool ide-sdk`` supports this
 setup: it adds the port forwards required by the debug servers to
 ``QB_SLIRP_OPT`` in the image's ``.bbappend`` file, so that ``runqemu`` reads
-them from the image's ``.qemuboot.conf`` file::
+them from the image's ``.qemuboot.conf`` file:
+
+.. code-block:: console
 
    $ devtool ide-sdk my-recipe core-image-minimal --target root@localhost --port 2222
    $ runqemu slirp serialstdio snapshot
@@ -736,7 +774,9 @@ workflow. Passing ``--nfs=rootfs`` (or ``--nfs=rootfs-dbg`` to also include
 the debug filesystem) extracts the selected root filesystem below
 ``<workspace>/nfs-exports/<image-recipe>/`` and generates a
 ``runqemu-rootfs``/``runqemu-rootfs-dbg`` helper script to boot QEMU with
-that root filesystem mounted over NFS::
+that root filesystem mounted over NFS:
+
+.. code-block:: console
 
    $ devtool ide-sdk my-recipe core-image-minimal --nfs=rootfs-dbg --target root@192.168.7.2
    $ build/workspace/nfs-exports/core-image-minimal/runqemu-rootfs-dbg nographic
@@ -777,7 +817,9 @@ With ``--nfs``, the deploy scripts generated by ``devtool ide-sdk`` (and
 thus the deploy tasks of the IDE) copy the build output of the recipe
 directly into the exported root filesystem on the host instead of using SSH.
 This works because ``devtool deploy-target`` accepts the absolute path of a
-local root filesystem directory as target. The same can be done manually, e.g.::
+local root filesystem directory as target. The same can be done manually, e.g.:
+
+.. code-block:: console
 
    $ devtool deploy-target my-recipe \
          /path/to/build/workspace/nfs-exports/core-image-minimal/rootfs-dbg
@@ -841,7 +883,9 @@ VSCode:
    Of course, issuing commands in the terminal works as well.
 
 -  To work on the source code of a recipe another instance of VSCode is
-   started in the recipe's workspace. Example::
+   started in the recipe's workspace. Example:
+
+   .. code-block:: console
 
       $ code build/workspace/sources/my-recipe
 
@@ -960,7 +1004,9 @@ The ``--ide`` option selects the IDE plugin. If it is omitted, VSCode is
 configured when the ``code`` executable is found in ``PATH``, and no IDE
 (``--ide=none``) otherwise. The option can be given multiple times
 to configure several IDEs in one invocation, and ``--ide=all`` configures
-every supported IDE::
+every supported IDE:
+
+.. code-block:: console
 
    $ devtool ide-sdk my-recipe core-image-minimal --ide=code --ide=none
    $ devtool ide-sdk my-recipe core-image-minimal --ide=all
@@ -1092,7 +1138,9 @@ Example
 
 Creating an SDK with shared :term:`Sysroots <Sysroot>` that contains all the
 dependencies needed to work with ``my-recipe`` is possible with the following
-example command::
+example command:
+
+.. code-block:: console
 
    $ devtool ide-sdk --mode=shared my-recipe
 
@@ -1101,7 +1149,9 @@ For VSCode the cross-toolchain is exposed as a
 CMake kits are defined in ``~/.local/share/CMakeTools/cmake-tools-kits.json``.
 The following example shows how the cross-toolchain can be selected in
 VSCode. First of all we need a folder containing a CMake project.
-For this example, let's create a CMake project and start VSCode::
+For this example, let's create a CMake project and start VSCode:
+
+.. code-block:: console
 
    $ mkdir kit-test
    $ echo "project(foo VERSION 1.0)" > kit-test/CMakeLists.txt
@@ -1128,7 +1178,9 @@ Modified mode configures the IDE for recipes in ``devtool modify`` state,
 while shared mode provides a standalone cross-toolchain and shared
 :term:`Sysroots <Sysroot>` for working on other source code. Repeating the
 ``--mode`` option runs both workflows in a single invocation, so the image
-is built only once::
+is built only once:
+
+.. code-block:: console
 
    $ devtool modify my-recipe
    $ devtool ide-sdk --mode=modified --mode=shared my-recipe other-recipe core-image-minimal
@@ -1202,7 +1254,9 @@ The following diagram shows the common development flow used with the
    A common situation is where third-party software has undergone a
    revision so that it has been upgraded. The recipe you have access to
    is likely in your own layer. Thus, you need to upgrade the recipe to
-   use the newer version of the software::
+   use the newer version of the software:
+
+   .. code-block:: console
 
       $ devtool upgrade -V version recipe
 
@@ -1210,7 +1264,9 @@ The following diagram shows the common development flow used with the
    code into the ``sources`` directory in the
    :ref:`devtool-the-workspace-layer-structure`.
    If you want the code extracted to any other location, you need to
-   provide the ``srctree`` positional argument with the command as follows::
+   provide the ``srctree`` positional argument with the command as follows:
+
+   .. code-block:: console
 
       $ devtool upgrade -V version recipe srctree
 
@@ -1266,14 +1322,18 @@ The following diagram shows the common development flow used with the
    depends on what you are going to do with the new code.
 
    If you need to eventually move the build output to the target
-   hardware, use the following ``devtool`` command::
+   hardware, use the following ``devtool`` command:
+
+   .. code-block:: console
 
       $ devtool build recipe
 
    On the other hand, if you want an image to contain the recipe's
    packages from the workspace for immediate deployment onto a device
    (e.g. for testing purposes), you can use the ``devtool build-image``
-   command::
+   command:
+
+   .. code-block:: console
 
       $ devtool build-image image
 
@@ -1291,7 +1351,9 @@ The following diagram shows the common development flow used with the
       development machine.
 
    You can deploy your build output to that target hardware by using the
-   ``devtool deploy-target`` command::
+   ``devtool deploy-target`` command:
+
+   .. code-block:: console
 
       $ devtool deploy-target recipe target
 
@@ -1318,7 +1380,9 @@ The following diagram shows the common development flow used with the
 
    If you specify a destination layer that is the same as the original
    source, then the old version of the recipe and associated files are
-   removed prior to adding the new version::
+   removed prior to adding the new version:
+
+   .. code-block:: console
 
       $ devtool finish recipe layer
 
@@ -1393,7 +1457,9 @@ name and version, just the name, or just the version as part of the
 command line.
 
 Sometimes the name or version determined from the source tree might be
-incorrect. For such a case, you must reset the recipe::
+incorrect. For such a case, you must reset the recipe:
+
+.. code-block:: console
 
    $ devtool reset -n recipename
 
@@ -1554,7 +1620,9 @@ Adding Node.js Modules
 You can use the ``devtool add`` command two different ways to add
 Node.js modules: through ``npm`` or from a repository or local source.
 
-Use the following form to add Node.js modules through ``npm``::
+Use the following form to add Node.js modules through ``npm``:
+
+.. code-block:: console
 
    $ devtool add "npm://registry.npmjs.org;name=forever;version=0.15.1"
 
@@ -1575,7 +1643,9 @@ these behaviors ensure the reproducibility and integrity of the build.
 
 As mentioned earlier, you can also add Node.js modules directly from a
 repository or local source tree. To add modules this way, use
-``devtool add`` in the following form::
+``devtool add`` in the following form:
+
+.. code-block:: console
 
    $ devtool add https://github.com/diversario/node-ssdp
 
@@ -1738,13 +1808,17 @@ need to restore the original files that existed prior to running the
 ``devtool deploy-target`` command. Because the ``devtool deploy-target``
 command backs up any files it overwrites, you can use the
 ``devtool undeploy-target`` command to restore those files and remove
-any other files the recipe deployed. Consider the following example::
+any other files the recipe deployed. Consider the following example:
+
+.. code-block:: console
 
    $ devtool undeploy-target lighttpd root@192.168.7.2
 
 If you have deployed
 multiple applications, you can remove them all using the "-a" option
-thus restoring the target device to its original state::
+thus restoring the target device to its original state:
+
+.. code-block:: console
 
    $ devtool undeploy-target -a root@192.168.7.2
 

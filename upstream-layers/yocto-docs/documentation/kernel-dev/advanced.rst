@@ -152,7 +152,9 @@ types to form the final description of what will be assembled and built.
 While the kernel Metadata syntax does not enforce any logical separation
 of configuration fragments, patches, features or kernel types, best
 practices dictate a logical separation of these types of Metadata. The
-following Metadata file hierarchy is recommended::
+following Metadata file hierarchy is recommended:
+
+.. code-block:: text
 
    base/
       bsp/
@@ -218,7 +220,7 @@ two files: ``smp.scc`` and ``smp.cfg``. You can find these files in the
 ``cfg`` directory of the ``yocto-4.12`` branch in the
 ``yocto-kernel-cache`` Git repository.
 
-.. code-block::
+.. code-block:: shell
    :caption: cfg/smp.scc
 
    define KFEATURE_DESCRIPTION "Enable SMP for 32 bit builds"
@@ -226,7 +228,7 @@ two files: ``smp.scc`` and ``smp.cfg``. You can find these files in the
 
    kconf hardware smp.cfg
 
-.. code-block::
+.. code-block:: kconfig
    :caption: cfg/smp.cfg
 
    CONFIG_SMP=y
@@ -262,7 +264,9 @@ non-hardware fragment.
 
 As described in the
 ":ref:`kernel-dev/common:validating configuration`" section, you can
-use the following BitBake command to audit your configuration::
+use the following BitBake command to audit your configuration:
+
+.. code-block:: console
 
    $ bitbake linux-yocto -c kernel_configcheck -f
 
@@ -282,7 +286,7 @@ kernel as defined outside of the recipe space (i.e.
 in the ``patches/build`` directory of the ``yocto-4.12`` branch in the
 ``yocto-kernel-cache`` Git repository.
 
-.. code-block::
+.. code-block:: shell
    :caption: patches/build/build.scc
 
    patch arm-serialize-build-targets.patch
@@ -297,7 +301,7 @@ in the ``patches/build`` directory of the ``yocto-4.12`` branch in the
 
 and part of the patch it names:
 
-.. code-block::
+.. code-block:: text
    :caption: patches/build/modpost-mask-trivial-warnings.patch
 
    From bd48931bc142bdd104668f3a062a1f22600aae61 Mon Sep 17 00:00:00 2001
@@ -334,7 +338,7 @@ Features are complex kernel Metadata types that consist of configuration
 fragments, patches, and possibly other feature description files. As an
 example, consider the following generic listing:
 
-.. code-block::
+.. code-block:: shell
    :caption: features/myfeature.scc
 
    define KFEATURE_DESCRIPTION "Enable myfeature"
@@ -406,7 +410,9 @@ for Linux Yocto kernels:
 For any given kernel type, the Metadata is defined by the ``.scc`` (e.g.
 ``standard.scc``). Here is a partial listing for the ``standard.scc``
 file, which is found in the ``ktypes/standard`` directory of the
-``yocto-kernel-cache`` Git repository::
+``yocto-kernel-cache`` Git repository:
+
+.. code-block:: shell
 
    # Include this kernel type fragment to get the standard features and
    # configuration values.
@@ -475,13 +481,17 @@ Description Overview
 For simplicity, consider the following root BSP layer description files
 for the BeagleBone board. These files employ both a structure and naming
 convention for consistency. The naming convention for the file is as
-follows::
+follows:
+
+.. code-block:: text
 
    bsp_root_name-kernel_type.scc
 
 Here are some example root layer
 BSP filenames for the BeagleBone Board BSP, which is supported by the
-Yocto Project::
+Yocto Project:
+
+.. code-block:: text
 
    beaglebone-standard.scc
    beaglebone-preempt-rt.scc
@@ -489,7 +499,9 @@ Yocto Project::
 Each file uses the root name (i.e "beaglebone") BSP name followed by the
 kernel type.
 
-Examine the ``beaglebone-standard.scc`` file::
+Examine the ``beaglebone-standard.scc`` file:
+
+.. code-block:: shell
 
    define KMACHINE beaglebone
    define KTYPE standard
@@ -545,13 +557,17 @@ For information on how to break a complete ``.config`` file into the various
 configuration fragments, see the ":ref:`kernel-dev/common:creating configuration fragments`" section.
 
 Finally, if you have any configurations specific to the hardware that
-are not in a ``*.scc`` file, you can include them as follows::
+are not in a ``*.scc`` file, you can include them as follows:
+
+.. code-block:: shell
 
    kconf hardware mybsp-extra.cfg
 
 The BeagleBone example does not include these
 types of configurations. However, the Malta 32-bit board does
-("mti-malta32"). Here is the ``mti-malta32-le-standard.scc`` file::
+("mti-malta32"). Here is the ``mti-malta32-le-standard.scc`` file:
+
+.. code-block:: shell
 
    define KMACHINE mti-malta32-le
    define KMACHINE qemumipsel
@@ -570,7 +586,9 @@ Example
 Many real-world examples are more complex. Like any other ``.scc`` file,
 BSP descriptions can aggregate features. Consider the Minnow BSP
 definition given the ``linux-yocto-4.4`` branch of the
-``yocto-kernel-cache`` (i.e. ``yocto-kernel-cache/bsp/minnow/minnow.scc``)::
+``yocto-kernel-cache`` (i.e. ``yocto-kernel-cache/bsp/minnow/minnow.scc``):
+
+.. code-block:: shell
 
    include cfg/x86.scc
    include features/eg20t/eg20t.scc
@@ -605,7 +623,9 @@ found on the machine. This ``minnow.scc`` description file is then
 included in each of the three "minnow" description files for the
 supported kernel types (i.e. "standard", "preempt-rt", and "tiny").
 Consider the "minnow" description for the "standard" kernel type (i.e.
-``minnow-standard.scc``)::
+``minnow-standard.scc``):
+
+.. code-block:: shell
 
    define KMACHINE minnow
    define KTYPE standard
@@ -637,7 +657,9 @@ that defines all enabled hardware for the BSP that is common to all
 kernel types. Using this command significantly reduces duplication.
 
 Now consider the "minnow" description for the "tiny" kernel type (i.e.
-``minnow-tiny.scc``)::
+``minnow-tiny.scc``):
+
+.. code-block:: shell
 
    define KMACHINE minnow
    define KTYPE tiny
@@ -699,7 +721,9 @@ See the ":ref:`kernel-dev/common:modifying an existing recipe`"
 section for more information.
 
 Here is an example that shows a trivial tree of kernel Metadata stored
-in recipe-space within a BSP layer::
+in recipe-space within a BSP layer:
+
+.. code-block:: text
 
    meta-my_bsp_layer/
    `-- recipes-kernel
@@ -810,7 +834,9 @@ supplied as a fragment, its ``patch`` directives, and those of everything it
 If your BSP genuinely lives outside the kernel source history (the branch you
 build does **not** already contain the BSP commits, and the patches *must* be
 applied), the BSP description can opt back in to patch application by adding the
-following directive to the description itself::
+following directive to the description itself:
+
+.. code-block:: shell
 
    define KMETA_EXTERNAL_BSP 1
 
@@ -884,7 +910,7 @@ new branch as the :term:`KBRANCH` to use for the board as follows::
 Another method is to use the ``branch`` command in the BSP
 description:
 
-.. code-block::
+.. code-block:: shell
    :caption: mybsp.scc
 
    define KMACHINE mybsp
@@ -898,13 +924,17 @@ description:
 
 If you find yourself with numerous branches, you might consider using a
 hierarchical branching system similar to what the Yocto Linux Kernel Git
-repositories use::
+repositories use:
+
+.. code-block:: text
 
    common/kernel_type/machine
 
 If you had two kernel types, "standard" and "small" for instance, three
 machines, and common as ``mydir``, the branches in your Git repository
-might look like this::
+might look like this:
+
+.. code-block:: text
 
    mydir/base
    mydir/standard/base
@@ -938,7 +968,7 @@ provide for this with the ``git merge`` command.
 To merge a feature branch into a BSP, insert the ``git merge`` command
 after any ``branch`` commands:
 
-.. code-block::
+.. code-block:: shell
    :caption: mybsp.scc
 
    define KMACHINE mybsp

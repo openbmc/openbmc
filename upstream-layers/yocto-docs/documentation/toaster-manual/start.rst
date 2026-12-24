@@ -1,6 +1,4 @@
 .. SPDX-License-Identifier: CC-BY-SA-2.0-UK
-.. Set default pygments highlighting to shell for this document
-.. highlight:: shell
 
 ************************
 Preparing to Use Toaster
@@ -16,7 +14,9 @@ Before you can use Toaster, you need to first set up your build system
 to run the Yocto Project. To do this, follow the instructions in the
 ":ref:`dev-manual/start:preparing the build host`" section of
 the Yocto Project Development Tasks Manual. For Ubuntu/Debian, you might
-also need to do an additional install of pip3. ::
+also need to do an additional install of pip3.
+
+.. code-block:: console
 
    $ sudo apt install python3-pip
 
@@ -35,17 +35,23 @@ Install Toaster Packages
 ------------------------
 
 You need to install the packages that Toaster requires. Use this
-command::
+command:
+
+.. code-block:: console
 
    $ pip3 install --user -r bitbake/toaster-requirements.txt
 
 The previous command installs the necessary Toaster modules into a local
 Python 3 cache in your ``$HOME`` directory. The caches is actually
 located in ``$HOME/.local``. To see what packages have been installed
-into your ``$HOME`` directory, do the following::
+into your ``$HOME`` directory, do the following:
+
+.. code-block:: console
 
    $ pip3 list installed --local
 
-If you need to remove something, the following works::
+If you need to remove something, the following works:
+
+.. code-block:: console
 
    $ pip3 uninstall PackageNameToUninstall

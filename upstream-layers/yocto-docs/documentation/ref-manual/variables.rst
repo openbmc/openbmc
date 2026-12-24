@@ -203,7 +203,9 @@ system and gives an overview of their function and contents.
       system. Separate multiple entries using spaces.
 
       As an example, use the following form to add an ``shlib`` provider of
-      shlibname in packagename with the optional version::
+      shlibname in packagename with the optional version:
+
+      .. code-block:: text
 
          shlibname:packagename[_version]
 
@@ -807,81 +809,9 @@ system and gives an overview of their function and contents.
    :term:`BBDEBUG`
       See :term:`bitbake:BBDEBUG` in the BitBake manual.
 
-   :term:`BBFILE_COLLECTIONS`
-      Lists the names of configured layers. These names are used to find
-      the other ``BBFILE_*`` variables. Typically, each layer will append
-      its name to this variable in its ``conf/layer.conf`` file.
-
-   :term:`BBFILE_PATTERN`
-      Variable that expands to match files from
-      :term:`BBFILES` in a particular layer. This variable
-      is used in the ``conf/layer.conf`` file and must be suffixed with the
-      name of the specific layer (e.g. ``BBFILE_PATTERN_emenlow``).
-
-   :term:`BBFILE_PRIORITY`
-      Assigns the priority for recipe files in each layer.
-
-      This variable is useful in situations where the same recipe appears
-      in more than one layer. Setting this variable allows you to
-      prioritize a layer against other layers that contain the same recipe
-      --- effectively letting you control the precedence for the multiple
-      layers. The precedence established through this variable stands
-      regardless of a recipe's version (:term:`PV` variable). For
-      example, a layer that has a recipe with a higher :term:`PV` value but for
-      which the :term:`BBFILE_PRIORITY` is set to have a lower precedence still
-      has a lower precedence.
-
-      A larger value for the :term:`BBFILE_PRIORITY` variable results in a
-      higher precedence. For example, the value 6 has a higher precedence
-      than the value 5. If not specified, the :term:`BBFILE_PRIORITY` variable
-      is set based on layer dependencies (see the :term:`LAYERDEPENDS` variable
-      for more information. The default priority, if unspecified for a
-      layer with no dependencies, is the lowest defined priority + 1 (or 1
-      if no priorities are defined).
-
-      .. tip::
-
-         You can use the command ``bitbake-layers show-layers``
-         to list all configured layers along with their priorities.
-
    :term:`BBFILES`
-      A space-separated list of recipe files BitBake uses to build
-      software.
-
-      When specifying recipe files, you can pattern match using Python's
-      `glob <https://docs.python.org/3/library/glob.html>`__ syntax.
-      For details on the syntax, see the documentation by following the
-      previous link.
-
-   :term:`BBFILES_DYNAMIC`
-      Activates content when identified layers are present. This mechanism
-      is commonly referred to as "dynamic layers". You identify the layers
-      by the collections that the layers define.
-
-      Use the :term:`BBFILES_DYNAMIC` variable to avoid ``.bbappend`` files
-      whose corresponding ``.bb`` file is in a layer that attempts to
-      modify other layers through ``.bbappend`` but does not want to
-      introduce a hard dependency on those other layers.
-
-      Use the following form for :term:`BBFILES_DYNAMIC`:
-      ``collection_name:filename_pattern``.
-
-      The following example identifies two collection names and two
-      filename patterns::
-
-         BBFILES_DYNAMIC += " \
-            clang-layer:${LAYERDIR}/dynamic-layers/meta-clang/*/*/*.bbappend \
-            core:${LAYERDIR}/dynamic-layers/openembedded-core/meta/*/*/*.bbappend \
-            "
-
-      This next example shows an error message that occurs because invalid
-      entries are found, which cause parsing to fail:
-
-      .. code-block:: none
-
-         ERROR: BBFILES_DYNAMIC entries must be of the form <collection name>:<filename pattern>, not:
-             /work/my-layer/dynamic-layers/meta-security-isafw/*/*/*.bbappend
-             /work/my-layer/dynamic-layers/openembedded-core/meta/*/*/*.bbappend
+      A space-separated list of patterns BitBake uses to locate :term:`recipes
+      <Recipe>` and :term:`append files`.
 
    :term:`BBINCLUDED`
       See :term:`bitbake:BBINCLUDED` in the BitBake manual.
@@ -914,40 +844,7 @@ system and gives an overview of their function and contents.
       See :term:`bitbake:BBLAYERS_FETCH_DIR` in the BitBake manual.
 
    :term:`BBMASK`
-      Prevents BitBake from processing recipes and recipe append files.
-
-      You can use the :term:`BBMASK` variable to "hide" these ``.bb`` and
-      ``.bbappend`` files. BitBake ignores any recipe or recipe append
-      files that match any of the expressions. It is as if BitBake does not
-      see them at all. Consequently, matching files are not parsed or
-      otherwise used by BitBake.
-
-      The values you provide are passed to Python's regular expression
-      compiler. Consequently, the syntax follows Python's Regular
-      Expression (re) syntax. The expressions are compared against the full
-      paths to the files. For complete syntax information, see Python's
-      documentation at https://docs.python.org/3/library/re.html#regular-expression-syntax.
-
-      The following example uses a complete regular expression to tell
-      BitBake to ignore all recipe and recipe append files in the
-      ``meta-ti/recipes-misc/`` directory::
-
-         BBMASK = "meta-ti/recipes-misc/"
-
-      If you want to mask out multiple directories or recipes, you can
-      specify multiple regular expression fragments. This next example
-      masks out multiple directories and individual recipes::
-
-         BBMASK += "/meta-ti/recipes-misc/ meta-ti/recipes-ti/packagegroup/"
-         BBMASK += "/meta-oe/recipes-support/"
-         BBMASK += "/meta-foo/.*/openldap"
-         BBMASK += "opencv.*\.bbappend"
-         BBMASK += "lzma"
-
-      .. note::
-
-         When specifying a directory name, use the trailing slash character
-         to ensure you match just that directory name.
+      See :term:`bitbake:BBMASK` in the BitBake User Manual.
 
    :term:`BBMULTICONFIG`
       Specifies each additional separate configuration when you are
@@ -978,7 +875,9 @@ system and gives an overview of their function and contents.
       BitBake remote server.
 
       Use the following format to export the variable to the BitBake
-      environment::
+      environment:
+
+      .. code-block:: console
 
          $ export BBSERVER=localhost:$port
 
@@ -1031,7 +930,9 @@ system and gives an overview of their function and contents.
    :term:`BP`
       The base recipe name and version but without any special recipe name
       suffix (i.e. ``-native``, ``lib64-``, and so forth). :term:`BP` is
-      comprised of the following::
+      comprised of the following:
+
+      .. code-block:: text
 
          ${BPN}-${PV}
 
@@ -1684,7 +1585,11 @@ system and gives an overview of their function and contents.
       with the current machine.
 
       If one wants to have a recipe only available for some architectures
-      (here ``aarch64`` and ``mips64``), the following can be used::
+      (here ``aarch64`` and ``mips64``), the following can be used:
+
+      .. Shown as text: the Pygments BitBake lexer misreads this block.
+
+      .. code-block:: text
 
          COMPATIBLE_MACHINE = "^$"
          COMPATIBLE_MACHINE:arch64 = "^(aarch64)$"
@@ -1699,7 +1604,11 @@ system and gives an overview of their function and contents.
       The third is for matching all machines whose :term:`MACHINEOVERRIDES`
       contains one override which is exactly ``mips64``.
 
-      The same could be achieved with::
+      The same could be achieved with:
+
+      .. Shown as text: the Pygments BitBake lexer misreads this block.
+
+      .. code-block:: text
 
          COMPATIBLE_MACHINE = "^(aarch64|mips64)$"
 
@@ -2152,7 +2061,9 @@ system and gives an overview of their function and contents.
       The destination directory. The location in the :term:`Build Directory`
       where components are installed by the
       :ref:`ref-tasks-install` task. This location defaults
-      to::
+      to:
+
+      .. code-block:: text
 
          ${WORKDIR}/image
 
@@ -2215,19 +2126,7 @@ system and gives an overview of their function and contents.
       not intended to be user-configurable.
 
    :term:`DEFAULT_PREFERENCE`
-      Specifies a weak bias for recipe selection priority.
-
-      The most common usage of this is variable is to set it to "-1" within
-      a recipe for a development version of a piece of software. Using the
-      variable in this way causes the stable version of the recipe to build
-      by default in the absence of :term:`PREFERRED_VERSION` being used to
-      build the development version.
-
-      .. note::
-
-         The bias provided by :term:`DEFAULT_PREFERENCE` is weak and is overridden
-         by :term:`BBFILE_PRIORITY` if that variable is different between two
-         layers that contain different versions of the same recipe.
+      See :term:`bitbake:DEFAULT_PREFERENCE` in the BitBake User Manual.
 
    :term:`DEFAULT_TIMEZONE`
       Specifies the time zone set in the image.
@@ -2646,7 +2545,9 @@ system and gives an overview of their function and contents.
       You can set this directory by defining the :term:`DL_DIR` variable in the
       :ref:`structure-build-conf-local.conf` file. This directory is self-maintaining and you
       should not have to touch it. By default, the directory is
-      ``downloads`` in the :term:`Build Directory`::
+      ``downloads`` in the :term:`Build Directory`:
+
+      .. code-block:: text
 
          #DL_DIR ?= "${TOPDIR}/downloads"
 
@@ -3059,9 +2960,11 @@ system and gives an overview of their function and contents.
       ``useradd`` or ``usermod``, but only hashed.
 
       Here is an example that adds two users named "tester-jim" and "tester-sue" and assigns
-      passwords. First on host, create the (escaped) password hash::
+      passwords. First on host, create the (escaped) password hash:
 
-         printf "%q" $(mkpasswd -m sha256crypt tester01)
+      .. code-block:: console
+
+         $ printf "%q" $(mkpasswd -m sha256crypt tester01)
 
       The resulting hash is set to a variable and used in ``useradd`` command parameters::
 
@@ -3337,7 +3240,9 @@ system and gives an overview of their function and contents.
 
       You can take advantage of this searching behavior in useful ways. For
       example, consider a case where there is the following directory structure
-      for general and machine-specific configurations::
+      for general and machine-specific configurations:
+
+      .. code-block:: text
 
          files/defconfig
          files/MACHINEA/defconfig
@@ -3808,7 +3713,9 @@ system and gives an overview of their function and contents.
 
       -  Use the script file from the U-Boot shell. The name of the script in
          FIT image is ``bootscr-${FIT_UBOOT_ENV}``. This example loads the FIT
-         image from a TFTP server::
+         image from a TFTP server:
+
+         .. code-block:: shell
 
             tftp $loadaddr $fit_tftp_path
             source $loadaddr#bootscr-boot.cmd
@@ -4318,7 +4225,9 @@ system and gives an overview of their function and contents.
 
       You can also specify the target by label, UUID or partition name if multiple
       extra partitions coexist. Let's take the following example. This would be
-      the WKS file for the image currently being built::
+      the WKS file for the image currently being built:
+
+      .. code-block:: wks
 
          part --source extra_partition --fstype=ext4 --label foo
          part --source extra_partition --fstype=ext4 --uuid e7d0824e-cda3-4bed-9f54-9ef5312d105d
@@ -4508,7 +4417,9 @@ system and gives an overview of their function and contents.
    :term:`IMAGE_MANIFEST`
       The manifest file for the image. This file lists all the installed
       packages that make up the image. The file contains package
-      information on a line-per-package basis as follows::
+      information on a line-per-package basis as follows:
+
+      .. code-block:: text
 
           packagename packagearch version
 
@@ -4699,7 +4610,9 @@ system and gives an overview of their function and contents.
       the generated image, a requested size for the image, and requested
       additional free disk space to be added to the image. Programatically,
       the build system determines the final size of the generated image as
-      follows::
+      follows:
+
+      .. code-block:: text
 
          if (image-du * overhead) < rootfs-size:
              internal-rootfs-size = rootfs-size + xspace
@@ -4824,6 +4737,18 @@ system and gives an overview of their function and contents.
       image recipes where the restrictions must apply. That way there
       are no build time restrictions, but the license check is still
       performed when the image's filesystem is assembled from packages.
+
+      The license check is also performed by the
+      :ref:`ref-tasks-populate_sdk` task, for both the host (e.g.
+      ``nativesdk-*`` and ``*-cross-canadian-*`` packages) and target
+      sysroots of the SDK. If the restrictions are only meant to apply to the
+      image and not to its SDK, the check can be disabled for the
+      :ref:`ref-tasks-populate_sdk` task with::
+
+         INCOMPATIBLE_LICENSE:task-populate-sdk = ""
+
+      Alternatively, individual packages can be allowed in the SDK with
+      :term:`INCOMPATIBLE_LICENSE_EXCEPTIONS`.
 
       There is some support for wildcards in this variable's value,
       however it is restricted to specific licenses. Currently only
@@ -5812,7 +5737,9 @@ system and gives an overview of their function and contents.
       Provides a short description of a configuration fragment. You use
       this variable in the ``.scc`` file that describes a configuration
       fragment file. Here is the variable used in a file named ``smp.scc``
-      to describe SMP being enabled::
+      to describe SMP being enabled:
+
+      .. code-block:: text
 
           define KFEATURE_DESCRIPTION "Enable SMP"
 
@@ -5864,7 +5791,9 @@ system and gives an overview of their function and contents.
 
       -  ``prefer-modules``: prefer a kernel configuration to be set as ``m``
          instead of the default value ``y`` if the kernel configuration was
-         defined as follows::
+         defined as follows:
+
+         .. code-block:: kconfig
 
             CONFIG_FOO=y # OVERRIDE:$MODULE_OR_Y
 
@@ -5890,58 +5819,58 @@ system and gives an overview of their function and contents.
       See the :ref:`ref-classes-grub-efi` class for more
       information on how this variable is used.
 
+   :term:`LAYER_FRAGMENT_RECOMMENDS_ANY`
+      The :term:`LAYER_FRAGMENT_RECOMMENDS_ANY` variable can be set in the
+      :ref:`structure-conf-layer.conf` file to contain a list of recommended
+      :term:`configuration fragments <Configuration Fragment>` to enable when
+      the layer defining it is enabled (i.e. added to :term:`BBLAYERS`).
+
+      For example, the :yocto_git:`meta-virtualization </meta-virtualization>`
+      layer defines::
+
+         LAYER_FRAGMENT_RECOMMENDS_ANY = "meta-virtualization/container meta-virtualization/k8s meta-virtualization/virt meta-virtualization/xen"
+
+      This means that these four fragments are recommended to be enabled
+      alongside the layer being enabled itself.
+
+      The :term:`OpenEmbedded Build System` will emit a warning if any of those
+      fragments are not enabled, unless the :term:`LAYER_FRAGMENTS_OPTED_OUT`
+      variable is set to opt out of them.
+
+   :term:`LAYER_FRAGMENTS_OPTED_OUT`
+      The :term:`LAYER_FRAGMENTS_OPTED_OUT` variable can be set from a
+      :term:`configuration file` to opt out of a :term:`configuration fragment`
+      recommendation done by a :term:`layer`.
+
+      For example::
+
+         LAYER_FRAGMENTS_OPTED_OUT = "meta-virtualization/container meta-virtualization/k8s"
+
+      This would ignore the recommendation done by the
+      :yocto_git:`meta-virtualization </meta-virtualization>` layer to enable
+      the ``meta-virtualization/container`` and ``meta-virtualization/k8s``
+      fragments.
+
+   :term:`LAYER_PASSTHROUGH_VARS_PREFIXES`
+      See :term:`bitbake:LAYER_PASSTHROUGH_VARS_PREFIXES` in the BitBake User Manual.
+
    :term:`LAYERDEPENDS`
-      Lists the layers, separated by spaces, on which this layer depends.
-      Optionally, you can specify a specific layer version for a dependency
-      by adding it to the end of the layer name. Here is an example::
-
-         LAYERDEPENDS_mylayer = "anotherlayer (=3)"
-
-      In this previous example,
-      version 3 of "anotherlayer" is compared against
-      :term:`LAYERVERSION`\ ``_anotherlayer``.
-
-      An error is produced if any dependency is missing or the version
-      numbers (if specified) do not match exactly. This variable is used in
-      the ``conf/layer.conf`` file and must be suffixed with the name of
-      the specific layer (e.g. ``LAYERDEPENDS_mylayer``).
+      See :term:`bitbake:LAYERDEPENDS` in the BitBake User Manual.
 
    :term:`LAYERDIR`
-      When used inside the ``layer.conf`` configuration file, this variable
-      provides the path of the current layer. This variable is not
-      available outside of ``layer.conf`` and references are expanded
-      immediately when parsing of the file completes.
+      See :term:`bitbake:LAYERDIR` in the BitBake User Manual.
 
-   :term:`LAYERDIR_RE`
-      See :term:`bitbake:LAYERDIR_RE` in the BitBake manual.
+   :term:`LAYERNAME`
+      See :term:`bitbake:LAYERNAME` in the BitBake User Manual.
 
    :term:`LAYERRECOMMENDS`
-      Lists the layers, separated by spaces, recommended for use with this
-      layer.
-
-      Optionally, you can specify a specific layer version for a
-      recommendation by adding the version to the end of the layer name.
-      Here is an example::
-
-         LAYERRECOMMENDS_mylayer = "anotherlayer (=3)"
-
-      In this previous example, version 3 of "anotherlayer" is compared
-      against ``LAYERVERSION_anotherlayer``.
-
-      This variable is used in the ``conf/layer.conf`` file and must be
-      suffixed with the name of the specific layer (e.g.
-      ``LAYERRECOMMENDS_mylayer``).
+      See :term:`bitbake:LAYERRECOMMENDS` in the BitBake User Manual.
 
    :term:`LAYERSERIES_COMPAT`
       See :term:`bitbake:LAYERSERIES_COMPAT` in the BitBake manual.
 
    :term:`LAYERVERSION`
-      Optionally specifies the version of a layer as a single number. You
-      can use this within :term:`LAYERDEPENDS` for
-      another layer in order to depend on a specific version of the layer.
-      This variable is used in the ``conf/layer.conf`` file and must be
-      suffixed with the name of the specific layer (e.g.
-      ``LAYERVERSION_mylayer``).
+      See :term:`bitbake:LAYERVERSION` in the BitBake User Manual.
 
    :term:`LD`
       The minimal command and arguments used to run the :manpage:`linker
@@ -6085,7 +6014,9 @@ system and gives an overview of their function and contents.
          LICENSE_FLAGS_DETAILS[FooBar-EULA] = "For further details, see https://example.com/eula."
 
       If ``Foobar-EULA`` isn't in :term:`LICENSE_FLAGS_ACCEPTED`, the
-      error message is more useful::
+      error message is more useful:
+
+      .. code-block:: text
 
         Has a restricted license 'FooBar-EULA' which is not listed in your LICENSE_FLAGS_ACCEPTED.
         For further details, see https://example.com/eula.
@@ -6139,7 +6070,9 @@ system and gives an overview of their function and contents.
       Defining this variable essentially sets the Linux kernel
       configuration item ``CONFIG_LOCALVERSION``, which is visible through
       the ``uname`` command. Here is an example that shows the extension
-      assuming it was set as previously shown::
+      assuming it was set as previously shown:
+
+      .. code-block:: console
 
          $ uname -r
          3.7.0-rc8-custom
@@ -6563,7 +6496,9 @@ system and gives an overview of their function and contents.
       target systems to be put into different subdirectories of the same
       output directory.
 
-      The default value of this variable is::
+      The default value of this variable is:
+
+      .. code-block:: text
 
          ${PACKAGE_ARCH}${TARGET_VENDOR}-${TARGET_OS}
 
@@ -6923,7 +6858,9 @@ system and gives an overview of their function and contents.
          Project Development Tasks Manual for more information.
 
    :term:`P`
-      The recipe name and version. :term:`P` is comprised of the following::
+      The recipe name and version. :term:`P` is comprised of the following:
+
+      .. code-block:: text
 
          ${PN}-${PV}
 
@@ -7277,7 +7214,9 @@ system and gives an overview of their function and contents.
       recipe on a per-recipe basis. :term:`PACKAGECONFIG` blocks are defined in
       recipes when you specify features and then arguments that define
       feature behaviors. Here is the basic block structure (broken over
-      multiple lines for readability)::
+      multiple lines for readability):
+
+      .. code-block:: text
 
          PACKAGECONFIG ??= "f1 f2 f3 ..."
          PACKAGECONFIG[f1] = "\
@@ -7361,13 +7300,17 @@ system and gives an overview of their function and contents.
 
       Consider the following example of a :ref:`ref-classes-cmake` recipe with a systemd service
       in which :term:`PACKAGECONFIG` is used to transform the systemd service
-      into a feature that can be easily enabled or disabled via :term:`PACKAGECONFIG`::
+      into a feature that can be easily enabled or disabled via :term:`PACKAGECONFIG`:
+
+      .. code-block:: text
 
          example.c
          example.service
          CMakeLists.txt
 
-      The ``CMakeLists.txt`` file contains::
+      The ``CMakeLists.txt`` file contains:
+
+      .. code-block:: cmake
 
          if(WITH_SYSTEMD)
             install(FILES ${PROJECT_SOURCE_DIR}/example.service DESTINATION /etc/systemd/systemd)
@@ -7417,7 +7360,9 @@ system and gives an overview of their function and contents.
 
    :term:`PACKAGES`
       The list of packages the recipe creates. The default value is the
-      following::
+      following:
+
+      .. code-block:: text
 
          ${PN}-src ${PN}-dbg ${PN}-staticdev ${PN}-dev ${PN}-doc ${PN}-locale ${PACKAGE_BEFORE_PN} ${PN}
 
@@ -7605,7 +7550,9 @@ system and gives an overview of their function and contents.
    :term:`PKGD`
       Points to the destination directory for files to be packaged before
       they are split into individual packages. This directory defaults to
-      the following::
+      the following:
+
+      .. code-block:: text
 
          ${WORKDIR}/package
 
@@ -7617,7 +7564,9 @@ system and gives an overview of their function and contents.
       :ref:`ref-tasks-packagedata` task packages data
       for each recipe and installs it into this shared area.
       This directory defaults to the following, which you should not
-      change::
+      change:
+
+      .. code-block:: text
 
          ${TMPDIR}/pkgdata/${MACHINE}
 
@@ -7630,7 +7579,9 @@ system and gives an overview of their function and contents.
    :term:`PKGDEST`
       Points to the parent directory for files to be packaged after they
       have been split into individual packages. This directory defaults to
-      the following::
+      the following:
+
+      .. code-block:: text
 
          ${WORKDIR}/packages-split
 
@@ -7641,7 +7592,9 @@ system and gives an overview of their function and contents.
    :term:`PKGDESTWORK`
       Points to a temporary work area where the
       :ref:`ref-tasks-package` task saves package metadata.
-      The :term:`PKGDESTWORK` location defaults to the following::
+      The :term:`PKGDESTWORK` location defaults to the following:
+
+      .. code-block:: text
 
          ${WORKDIR}/pkgdata
 
@@ -8898,7 +8851,9 @@ system and gives an overview of their function and contents.
       As an example, assume a :term:`Source Directory`
       top-level folder named ``bitbake-builds`` and a default :term:`Build Directory` at
       ``bitbake-builds/build``. In this case, the work directory the build system
-      uses to keep the unpacked recipe for ``db`` is the following::
+      uses to keep the unpacked recipe for ``db`` is the following:
+
+      .. code-block:: text
 
          bitbake-builds/build/tmp/work/qemux86-poky-linux/db/5.1.19-r3/sources/db-5.1.19
 
@@ -9053,7 +9008,9 @@ system and gives an overview of their function and contents.
       The manifest file for the host part of the SDK. This file lists all
       the installed packages that make up the host part of the SDK. The
       file contains package information on a line-per-package basis as
-      follows::
+      follows:
+
+      .. code-block:: text
 
          packagename packagearch version
 
@@ -9184,7 +9141,9 @@ system and gives an overview of their function and contents.
       The manifest file for the target part of the SDK. This file lists all
       the installed packages that make up the target part of the SDK. The
       file contains package information on a line-per-package basis as
-      follows::
+      follows:
+
+      .. code-block:: text
 
          packagename packagearch version
 
@@ -9264,7 +9223,9 @@ system and gives an overview of their function and contents.
 
    :term:`SDKIMAGE_FEATURES`
       Equivalent to :term:`IMAGE_FEATURES`. However, this variable applies to
-      the SDK generated from an image using the following command::
+      the SDK generated from an image using the following command:
+
+      .. code-block:: console
 
          $ bitbake -c populate_sdk imagename
 
@@ -9392,7 +9353,9 @@ system and gives an overview of their function and contents.
 
        SIGGEN_LOCKEDSIGS += "bc:do_compile:09772aa4532512baf96d433484f27234d4b7c11dd9cda0d6f56fa1b7ce6f25f0"
 
-     You can obtain the signature of all the tasks for the recipe ``bc`` using::
+     You can obtain the signature of all the tasks for the recipe ``bc`` using:
+
+     .. code-block:: console
 
        $ bitbake -S none bc
 
@@ -9542,14 +9505,18 @@ system and gives an overview of their function and contents.
 
          The recommended way to do that is by setting the following parameters
          in ``$HOME/.netrc`` (``$HOME`` being the :term:`build host` home
-         directory)::
+         directory):
+
+         .. code-block:: text
 
             machine example.com
             login <user>
             password <password>
 
          This file requires permissions set to ``400`` or ``600`` to prevent
-         other users from reading the file::
+         other users from reading the file:
+
+         .. code-block:: console
 
             $ chmod 600 "$HOME/.netrc"
 
@@ -9623,7 +9590,9 @@ system and gives an overview of their function and contents.
          ANNOTATION2 = "Second annotation for recipe"
          SPDX_CUSTOM_ANNOTATION_VARS = "ANNOTATION1 ANNOTATION2"
 
-      This will add a new block to the recipe ``.sdpx.json`` output::
+      This will add a new block to the recipe ``.sdpx.json`` output:
+
+      .. code-block:: json
 
          "annotations": [
            {
@@ -9648,7 +9617,11 @@ system and gives an overview of their function and contents.
 
       By default this variable is empty, meaning no files are excluded.
 
-      Example usage::
+      Example usage:
+
+      .. Shown as text: the Pygments BitBake lexer misreads this block.
+
+      .. code-block:: text
 
          SPDX_FILE_EXCLUDE_PATTERNS = "\\.patch$ \\.diff$ /test/ \\.pyc$ \\.o$"
 
@@ -10066,7 +10039,9 @@ system and gives an overview of their function and contents.
 
       To make such a change, it is recommended to customize the
       ``psplash`` recipe in a custom layer. Here is an example structure for
-      an ``ACME`` board::
+      an ``ACME`` board:
+
+      .. code-block:: text
 
           meta-acme/recipes-core/psplash
           ├── files
@@ -10095,7 +10070,7 @@ system and gives an overview of their function and contents.
 
       The following features are added by OpenEmbedded and the Yocto Project.
 
-      There are standard and recipe-specific options. Here are standard ones:
+      Here are options specific to applying patches:
 
       -  ``apply`` --- whether to apply the patch or not. The default
          action is to apply the patch.
@@ -10106,8 +10081,8 @@ system and gives an overview of their function and contents.
       -  ``patchdir`` --- specifies the directory in which the patch should
          be applied. The default is ``${``\ :term:`S`\ ``}``.
 
-      Here are options specific to recipes building code from a revision
-      control system:
+      Here are options specific to applying patches on top of source code
+      managed with a revision control system:
 
       -  ``mindate`` --- apply the patch only if
          :term:`SRCDATE` is equal to or greater than
@@ -11333,7 +11308,9 @@ system and gives an overview of their function and contents.
       packages specified by this variable are part of the toolchain set
       that runs on the :term:`SDKMACHINE`, and each
       package should usually have the prefix ``nativesdk-``. For example,
-      consider the following command when building an SDK::
+      consider the following command when building an SDK:
+
+      .. code-block:: console
 
          $ bitbake -c populate_sdk imagename
 
@@ -11496,7 +11473,11 @@ system and gives an overview of their function and contents.
       are not conflicting and that they are supported.
 
       The BitBake configuration file (``meta/conf/bitbake.conf``) defines
-      :term:`TUNE_FEATURES` as follows::
+      :term:`TUNE_FEATURES` as follows:
+
+      .. Shown as text: the Pygments BitBake lexer misreads this block.
+
+      .. code-block:: text
 
          TUNE_FEATURES ??= "${TUNE_FEATURES:tune-${DEFAULTTUNE}}"
 
@@ -11598,7 +11579,9 @@ system and gives an overview of their function and contents.
          UBOOT_CONFIG_BINARY[bar] = "binary2"
 
       It specifies the binary to select as the one to deploy in :term:`DEPLOY_DIR_IMAGE`.
-      The output of a U-Boot build may be more than one binary, for example::
+      The output of a U-Boot build may be more than one binary, for example:
+
+      .. code-block:: text
 
          u-boot.bin
          u-boot-with-spl.bin
@@ -12173,7 +12156,9 @@ system and gives an overview of their function and contents.
       The resulting binary can be flashed using :doc:`WIC </dev-manual/wic>` or
       any other flashing method at the environment offset, overriding any
       existing environment if one is present. Below is an example of a WKS file
-      to flash the binary::
+      to flash the binary:
+
+      .. code-block:: wks
 
          part --source rawcopy --sourceparams="file=u-boot-initial-env-sd.bin" --ondisk sda --no-table --offset 4096k
 
@@ -12486,7 +12471,11 @@ system and gives an overview of their function and contents.
 
       For recipes with dot-separated versions, inherit the
       :ref:`ref-classes-upstream-stable-release-point` class to generate this
-      variable automatically. For other versioning schemes, set it directly::
+      variable automatically. For other versioning schemes, set it directly:
+
+      .. Shown as text: the Pygments BitBake lexer misreads this block.
+
+      .. code-block:: text
 
          UPSTREAM_STABLE_RELEASE_REGEX = "^10\.2p\d+$"
 
@@ -12774,6 +12763,14 @@ system and gives an overview of their function and contents.
       ":ref:`dev-manual/wic:creating partitioned images using wic`" section in
       the Yocto Project Development Tasks Manual.
 
+   :term:`WICVARS`
+      Defined in the :ref:`image_types_wic <ref-classes-image_types>` class, the
+      :term:`WICVARS` variable contains a list of variable names that can be
+      used in :doc:`.wks </ref-manual/kickstart>` files. ``.wks`` files differ
+      from ``.wks.in`` files: for the latter, variables are expanded by
+      :term:`BitBake` instead. For more details, see the
+      :ref:`ref-manual/kickstart:Kickstart Variable Expansion` section.
+
    :term:`WIRELESS_DAEMON`
       For ``connman`` and ``packagegroup-base``, specifies the wireless
       daemon to use. The default is "wpa-supplicant" (note that the value
@@ -12831,7 +12828,9 @@ system and gives an overview of their function and contents.
       :term:`TMPDIR` directory structure and is specific to
       the recipe being built and the system for which it is being built.
 
-      The :term:`WORKDIR` directory is defined as follows::
+      The :term:`WORKDIR` directory is defined as follows:
+
+      .. code-block:: text
 
          ${TMPDIR}/work/${MULTIMACH_TARGET_SYS}/${PN}/${EXTENDPE}${PV}-${PR}
 
@@ -12850,7 +12849,9 @@ system and gives an overview of their function and contents.
       ``qemux86-poky-linux`` machine target system. Furthermore, suppose
       your recipe is named ``foo_1.3.0-r0.bb``. In this case, the work
       directory the build system uses to build the package would be as
-      follows::
+      follows:
+
+      .. code-block:: text
 
          bitbake-builds/build/tmp/work/qemux86-poky-linux/foo/1.3.0-r0
 

@@ -63,7 +63,9 @@ available. Follow these general steps to run QEMU:
 
    -  If you installed a cross-toolchain, you can run the script that
       initializes the toolchain. For example, the following commands run
-      the initialization script from the default ``poky_sdk`` directory::
+      the initialization script from the default ``poky_sdk`` directory:
+
+      .. code-block:: console
 
          $ . poky_sdk/environment-setup-core2-64-poky-linux
 
@@ -85,7 +87,9 @@ available. Follow these general steps to run QEMU:
    Extensible Software Development Kit (eSDK) manual for information on
    how to extract a root filesystem.
 
-#. *Run QEMU:* The basic ``runqemu`` command syntax is as follows::
+#. *Run QEMU:* The basic ``runqemu`` command syntax is as follows:
+
+   .. code-block:: console
 
       $ runqemu [option ] [...]
 
@@ -104,7 +108,9 @@ available. Follow these general steps to run QEMU:
       automatically finds the ``bzImage-qemux86-64.bin`` image file and
       the ``core-image-minimal-qemux86-64-20200218002850.rootfs.ext4``
       (assuming the current build created a ``core-image-minimal``
-      image)::
+      image):
+
+      .. code-block:: console
 
         $ runqemu qemux86-64
 
@@ -116,7 +122,9 @@ available. Follow these general steps to run QEMU:
 
    -  This example produces the exact same results as the previous
       example. This command, however, specifically provides the image
-      and root filesystem type::
+      and root filesystem type:
+
+      .. code-block:: console
 
          $ runqemu qemux86-64 core-image-minimal ext4
 
@@ -136,20 +144,26 @@ available. Follow these general steps to run QEMU:
       variable ``FSTYPE`` to ``cpio.gz``. Also, for audio to be enabled,
       an appropriate driver must be installed (see the ``audio`` option
       in :ref:`dev-manual/qemu:\`\`runqemu\`\` command-line options`
-      for more information)::
+      for more information):
+
+      .. code-block:: console
 
          $ runqemu qemux86-64 ramfs audio
 
    -  This example does not provide enough information for QEMU to
       launch. While the command does provide a root filesystem type, it
-      must also minimally provide a `MACHINE`, `KERNEL`, or `VM` option::
+      must also minimally provide a `MACHINE`, `KERNEL`, or `VM` option:
+
+      .. code-block:: console
 
          $ runqemu ext4
 
    -  This example specifies to boot a virtual machine image
       (``.wic.vmdk`` file). From the ``.wic.vmdk``, ``runqemu``
       determines the QEMU architecture (`MACHINE`) to be "qemux86-64" and
-      the root filesystem type to be "vmdk"::
+      the root filesystem type to be "vmdk":
+
+      .. code-block:: console
 
          $ runqemu /home/user/vm/core-image-minimal-qemux86-64.wic.vmdk
 
@@ -206,9 +220,9 @@ using an NFS server.
    takes a file system and extracts it to a directory named
    ``test-nfs``:
 
-   .. code-block:: none
+   .. code-block:: console
 
-      runqemu-extract-sdk ./tmp/deploy/images/qemux86-64/core-image-sato-qemux86-64.tar.bz2 test-nfs
+      $ runqemu-extract-sdk ./tmp/deploy/images/qemux86-64/core-image-sato-qemux86-64.tar.bz2 test-nfs
 
 #. *Start QEMU:* Once you have extracted the file system, you can run
    ``runqemu`` normally with the additional location of the file system.
@@ -216,24 +230,30 @@ using an NFS server.
    see those changes appear in the image in real time. Here is an
    example using the ``qemux86`` image:
 
-   .. code-block:: none
+   .. code-block:: console
 
-      runqemu qemux86-64 ./test-nfs
+      $ runqemu qemux86-64 ./test-nfs
 
 .. note::
 
    Should you need to start, stop, or restart the NFS share, you can use
    the following commands:
 
-   -  To start the NFS share::
+   -  To start the NFS share:
+
+      .. code-block:: console
 
          $ runqemu-export-rootfs start file-system-location
 
-   -  To stop the NFS share::
+   -  To stop the NFS share:
+
+      .. code-block:: console
 
          $ runqemu-export-rootfs stop file-system-location
 
-   -  To restart the NFS share::
+   -  To restart the NFS share:
+
+      .. code-block:: console
 
          $ runqemu-export-rootfs restart file-system-location
 
@@ -311,7 +331,9 @@ present, the toolchain is also automatically used.
 QEMU Command-Line Syntax
 ========================
 
-The basic ``runqemu`` command syntax is as follows::
+The basic ``runqemu`` command syntax is as follows:
+
+.. code-block:: console
 
    $ runqemu [option ] [...]
 
@@ -322,7 +344,9 @@ timestamp when it needs to look for an image. Minimally, through the use
 of options, you must provide either a machine name, a virtual machine
 image (``*wic.vmdk``), or a kernel image (``*.bin``).
 
-Here is the command-line help output for the ``runqemu`` command::
+Here is the command-line help output for the ``runqemu`` command:
+
+.. code-block:: console
 
    $ runqemu --help
 

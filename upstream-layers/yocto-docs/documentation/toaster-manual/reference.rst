@@ -89,7 +89,9 @@ Use the Administration Interface
 Access the administration interface through a browser by entering the
 URL of your Toaster instance and adding "``/admin``" to the end of the
 URL. As an example, if you are running Toaster locally, use the
-following URL::
+following URL:
+
+.. code-block:: text
 
    http://127.0.0.1:8000/admin
 
@@ -380,7 +382,9 @@ Checking Health
 
 Before you use remote Toaster monitoring, you should do a health check.
 To do this, ping the Toaster server using the following call to see if
-it is still alive::
+it is still alive:
+
+.. code-block:: text
 
    http://host:port/health
 
@@ -399,7 +403,9 @@ Determining Status of Builds in Progress
 ----------------------------------------
 
 Sometimes it is useful to determine the status of a build in progress.
-To get the status of pending builds, use the following call::
+To get the status of pending builds, use the following call:
+
+.. code-block:: text
 
    http://host:port/toastergui/api/building
 
@@ -434,7 +440,9 @@ Checking Status of Builds Completed
 -----------------------------------
 
 Once a build is completed, you get the status when you use the following
-call::
+call:
+
+.. code-block:: text
 
    http://host:port/toastergui/api/builds
 
@@ -468,7 +476,9 @@ Determining Status of a Specific Build
 --------------------------------------
 
 Sometimes it is useful to determine the status of a specific build. To
-get the status of a specific build, use the following call::
+get the status of a specific build, use the following call:
+
+.. code-block:: text
 
    http://host:port/toastergui/api/build/ID
 
@@ -556,7 +566,9 @@ example that assumes default repository and :term:`Build Directory` names:
 
 If your Toaster database had only one build, the above
 :ref:`toaster-manual/reference:``buildslist```
-command would return something like the following::
+command would return something like the following:
+
+.. code-block:: text
 
    1: qemux86 poky core-image-minimal
 
@@ -566,7 +578,7 @@ command would return something like the following::
 The ``builddelete`` command deletes data associated with a build. Access
 the command as follows:
 
-.. code-block::
+.. code-block:: console
 
    $ bitbake/lib/toaster/manage.py builddelete build_id
 

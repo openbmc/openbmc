@@ -141,11 +141,15 @@ In patches and commits
 **Where AI-generated code is contributed to the project, commit messages
 must include the** ``AI-Generated`` **tag identifying the AI tool or
 framework and the specific AI model used**. We encourage contributors to
-be as specific as they can be. For example::
+be as specific as they can be. For example:
+
+.. code-block:: text
 
     AI-Generated: Claude Code, Opus 5.0
 
-Or::
+Or:
+
+.. code-block:: text
 
     AI-Generated: Copilot, GPT-5.5
 

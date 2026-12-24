@@ -354,7 +354,9 @@ see the section describing the
 
 The ``/usr/share/info/dir`` should not be packaged. Add the following
 line to your :ref:`ref-tasks-install` task or to your
-``do_install:append`` within the recipe as follows::
+``do_install:append`` within the recipe as follows:
+
+.. code-block:: shell
 
    rm ${D}${infodir}/dir
 
@@ -530,7 +532,9 @@ This check looks for evidence of "fuzz" when applying patches within the :ref:`r
 task. Patch fuzz is a situation when the ``patch`` tool ignores some of the context
 lines in order to apply the patch. Consider this example:
 
-Patch to be applied::
+Patch to be applied:
+
+.. code-block:: diff
 
    --- filename
    +++ filename
@@ -542,7 +546,9 @@ Patch to be applied::
     context line 5
     context line 6
 
-Original source code::
+Original source code:
+
+.. code-block:: text
 
    different context line 1
    different context line 2
@@ -551,7 +557,9 @@ Original source code::
    different context line 5
    different context line 6
 
-Outcome (after applying patch with fuzz)::
+Outcome (after applying patch with fuzz):
+
+.. code-block:: text
 
    different context line 1
    different context line 2
@@ -571,14 +579,18 @@ patched file to still compile without errors.
 *How to eliminate patch fuzz warnings*
 
 Use the ``devtool`` command as explained by the warning. First, unpack the
-source into devtool workspace::
+source into devtool workspace:
+
+.. code-block:: console
 
    $ devtool modify <recipe>
 
 This will apply all of the patches, and create new commits out of them in
 the workspace --- with the patch context updated.
 
-Then, replace the patches in the recipe layer::
+Then, replace the patches in the recipe layer:
+
+.. code-block:: console
 
    $ devtool finish --force-patch-refresh <recipe> <layer_path>
 

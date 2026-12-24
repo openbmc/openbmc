@@ -114,12 +114,16 @@ variables>` did not work out as expected.
 BitBake's ``bitbake-getvar`` command is used to display variable values after
 parsing. The following command displays the variable value for :term:`OVERRIDES`
 after the configuration files (i.e. ``local.conf``, :ref:`structure-build-conf-bblayers.conf`,
-``bitbake.conf`` and so forth) have been parsed::
+``bitbake.conf`` and so forth) have been parsed:
+
+.. code-block:: console
 
    $ bitbake-getvar OVERRIDES
 
 The following command displays the value of :term:`PV` after a specific recipe
-has been parsed::
+has been parsed:
+
+.. code-block:: console
 
    $ bitbake-getvar -r recipename PV
 
@@ -142,11 +146,15 @@ includes variable flags (varflags) set on the variable. The output can be very
 helpful during debugging.
 
 Variables that are exported to the environment are preceded by
-``export`` in the output of ``bitbake-getvar``. See the following example::
+``export`` in the output of ``bitbake-getvar``. See the following example:
+
+.. code-block:: shell
 
    export CC="i586-poky-linux-gcc -m32 -march=i586 --sysroot=/home/user/poky/build/tmp/sysroots/qemux86"
 
-Shell functions and tasks can also be inspected with the same mechanism::
+Shell functions and tasks can also be inspected with the same mechanism:
+
+.. code-block:: console
 
    $ bitbake-getvar -r recipename do_install
 
@@ -208,7 +216,9 @@ Here are a few of the available ``oe-pkgdata-util`` subcommands.
 -  ``oe-pkgdata-util find-path path ...``: Lists the names of
    the packages that contain the given paths. For example, the following
    tells us that ``/usr/share/man/man1/make.1`` is contained in the
-   ``make-doc`` package::
+   ``make-doc`` package:
+
+   .. code-block:: console
 
       $ oe-pkgdata-util find-path /usr/share/man/man1/make.1
       make-doc: /usr/share/man/man1/make.1
@@ -217,7 +227,9 @@ Here are a few of the available ``oe-pkgdata-util`` subcommands.
    of the recipes that produce the given packages.
 
 For more information on the ``oe-pkgdata-util`` command, use the help
-facility::
+facility:
+
+.. code-block:: console
 
    $ oe-pkgdata-util --help
    $ oe-pkgdata-util subcommand --help
@@ -230,7 +242,9 @@ before the one you have specified. Dependency information can help you
 understand why a recipe is built.
 
 To generate dependency information for a recipe, run the following
-command::
+command:
+
+.. code-block:: console
 
    $ bitbake -g recipename
 
@@ -259,7 +273,9 @@ format and can be converted to images (e.g. using the ``dot`` tool from
       provide useful information.
 
       As an example, the ``task-depends.dot`` file contains lines such
-      as the following::
+      as the following:
+
+      .. code-block:: dot
 
          "libxslt.do_configure" -> "libxml2.do_populate_sysroot"
 
@@ -276,11 +292,15 @@ format and can be converted to images (e.g. using the ``dot`` tool from
       displays paths between graph nodes.
 
 You can use a different method to view dependency information by using
-either::
+either:
+
+.. code-block:: console
 
    $ bitbake -g -u taskexp recipename
 
-or::
+or:
+
+.. code-block:: console
 
    $ bitbake -g -u taskexp_ncurses recipename
 
@@ -305,7 +325,9 @@ If you are unsure whether a variable dependency is being picked up
 automatically for a given task, you can list the variable dependencies
 BitBake has determined by doing the following:
 
-#. Build the recipe containing the task::
+#. Build the recipe containing the task:
+
+   .. code-block:: console
 
    $ bitbake recipename
 
@@ -316,7 +338,9 @@ BitBake has determined by doing the following:
    checksum for the task. As an example, for the
    :ref:`ref-tasks-fetch` task of the
    ``db`` recipe, the ``sigdata`` file might be found in the following
-   location::
+   location:
+
+   .. code-block:: text
 
       ${BUILDDIR}/tmp/stamps/i586-poky-linux/db/6.0.30-r1.do_fetch.sigdata.7c048c18222b16ff0bcee2000ef648b1
 
@@ -328,14 +352,18 @@ BitBake has determined by doing the following:
    same information as ``sigdata`` files.
 
 #. Run ``bitbake-dumpsig`` on the ``sigdata`` or ``siginfo`` file. Here
-   is an example::
+   is an example:
+
+   .. code-block:: console
 
       $ bitbake-dumpsig ${BUILDDIR}/tmp/stamps/i586-poky-linux/db/6.0.30-r1.do_fetch.sigdata.7c048c18222b16ff0bcee2000ef648b1
 
    In the output of the above command, you will find a line like the
    following, which lists all the (inferred) variable dependencies for
    the task. This list also includes indirect dependencies from
-   variables depending on other variables, recursively::
+   variables depending on other variables, recursively:
+
+   .. code-block:: text
 
       Task dependencies: ['PV', 'SRCREV', 'SRC_URI', 'SRC_URI[sha256sum]', 'base_do_fetch']
 
@@ -360,7 +388,9 @@ call ``bitbake-diffsigs`` with just one file, the command behaves like
 
 You can also use BitBake to dump out the signature construction
 information without executing tasks by using either of the following
-BitBake command-line options::
+BitBake command-line options:
+
+.. code-block:: text
 
    --dump-signatures=SIGNATURE_HANDLER
    -S SIGNATURE_HANDLER
@@ -451,7 +481,9 @@ behavior in most cases is: :ref:`ref-tasks-fetch`, :ref:`ref-tasks-unpack`, :ref
 :ref:`ref-tasks-build` and any tasks on which it depends build first. Some tasks,
 such as :ref:`ref-tasks-devshell`, are not part of the default build chain. If you
 wish to run a task that is not part of the default build chain, you can
-use the ``-c`` option in BitBake. Here is an example::
+use the ``-c`` option in BitBake. Here is an example:
+
+.. code-block:: console
 
    $ bitbake matchbox-desktop -c devshell
 
@@ -476,7 +508,9 @@ out), then you can use the ``-f`` option.
    [\ :ref:`nostamp <bitbake-user-manual/bitbake-user-manual-metadata:variable flags>`\ ]
    variable flag is already set for the task.
 
-The following example shows one way you can use the ``-f`` option::
+The following example shows one way you can use the ``-f`` option:
+
+.. code-block:: console
 
    $ bitbake matchbox-desktop
              .
@@ -505,7 +539,9 @@ Using this option invalidates the given task and then runs the
 :ref:`ref-tasks-build` task, which is
 the default task if no task is given, and the tasks on which it depends.
 You could replace the final two commands in the previous example with
-the following single command::
+the following single command:
+
+.. code-block:: console
 
    $ bitbake matchbox-desktop -C compile
 
@@ -529,14 +565,18 @@ task dependency mechanisms.
    and build output might not be in the clean state they would be in for
    a "normal" build, depending on what actions you took. To get rid of
    such warnings, you can remove the work directory and rebuild the
-   recipe, as follows::
+   recipe, as follows:
+
+   .. code-block:: console
 
       $ bitbake matchbox-desktop -c clean
       $ bitbake matchbox-desktop
 
 
 You can view a list of tasks in a given package by running the
-:ref:`ref-tasks-listtasks` task as follows::
+:ref:`ref-tasks-listtasks` task as follows:
+
+.. code-block:: console
 
    $ bitbake matchbox-desktop -c listtasks
 
@@ -560,7 +600,9 @@ Building with No Dependencies
 =============================
 
 To build a specific recipe (``.bb`` file), you can use the following
-command form::
+command form:
+
+.. code-block:: console
 
    $ bitbake -b somepath/somerecipe.bb
 
@@ -789,18 +831,24 @@ build, set the
 :term:`PARALLEL_MAKE` variable
 in your :ref:`structure-build-conf-local.conf` file to a high number (e.g. "-j 20"). Using a
 high value for :term:`PARALLEL_MAKE` increases the chances of the race
-condition showing up::
+condition showing up:
+
+.. code-block:: console
 
    $ bitbake neard
 
-Once the local build for "neard" completes, start a ``devshell`` build::
+Once the local build for "neard" completes, start a ``devshell`` build:
+
+.. code-block:: console
 
    $ bitbake neard -c devshell
 
 For information on how to use a ``devshell``, see the
 ":ref:`dev-manual/development-shell:using a development shell`" section.
 
-In the ``devshell``, do the following::
+In the ``devshell``, do the following:
+
+.. code-block:: console
 
    $ make clean
    $ make tools/snep-send.o
@@ -808,7 +856,9 @@ In the ``devshell``, do the following::
 The ``devshell`` commands cause the failure to clearly
 be visible. In this case, there is a missing dependency for the ``neard``
 Makefile target. Here is some abbreviated, sample output with the
-missing dependency clearly visible at the end::
+missing dependency clearly visible at the end:
+
+.. code-block:: text
 
    i586-poky-linux-gcc  -m32 -march=i586 --sysroot=<path/to/sysroot>
       .
@@ -828,7 +878,9 @@ Creating a Patch for the Fix
 
 Because there is a missing dependency for the Makefile target, you need
 to patch the ``Makefile.am`` file, which is generated from
-``Makefile.in``. You can use Quilt to create the patch::
+``Makefile.in``. You can use Quilt to create the patch:
+
+.. code-block:: console
 
    $ quilt new parallelmake.patch
    Patch patches/parallelmake.patch is now on top
@@ -840,19 +892,25 @@ For more information on using Quilt, see the
 
 At this point you need to make the edits to ``Makefile.am`` to add the
 missing dependency. For our example, you have to add the following line
-to the file::
+to the file:
+
+.. code-block:: text
 
    tools/snep-send.$(OBJEXT): include/near/dbus.h
 
 Once you have edited the file, use the ``refresh`` command to create the
-patch::
+patch:
+
+.. code-block:: console
 
    $ quilt refresh
    Refreshed patch patches/parallelmake.patch
 
 Once the patch file is created, you need to add it back to the originating
 recipe folder. Here is an example assuming :term:`OpenEmbedded-Core (OE-Core)`
-is named ``openembedded-core``::
+is named ``openembedded-core``:
+
+.. code-block:: console
 
    $ cp patches/parallelmake.patch openembedded-core/meta/recipes-connectivity/neard/neard
 
@@ -869,7 +927,9 @@ is what the edited :term:`SRC_URI` statement would look like::
              "
 
 With the patch complete and moved to the correct folder and the
-:term:`SRC_URI` statement updated, you can exit the ``devshell``::
+:term:`SRC_URI` statement updated, you can exit the ``devshell``:
+
+.. code-block:: console
 
    $ exit
 
@@ -877,14 +937,18 @@ Testing the Build
 -----------------
 
 With everything in place, you can get back to trying the build again
-locally::
+locally:
+
+.. code-block:: console
 
    $ bitbake neard
 
 This build should succeed.
 
 Now you can open up a ``devshell`` again and repeat the clean and make
-operations as follows::
+operations as follows:
+
+.. code-block:: console
 
    $ bitbake neard -c devshell
    $ make clean
@@ -949,18 +1013,24 @@ To run a ``debuginfod`` server, you need to do the following:
    This distro feature enables the server and client library in ``elfutils``,
    and enables ``debuginfod`` support in clients (at the moment, ``gdb`` and ``binutils``).
 
--  Run the following commands to launch the ``debuginfod`` server on the host::
+-  Run the following commands to launch the ``debuginfod`` server on the host:
+
+   .. code-block:: console
 
       $ oe-debuginfod
 
 -  To use ``debuginfod`` on the target, you need to know the ip:port where
    ``debuginfod`` is listening on the host (port defaults to 8002), and export
-   that into the shell environment, for example in ``qemu``::
+   that into the shell environment, for example in ``qemu``:
+
+   .. code-block:: console
 
       root@qemux86-64:~# export DEBUGINFOD_URLS="http://192.168.7.1:8002/"
 
 -  Then debug info fetching should simply work when running the target ``gdb``,
-   ``readelf`` or ``objdump``, for example::
+   ``readelf`` or ``objdump``, for example:
+
+   .. code-block:: console
 
       root@qemux86-64:~# gdb /bin/cat
       ...
@@ -968,7 +1038,9 @@ To run a ``debuginfod`` server, you need to do the following:
       Downloading separate debug info for /bin/cat...
       Reading symbols from /home/root/.cache/debuginfod_client/923dc4780cfbc545850c616bffa884b6b5eaf322/debuginfo...
 
--  It's also possible to use ``debuginfod-find`` to just query the server::
+-  It's also possible to use ``debuginfod-find`` to just query the server:
+
+   .. code-block:: console
 
       root@qemux86-64:~# debuginfod-find debuginfo /bin/ls
       /home/root/.cache/debuginfod_client/356edc585f7f82d46f94fcb87a86a3fe2d2e60bd/debuginfo
@@ -1038,25 +1110,33 @@ debugger.
 #. *Build the environment:*
 
    Use the following command to construct the image and the companion
-   Debug Filesystem::
+   Debug Filesystem:
+
+   .. code-block:: console
 
       $ bitbake image
 
    Build the cross GDB component and
    make it available for debugging. Build the SDK that matches the
    image. Building the SDK is best for a production build that can be
-   used later for debugging, especially during long term maintenance::
+   used later for debugging, especially during long term maintenance:
+
+   .. code-block:: console
 
       $ bitbake -c populate_sdk image
 
    Alternatively, you can build the minimal toolchain components that
    match the target. Doing so creates a smaller than typical SDK and
    only contains a minimal set of components with which to build simple
-   test applications, as well as run the debugger::
+   test applications, as well as run the debugger:
+
+   .. code-block:: console
 
       $ bitbake meta-toolchain
 
-   A final method is to build Gdb itself within the build system::
+   A final method is to build Gdb itself within the build system:
+
+   .. code-block:: console
 
       $ bitbake gdb-cross-<architecture>
 
@@ -1073,7 +1153,9 @@ debugger.
 
 #. *Set up the* ``debugfs``\ *:*
 
-   Run the following commands to set up the ``debugfs``::
+   Run the following commands to set up the ``debugfs``:
+
+   .. code-block:: console
 
       $ mkdir debugfs
       $ cd debugfs
@@ -1112,7 +1194,9 @@ debugger.
    Documentation <https://www.gnu.org/software/gdb/documentation/>`__.
 
    After running gdbserver on the target, you need to run Gdb on the
-   host and configure it and connect to the target. Use these commands::
+   host and configure it and connect to the target. Use these commands:
+
+   .. code-block:: console
 
       $ cd <debugfs-directory>
       $ <arch>-gdb
@@ -1143,7 +1227,9 @@ debugger.
    If the binary is processed through the debug splitting in
    OpenEmbedded, you should also copy the debug items (i.e. ``.debug``
    contents and corresponding ``/usr/src/debug`` files) from the work
-   directory. Here is an example::
+   directory. Here is an example:
+
+   .. code-block:: console
 
       $ bitbake bash
       $ bitbake -c devshell bash
@@ -1254,7 +1340,9 @@ Here are some other tips that you might find useful:
                "$@"
       }
 
-   Here are some usage examples::
+   Here are some usage examples:
+
+   .. code-block:: console
 
       $ g FOO # Search recursively for "FOO"
       $ g -i foo # Search recursively for "foo", ignoring case

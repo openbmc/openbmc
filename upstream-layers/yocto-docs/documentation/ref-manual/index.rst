@@ -15,8 +15,10 @@ Yocto Project Reference Manual
    terms
    release-process
    structure
+   layers
    classes
    tasks
+   library-functions
    fragments
    devtool-reference
    kickstart

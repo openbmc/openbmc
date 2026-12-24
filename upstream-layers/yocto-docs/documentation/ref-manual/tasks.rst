@@ -316,11 +316,15 @@ Patch files, by default, are ``*.patch`` and ``*.diff`` files created
 and kept in a subdirectory of the directory holding the recipe file. For
 example, consider the
 :oe_git:`bluez5 </openembedded-core/tree/meta/recipes-connectivity/bluez5>`
-recipe from the :term:`OpenEmbedded-Core (OE-Core)` layer::
+recipe from the :term:`OpenEmbedded-Core (OE-Core)` layer:
+
+.. code-block:: text
 
    meta/recipes-connectivity/bluez5
 
-This recipe has two patch files located here::
+This recipe has two patch files located here:
+
+.. code-block:: text
 
    meta/recipes-connectivity/bluez5/bluez5
 
@@ -497,7 +501,9 @@ Removes all output files for a target from the
 :ref:`ref-tasks-install`, and
 :ref:`ref-tasks-package`).
 
-You can run this task using BitBake as follows::
+You can run this task using BitBake as follows:
+
+.. code-block:: console
 
    $ bitbake -c clean recipe
 
@@ -522,20 +528,26 @@ downloaded source files for a target (i.e. the contents of
 identical to the :ref:`ref-tasks-cleansstate` task
 with the added removal of downloaded source files.
 
-You can run this task using BitBake as follows::
+You can run this task using BitBake as follows:
+
+.. code-block:: console
 
    $ bitbake -c cleanall recipe
 
 You should never use the :ref:`ref-tasks-cleanall` task in a normal
 scenario. If you want to start fresh with the :ref:`ref-tasks-fetch` task,
-use instead::
+use instead:
+
+.. code-block:: console
 
   $ bitbake -f -c fetch recipe
 
 .. note::
 
    The reason to prefer ``bitbake -f -c fetch`` is that the
-   :ref:`ref-tasks-cleanall` task would break in some cases, such as::
+   :ref:`ref-tasks-cleanall` task would break in some cases, such as:
+
+   .. code-block:: console
 
       $ bitbake -c fetch    recipe
       $ bitbake -c cleanall recipe-native
@@ -562,7 +574,9 @@ target. Essentially, the :ref:`ref-tasks-cleansstate` task is identical to the
 shared state (:ref:`sstate <overview-manual/concepts:shared state cache>`)
 cache.
 
-You can run this task using BitBake as follows::
+You can run this task using BitBake as follows:
+
+.. code-block:: console
 
    $ bitbake -c cleansstate recipe
 
@@ -586,7 +600,9 @@ scratch is guaranteed.
 
    The :ref:`ref-tasks-cleansstate` task cannot remove sstate from a remote sstate
    mirror. If you need to build a target from scratch using remote mirrors, use
-   the "-f" option as follows::
+   the "-f" option as follows:
+
+   .. code-block:: console
 
       $ bitbake -f -c do_cleansstate target
 
@@ -725,7 +741,9 @@ changes made by the user with other methods (i.e. using
 (:ref:`ref-tasks-menuconfig`). Once the
 file of differences is created, it can be used to create a config
 fragment that only contains the differences. You can invoke this task
-from the command line as follows::
+from the command line as follows:
+
+.. code-block:: console
 
    $ bitbake linux-yocto -c diffconfig
 
@@ -755,7 +773,9 @@ Validates the configuration produced by the
 configuration does not appear in the final ``.config`` file or when you
 override a policy configuration in a hardware configuration fragment.
 You can run this task explicitly and view the output by using the
-following command::
+following command:
+
+.. code-block:: console
 
    $ bitbake linux-yocto -c kernel_configcheck -f
 
@@ -817,7 +837,9 @@ instead of the default defconfig. The saved defconfig contains the
 differences between the default defconfig and the changes made by the
 user using other methods (i.e. the
 :ref:`ref-tasks-menuconfig` task. You
-can invoke the task using the following command::
+can invoke the task using the following command:
+
+.. code-block:: console
 
    $ bitbake linux-yocto -c savedefconfig
 

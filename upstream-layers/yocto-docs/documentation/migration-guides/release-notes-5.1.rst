@@ -166,7 +166,9 @@ New Features / Enhancements in 5.1
 
    -  ``fetcher2``: remote name for ``git://`` is now ``origin`` by default.
 
-   -  Codeparser now supports shell substitution in quotes, for example::
+   -  Codeparser now supports shell substitution in quotes, for example:
+
+      .. code-block:: shell
 
          var1="$(cmd1 ...)"
 
