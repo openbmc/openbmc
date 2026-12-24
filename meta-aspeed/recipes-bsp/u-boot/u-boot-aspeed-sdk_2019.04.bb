@@ -8,9 +8,12 @@ PROVIDES += "u-boot"
 DEPENDS += "bc-native dtc-native"
 
 SRC_URI:append:df-phosphor-mmc = " file://u-boot-env-ast2600.txt"
+FILESEXTRAPATHS:prepend := "${THISDIR}/../../recipes-kernel/linux/linux-aspeed:"
 SRC_URI += " \
             file://rsa_oem_dss_key.pem;sha256sum=d47eb0d0ca55888c9c34174c99249486c649847bd228cbc9ede3be1a9c37e89f \
             file://rsa_pub_oem_dss_key.pem;sha256sum=a4b0cb972731a00bed39112bff32abb76638e314a8fd9091cbba90f5f78010a4 \
+            file://rsa_oem_fitimage_key.key;sha256sum=25d7b16c4d7c4999e592d7e45db1563e439c3b9672b189ddae86d624936a688c \
+            file://rsa_oem_fitimage_key.crt;sha256sum=83bbaab39dfb4e2badb2a40c6796975cb796d937ed44eecfb4d3107166a33abc \
             file://user/ \
            "
 
