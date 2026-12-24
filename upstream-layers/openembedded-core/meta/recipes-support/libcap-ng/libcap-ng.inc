@@ -4,11 +4,12 @@ with POSIX capabilities much easier than the traditional libcap library."
 HOMEPAGE = "https://github.com/stevegrubb/libcap-ng"
 SECTION = "base"
 LICENSE = "GPL-2.0-or-later AND LGPL-2.1-or-later"
-LIC_FILES_CHKSUM = "file://COPYING;md5=94d55d512a9ba36caa9b7df079bae19f \
-		    file://COPYING.LIB;md5=e3eda01d9815f8d24aae2dbd89b68b06"
+LIC_FILES_CHKSUM = "file://COPYING;md5=221fe32b39ddfe4181d4ad339c399d05 \
+                    file://COPYING.LIB;md5=49661bf6d27e417182aec780342f41ef \
+                    "
 
 SRC_URI = "git://github.com/stevegrubb/libcap-ng.git;protocol=https;branch=master;tag=v${PV}"
-SRCREV = "c382c641ca5730442289c09d3c3d30cc2c8635a9"
+SRCREV = "442be80d643ba0cb5f8d43b4588621440cc248cd"
 
 inherit lib_package autotools pkgconfig bash-completion
 

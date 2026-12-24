@@ -13,6 +13,11 @@ import bb.parse
 from bb import multiprocessing
 
 def read_file(filename):
+    """
+    Read a file under the path ``filename`` and return the content of the
+    file. In case of :py:class:`IOError`, return an empty string. In case
+    of other exceptions, return ``None``.
+    """
     try:
         f = open( filename, "r" )
     except IOError as reason:
@@ -24,31 +29,58 @@ def read_file(filename):
     return None
 
 def ifelse(condition, iftrue = True, iffalse = False):
+    """
+    If ``condition`` is ``True``, return the value of ``iftrue``, else
+    return the value of ``iffalse``.
+    """
     if condition:
         return iftrue
     else:
         return iffalse
 
 def conditional(variable, checkvalue, truevalue, falsevalue, d):
+    """
+    If the value of ``variable`` (obtained using ``d``, the :term:`datastore`)
+    equals the value of ``checkvalue``, return the value of ``truevalue``, else
+    return the value of ``falsevalue``.
+    """
     if d.getVar(variable) == checkvalue:
         return truevalue
     else:
         return falsevalue
 
 def vartrue(var, iftrue, iffalse, d):
+    """
+    Check if the value of ``var`` (obtained using ``d``, the :term:`datastore`)
+    passed to :py:func:`bb.utils.to_boolean` returns ``True`` and return the value
+    of ``iftrue`` if it does, otherwise return the value of ``iffalse``.
+    """
     import oe.types
-    if oe.types.boolean(d.getVar(var)):
+    if bb.utils.to_boolean(d.getVar(var)):
         return iftrue
     else:
         return iffalse
 
 def less_or_equal(variable, checkvalue, truevalue, falsevalue, d):
+    """
+    Check if the value of ``variable`` (obtained using ``d``, the
+    :term:`datastore`) is inferior or equal to ``checkvalue``, and return the
+    value of ``truevalue`` if it is, otherwise return the value of
+    ``falsevalue``. Both ``checkvalue`` and the value of ``variable`` are
+    converted to :py:type:`float` numbers before comparison.
+    """
     if float(d.getVar(variable)) <= float(checkvalue):
         return truevalue
     else:
         return falsevalue
 
 def version_less_or_equal(variable, checkvalue, truevalue, falsevalue, d):
+    """
+    Check if the value of ``variable`` (obtained using ``d``, the
+    :term:`datastore`) is inferior or equal to ``checkvalue`` using
+    :py:func:`oe.utils.vercmp_string`, and return the value of
+    ``truevalue`` if it is, otherwise return the value of ``falsevalue``.
+    """
     result = bb.utils.vercmp_string(d.getVar(variable), checkvalue)
     if result <= 0:
         return truevalue
@@ -56,6 +88,13 @@ def version_less_or_equal(variable, checkvalue, truevalue, falsevalue, d):
         return falsevalue
 
 def both_contain(variable1, variable2, checkvalue, d):
+    """
+    Check whether the value of the variables ``variable1`` and ``variable2``
+    (obtained using ``d``, the :term:`datastore`) both contain all the values in
+    ``checkvalue``. ``variable1``, ``variable2`` and ``checkvalue`` are
+    treated as space-separated lists (``checkvalue`` can be a space-separated
+    string, or directly a Python list).
+    """
     val1 = d.getVar(variable1)
     val2 = d.getVar(variable2)
     val1 = set(val1.split())
@@ -71,14 +110,21 @@ def both_contain(variable1, variable2, checkvalue, d):
 
 def set_intersect(variable1, variable2, d):
     """
-    Expand both variables, interpret them as lists of strings, and return the
-    intersection as a flattened string.
+    Take the values of ``variable1`` and ``variable2`` (obtained using ``d``,
+    the :term:`datastore`), convert them from space-separated lists to Python
+    sets, and return the intersection as a space-separated list.
 
-    For example:
-    s1 = "a b c"
-    s2 = "b c d"
-    s3 = set_intersect(s1, s2)
-    => s3 = "b c"
+    For example::
+
+       FOO = "a b c"
+       BAR = "b c d"
+
+    Then:
+
+    .. code-block:: python
+
+       >>> oe.utils.set_intersect("FOO", "BAR", d)
+       "b c"
     """
     val1 = set(d.getVar(variable1).split())
     val2 = set(d.getVar(variable2).split())
@@ -86,21 +132,37 @@ def set_intersect(variable1, variable2, d):
 
 def set_difference(variable1, variable2, d):
     """
-    Expand both variables, interpret them as lists of strings, and return the
-    difference as a flattened string.
+    Take the values of ``variable1`` and ``variable2`` (obtained using ``d``,
+    the :term:`datastore`), convert them from space-separated lists to Python
+    sets, and return a space-separated list of the elements in ``variable1``
+    that are not in ``variable2``.
 
-    For example:
-    s1 = "a b c"
-    s2 = "b c d"
-    s3 = set_difference(s1, s2)
-    => s3 = "a"
+    For example::
 
-    If '*' is present as a separate token (not part of a larger identifier) in
-    the second operand, this is interpreted as "remove all entries":
-    s1 = "a b c"
-    s2 = "*"
-    s3 = set_difference(s1, s2)
-    => s3 = ""
+       FOO = "a b c"
+       BAR = "b c d"
+
+    Then:
+
+    .. code-block:: python
+
+       >>> oe.utils.set_difference("FOO", "BAR", d)
+       "a"
+
+    If "*" is present in the value of ``variable2`` (not part of a larger 
+    identifier), this is interpreted as "remove all entries":
+
+    For example::
+
+       FOO = "a b c"
+       BAR = "*"
+
+    Then:
+
+    .. code-block:: python
+
+       >>> oe.utils.set_difference("FOO", "BAR", d)
+       ""
     """
     val1 = d.getVar(variable1)
     if not val1:
@@ -120,8 +182,12 @@ def set_difference(variable1, variable2, d):
     return " ".join(sorted(val1 - val2))
 
 def prune_suffix(var, suffixes, d):
-    # See if var ends with any of the suffixes listed and
-    # remove it if found
+    """
+    See if the variable ``var`` ends with any of the suffixes listed and
+    remove it if found.
+
+    Also remove the :term:`MLPREFIX` prefix if present in ``var``.
+    """
     for suffix in suffixes:
         if suffix and var.endswith(suffix):
             var = var[:-len(suffix)]
@@ -132,20 +198,24 @@ def prune_suffix(var, suffixes, d):
 
     return var
 
-def str_filter(f, str, d):
-    from re import match
-    return " ".join([x for x in str.split() if match(f, x, 0)])
-
-def str_filter_out(f, str, d):
-    from re import match
-    return " ".join([x for x in str.split() if not match(f, x, 0)])
-
 def build_depends_string(depends, task):
-    """Append a taskname to a string of dependencies as used by the [depends] flag"""
+    """
+    Append a taskname ``task`` to a space-separated list of dependencies stored in
+    ``depends`` as used by the ``[depends]`` variable flag:
+
+    .. code-block:: python
+
+       >>> oe.utils.build_depends_string("dep1 dep2 dep3", "task")
+       "dep1:task dep2:task dep3:task"
+    """
     return " ".join(dep + ":" + task for dep in depends.split())
 
 def inherits(d, *classes):
-    """Return True if the metadata inherits any of the specified classes"""
+    """
+    Return ``True`` if the metadata (obtained from ``d``, the
+    :term:`datastore`) inherits *any* of the specified classes in
+    ``*classes`` (internally uses :py:func:`bb.data.inherits_class`).
+    """
     return any(bb.data.inherits_class(cls, d) for cls in classes)
 
 def filter_default_features(varname, d):
@@ -174,10 +244,12 @@ def set_class_filter(var, features_var, filter_var, d):
 def parallel_make_value(pm):
     """
     Return the integer value for the number of parallel threads to use when
-    building, scraped out of given string. If no parallelization option is
-    found, returns empty string
+    building, scraped out of given string ``pm``. If no parallelization option is
+    found, return an empty string.
 
-    e.g. if string is "-j 10", this will return 10 as an integer.
+    For example if ``pm`` is "-j 10", this will return 10 as an integer.
+
+    This function is used by :py:func:`oe.utils.parallel_make`.
     """
     # look for '-j' and throw other options (e.g. '-l') away
     while pm:
@@ -196,10 +268,13 @@ def parallel_make_value(pm):
 def parallel_make(d, makeinst=False):
     """
     Return the integer value for the number of parallel threads to use when
-    building, scraped out of PARALLEL_MAKE. If no parallelization option is
-    found, returns empty string
+    building, scraped out of :term:`PARALLEL_MAKE`. If no parallelization option is
+    found, return an empty string.
 
-    e.g. if PARALLEL_MAKE = "-j 10", this will return 10 as an integer.
+    For example if ``PARALLEL_MAKE = "-j 10"``, this will return 10 as an integer.
+
+    The ``makeinst`` boolean can be set to ``True`` if the value should be
+    obtained from :term:`PARALLEL_MAKEINST` instead.
     """
     if makeinst:
         pm = (d.getVar('PARALLEL_MAKEINST') or '').split()
@@ -210,15 +285,19 @@ def parallel_make(d, makeinst=False):
 def parallel_make_argument(d, fmt, limit=None, makeinst=False):
     """
     Helper utility to construct a parallel make argument from the number of
-    parallel threads specified in PARALLEL_MAKE.
+    parallel threads specified in :term:`PARALLEL_MAKE`.
 
-    Returns the input format string `fmt` where a single '%d' will be expanded
-    with the number of parallel threads to use. If `limit` is specified, the
+    Return the input format string ``fmt`` where a single ``%d`` will be expanded
+    with the number of parallel threads to use. If ``limit`` is specified, the
     number of parallel threads will be no larger than it. If no parallelization
-    option is found in PARALLEL_MAKE, returns an empty string
+    option is found in :term:`PARALLEL_MAKE`, return an empty string.
 
-    e.g. if PARALLEL_MAKE = "-j 10", parallel_make_argument(d, "-n %d") will return
-    "-n 10"
+    For example if ``PARALLEL_MAKE = "-j 10"`` then:
+
+    .. code-block:: python
+
+       >>> parallel_make_argument(d, "-n %d")
+       "-n 10"
     """
     v = parallel_make(d, makeinst)
     if v:
@@ -229,8 +308,9 @@ def parallel_make_argument(d, fmt, limit=None, makeinst=False):
 
 def packages_filter_out_system(d):
     """
-    Return a list of packages from PACKAGES with the "system" packages such as
-    PN-dbg PN-doc PN-locale-eb-gb removed.
+    Return a list of packages from :term:`PACKAGES` (obtained using ``d``, the
+    :term:`datastore`) with the "system" packages such as ``${PN}-dbg``, ``${PN}-doc``,
+    or ``${PN}-locale-en-gb`` removed.
     """
     pn = d.getVar('PN')
     pkgfilter = [pn + suffix for suffix in ('', '-dbg', '-dev', '-doc', '-locale', '-staticdev', '-src', '-lic')]
@@ -248,8 +328,13 @@ def getstatusoutput(cmd):
 
 def trim_version(version, num_parts=2):
     """
-    Return just the first <num_parts> of <version>, split by periods.  For
-    example, trim_version("1.2.3", 2) will return "1.2".
+    Return just the first ``num_parts`` parts of ``version``, split by periods
+    (``.``).  For example:
+
+    .. code-block:: python
+
+       >>> oe.utils.trim_version("1.2.3", 2)
+       "1.2"
     """
     if type(version) is not str:
         raise TypeError("Version should be a string")
@@ -276,6 +361,11 @@ def execute_pre_post_process(d, cmds):
 
 @bb.parse.vardepsexclude("BB_NUMBER_THREADS")
 def get_bb_number_threads(d):
+    """
+    Return the value of :term:`BB_NUMBER_THREADS` (using ``d``, the
+    :term:`datastore`). If undefined, return the value of
+    :py:func:`os.cpu_count` or 1 if the former returns ``None``.
+    """
     return int(d.getVar("BB_NUMBER_THREADS") or os.cpu_count() or 1)
 
 def multiprocess_launch(target, items, d, extraargs=None):
@@ -362,6 +452,10 @@ def multiprocess_launch_mp(target, items, max_process, extraargs=None):
     return results
 
 def squashspaces(string):
+    """
+    Return the input ``string`` with every occurrence of two or more whitespace
+    replaced by only one whitespace.
+    """
     import re
     return re.sub(r"\s+", " ", string).strip()
 
@@ -466,13 +560,16 @@ def get_multilib_datastore(variant, d):
     return localdata
 
 def sh_quote(string):
+    """
+    Return a shell-escaped version of ``string`` using :py:func:`shlex.quote`.
+    """
     import shlex
     return shlex.quote(string)
 
 def directory_size(root, blocksize=4096):
     """
-    Calculate the size of the directory, taking into account hard links,
-    rounding up every size to multiples of the blocksize.
+    Calculate and return the size of the directory ``root``, taking into account
+    hard links, rounding up every size to multiples of ``blocksize``.
     """
     def roundup(size):
         """
@@ -500,8 +597,14 @@ def directory_size(root, blocksize=4096):
         total += roundup(getsize(root))
     return total
 
-# Update the mtime of a file, skip if permission/read-only issues
+
 def touch(filename):
+    """
+    Update the ``mtime`` of a file under the path ``filename``,
+    skip if permission/read-only issues.
+
+    No return value.
+    """
     try:
         os.utime(filename, None)
     except PermissionError:
@@ -543,9 +646,9 @@ def make_arch_independent(d):
     d.setVar("LDFLAGS", "")
 
     # No need to do shared library processing or debug symbol handling
-    d.setVar("EXCLUDE_FROM_SHLIBS", "1")
-    d.setVar("INHIBIT_PACKAGE_DEBUG_SPLIT", "1")
-    d.setVar("INHIBIT_PACKAGE_STRIP", "1")
+    d.setVar("EXCLUDE_FROM_SHLIBS", True)
+    d.setVar("INHIBIT_PACKAGE_DEBUG_SPLIT", True)
+    d.setVar("INHIBIT_PACKAGE_STRIP", True)
 
     # These multilib values shouldn't change allarch packages so exclude them
     d.appendVarFlag("emit_pkgdata", "vardepsexclude", " MULTILIB_VARIANTS")
@@ -572,12 +675,21 @@ def base_set_filespath(path, d):
     return ":".join(filespath)
 
 def check_app_exists(app, d):
+    """
+    Using :py:func:`bb.utils.which`, check if the program used by the command
+    stored in ``app`` exists.
+    """
     app = d.expand(app).split()[0].strip()
     path = d.getVar('PATH')
     return bool(bb.utils.which(path, app))
 
 def all_multilib_tune_values(d, var, unique = True, need_split = True, delim = ' '):
-    """Return a string of all ${var} in all multilib tune configuration"""
+    """
+    Return a space-separated list of ``var`` in all multilib tune configurations.
+    ``unique`` removes repetitions in the string. ``need_split`` should be set
+    if the input ``var`` is a ``delim``-separated list that should be split
+    (otherwise an iterable object can be passed with ``need_split=False``).
+    """
     values = []
     variants = (d.getVar("MULTILIB_VARIANTS") or "").split() + ['']
     for item in variants:
@@ -601,27 +713,23 @@ def all_multilib_tune_values(d, var, unique = True, need_split = True, delim = '
         ret = values
     return " ".join(ret)
 
-def all_multilib_tune_list(vars, d):
-    """
-    Return a list of ${VAR} for each variable VAR in vars from each
-    multilib tune configuration.
-    Is safe to be called from a multilib recipe/context as it can
-    figure out the original tune and remove the multilib overrides.
-    """
-    values = {}
-    for v in vars:
-        values[v] = []
-    values['ml'] = ['']
-
-    variants = (d.getVar("MULTILIB_VARIANTS") or "").split() + ['']
-    for item in variants:
-        localdata = oe.utils.get_multilib_datastore(item, d)
-        values[v].append(localdata.getVar(v))
-        values['ml'].append(item)
-    return values
-
 def extend_variants(d, var, extend, delim=':'):
-    """Return a string of all bb class extend variants for the given extend"""
+    """
+    Return a space-separated string of all BitBake class extend variants
+    for the given ``extend``, extracted from the ``delim``-separated entries of
+    the value of ``var`` (obtained using ``d``, the :term:`datastore`).
+
+    For example, consider the following assignment::
+
+       MULTILIBS = "multilib:lib32 multilib:lib64"
+
+    Then:
+
+    .. code-block:: python
+
+       >>> oe.utils.extend_variants(d, "MULTILIBS", "multilib")
+       "lib32 lib64"
+    """
     variants = []
     whole = d.getVar(var) or ""
     for ext in whole.split():

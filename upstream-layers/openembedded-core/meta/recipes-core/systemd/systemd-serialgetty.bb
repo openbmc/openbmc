@@ -43,4 +43,4 @@ do_install() {
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 FILES:${PN} = "${sysconfdir}"
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True

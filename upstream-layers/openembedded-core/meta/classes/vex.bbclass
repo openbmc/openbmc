@@ -86,13 +86,20 @@ def generate_json_report(d, out_path, link_path):
         bb.note("Generating JSON CVE summary")
         index_file = d.getVar("CVE_CHECK_SUMMARY_INDEX_PATH")
         summary = {"version":"1", "package": []}
-        with open(index_file) as f:
-            filename = f.readline()
-            while filename:
-                with open(filename.rstrip()) as j:
-                    data = json.load(j)
-                    cve_check_merge_jsons(summary, data)
-                filename = f.readline()
+
+        # The index lists one CVE fragment file per line and is append-only.
+        # After an interrupted build the same fragment can be listed more
+        # than once, so merge each fragment only once.
+        merged_fragments = set()
+        with open(index_file) as index:
+            for line in index:
+                fragment_path = line.rstrip()
+                if not fragment_path or fragment_path in merged_fragments:
+                    continue
+                merged_fragments.add(fragment_path)
+
+                with open(fragment_path) as fragment:
+                    cve_check_merge_jsons(summary, json.load(fragment))
 
         summary["package"].sort(key=lambda d: d['name'])
 

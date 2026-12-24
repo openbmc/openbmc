@@ -15,24 +15,25 @@ SUMMARY = "Signing keys for the kernel FIT image"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COREBASE}/meta/COPYING.MIT;md5=3da9cfbcb788c80a0384361b4de20420"
 
+require conf/uboot.conf
 require conf/image-fitimage.conf
 
 DEPENDS += "openssl-native"
 
 inherit native
 
-do_fetch[noexec] = "1"
-do_unpack[noexec] = "1"
-do_patch[noexec] = "1"
-do_configure[noexec] = "1"
-do_install[noexec] = "1"
+do_fetch[noexec] = True
+do_unpack[noexec] = True
+do_patch[noexec] = True
+do_configure[noexec] = True
+do_install[noexec] = True
 
 do_compile() {
-	if [ "${UBOOT_SIGN_ENABLE}" = "0" ] && [ "${FIT_GENERATE_KEYS}" = "1" ]; then
-		bbwarn "FIT_GENERATE_KEYS is set to 1 even though UBOOT_SIGN_ENABLE is set to 0. The keys will not be generated as they won't be used."
+	if [ "${@d.getBool('UBOOT_SIGN_ENABLE')}" = "False" ] && [ "${@bb.utils.to_boolean(d.getVar('FIT_GENERATE_KEYS'), False)}" = "True" ]; then
+		bbwarn "FIT_GENERATE_KEYS is set to True even though UBOOT_SIGN_ENABLE is set to False. The keys will not be generated as they won't be used."
 	fi
 
-	if [ "${UBOOT_SIGN_ENABLE}" = "1" ] && [ "${FIT_GENERATE_KEYS}" = "1" ]; then
+	if [ "${@d.getBool('UBOOT_SIGN_ENABLE')}" = "True" ] && [ "${@bb.utils.to_boolean(d.getVar('FIT_GENERATE_KEYS'), False)}" = "True" ]; then
 
 		# Generate keys to sign configuration nodes, only if they don't already exist
 		if [ ! -f "${UBOOT_SIGN_KEYDIR}/${UBOOT_SIGN_KEYNAME}".key ] || \

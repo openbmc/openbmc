@@ -7,7 +7,7 @@ SECTION = "devel"
 LICENSE = "X11"
 LIC_FILES_CHKSUM = "file://COPYING;md5=53d95e97e08db153daa45bfe4e4be37e"
 
-SRC_URI = "http://invisible-mirror.net/archives/${BPN}/${BP}.tgz \
+SRC_URI = "https://invisible-mirror.net/archives/${BPN}/${BP}.tgz \
            file://run-ptest \
            file://standard-autoconf.patch \
            file://avoid-check-user-break-cc.patch \

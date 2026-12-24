@@ -28,7 +28,6 @@ SRC_URI[sha256sum] = "f3a58e6cfc2634b03c240442548e3b00103692357afc28e1e7104744dd
 
 SRC_URI = "${GNU_MIRROR}/mtools/mtools-${PV}.tar.bz2 \
            file://mtools-makeinfo.patch \
-           file://clang_UNUSED.patch \
            "
 
 SRC_URI:append:class-native = " file://disable-hardcoded-configs.patch"

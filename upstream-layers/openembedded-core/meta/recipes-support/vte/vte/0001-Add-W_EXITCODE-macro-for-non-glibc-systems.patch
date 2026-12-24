@@ -1,4 +1,4 @@
-From b8795dda629614cd842fcba1c4b50be759c20da4 Mon Sep 17 00:00:00 2001
+From 3c6a4629e229405331e6da8bae77e263fa1bbaa8 Mon Sep 17 00:00:00 2001
 From: Danilo Spinella <danyspin97@protonmail.com>
 Date: Thu, 21 Mar 2019 14:19:26 +0100
 Subject: [PATCH] Add W_EXITCODE macro for non-glibc systems
@@ -16,7 +16,7 @@ Signed-off-by: Andreas Müller <schnitzeltony@gmail.com>
  1 file changed, 4 insertions(+)
 
 diff --git a/src/widget.cc b/src/widget.cc
-index b8daa5c..c357960 100644
+index 2ea7eee..db08f27 100644
 --- a/src/widget.cc
 +++ b/src/widget.cc
 @@ -16,6 +16,10 @@

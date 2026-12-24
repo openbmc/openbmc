@@ -20,8 +20,8 @@ SRCREV = "592518fcedf96c9b763f214a9acbdc1109aaa385"
 SRC_URI = "git://salsa.debian.org/debian/init-system-helpers.git;protocol=https;branch=master;tag=debian/${PV}"
 UPSTREAM_CHECK_GITTAGREGEX = "(?P<pver>(\d+(\.\d+)+))(?!_exp)"
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 
 do_install() {
 	install -d -m 0755 ${D}${sbindir}
@@ -35,6 +35,6 @@ FILES:${PN} = ""
 FILES:${PN}-invoke-rc.d = "${sbindir}/invoke-rc.d"
 FILES:${PN}-service = "${sbindir}/service"
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 RRECOMMENDS:${PN} += "${PN}-invoke-rc.d ${PN}-service"

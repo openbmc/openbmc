@@ -28,7 +28,7 @@ def sanity_conf_update(fn, lines, version_var_name, new_version):
         f.write(''.join(lines))
 
 def raise_sanity_error(msg, d, network_error=False):
-    if d.getVar("SANITY_USE_EVENTS") == "1":
+    if bb.utils.to_boolean(d.getVar("SANITY_USE_EVENTS"), False):
         try:
             bb.event.fire(bb.event.SanityCheckFailed(msg, network_error), d)
         except TypeError:
@@ -189,14 +189,10 @@ def check_connectivity(d):
     test_uris = (d.getVar('CONNECTIVITY_CHECK_URIS') or "").split()
     retval = ""
 
-    bbn = d.getVar('BB_NO_NETWORK')
-    if bbn not in (None, '0', '1'):
-        return 'BB_NO_NETWORK should be "0" or "1", but it is "%s"' % bbn
-
     # Only check connectivity if network enabled and the
     # CONNECTIVITY_CHECK_URIS are set
-    network_enabled = not (bbn == '1')
     check_enabled = len(test_uris)
+    network_enabled = not bb.utils.to_boolean(d.getVar('BB_NO_NETWORK'), False)
     if check_enabled and network_enabled:
         # Take a copy of the data store and unset MIRRORS and PREMIRRORS
         data = bb.data.createCopy(d)
@@ -216,7 +212,7 @@ def check_connectivity(d):
                 msg += "    If your ISP or network is blocking the above URL,\n"
                 msg += "    try with another domain name, for example by setting:\n"
                 msg += "    CONNECTIVITY_CHECK_URIS = \"https://www.example.com/\""
-                msg += "    You could also set BB_NO_NETWORK = \"1\" to disable network\n"
+                msg += "    You could also set BB_NO_NETWORK = True to disable network\n"
                 msg += "    access if all required sources are on local disk.\n"
             else:
                 msg = "%s.\n%s" % (err, msg)
@@ -278,6 +274,15 @@ def check_sanity_validmachine(sanity_data):
 
     if tunefound == False:
         messages = messages + "Error, the PACKAGE_ARCHS variable (%s) for DEFAULTTUNE (%s) does not contain TUNE_PKGARCH (%s)." % (pkgarchs, defaulttune, tunepkg)
+
+    # Very long package archs (e.g. RISC-V tunes falling back to the full ISA
+    # string) can exceed allowable lengths for build and sstate paths, so alert
+    # the user if this is the case.
+    if len(tunepkg) > 64:
+        messages = messages + ("Error, TUNE_PKGARCH (%s) for DEFAULTTUNE (%s) is "
+                               "longer than 64 characters. Set a shorter package "
+                               "arch for the tune (e.g. RISCVPKGARCH:tune-%s on "
+                               "RISC-V).\n" % (tunepkg, defaulttune, defaulttune))
 
     return messages
 
@@ -643,7 +648,7 @@ def check_sanity_version_change(status, d):
     if netcheck:
         status.network_error = True
 
-    nolibs = d.getVar('NO32LIBS')
+    nolibs = bb.utils.to_boolean(d.getVar('NO32LIBS') or None)
     if not nolibs:
         lib32path = '/lib'
         if os.path.exists('/lib64') and ( os.path.islink('/lib64') or os.path.islink('/lib') ):
@@ -820,11 +825,6 @@ def check_sanity_everybuild(status, d):
         status.addresult("SDK_VENDOR should be of the form '-foosdk' with a single dash; found '%s'\n" % sdkvendor)
 
     check_supported_distro(d)
-
-    omask = os.umask(0o022)
-    if omask & 0o755:
-        status.addresult("Please use a umask which allows a+rx and u+rwx\n")
-    os.umask(omask)
 
     # Ensure /tmp is NOT mounted with noexec
     if os.statvfs("/tmp").f_flag & os.ST_NOEXEC:

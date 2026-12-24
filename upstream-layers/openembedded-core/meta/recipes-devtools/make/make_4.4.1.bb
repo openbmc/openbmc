@@ -3,7 +3,6 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=c678957b0c8e964aa6c70fd77641a71e"
 require make.inc
 
 SRC_URI += " \
-           file://0001-m4-getloadavg.m4-restrict-AIX-specific-test-on-AIX.patch \
            file://0001-Fix-signatures-for-getenv-getopt.patch \
            "
 

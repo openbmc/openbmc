@@ -56,7 +56,7 @@ python package_prepare_pkgdata() {
     configuredeps = []
     for dep in taskdepdata:
         data = taskdepdata[dep]
-        if data[1] == mytaskname and data[0] == pn:
+        if data.taskname == mytaskname and data.pn == pn:
             start = dep
             break
     if start is None:
@@ -80,32 +80,32 @@ python package_prepare_pkgdata() {
     # If start is an sstate task (like do_package) we need to add in its direct dependencies
     # else the code below won't recurse into them.
     for dep in set(start):
-        for dep2 in setscenedeps[dep][3]:
+        for dep2 in setscenedeps[dep].deps:
             start.add(dep2)
         start.remove(dep)
 
     # Create collapsed do_populate_sysroot -> do_populate_sysroot tree
     for dep in taskdepdata:
         data = setscenedeps[dep]
-        if data[1] not in sstatetasks:
+        if data.taskname not in sstatetasks:
             for dep2 in setscenedeps:
                 data2 = setscenedeps[dep2]
-                if dep in data2[3]:
-                    data2[3].update(setscenedeps[dep][3])
-                    data2[3].remove(dep)
+                if dep in data2.deps:
+                    data2.deps.update(setscenedeps[dep].deps)
+                    data2.deps.remove(dep)
             if dep in start:
-                start.update(setscenedeps[dep][3])
+                start.update(setscenedeps[dep].deps)
                 start.remove(dep)
             del setscenedeps[dep]
 
     # Remove circular references
     for dep in setscenedeps:
-        if dep in setscenedeps[dep][3]:
-            setscenedeps[dep][3].remove(dep)
+        if dep in setscenedeps[dep].deps:
+            setscenedeps[dep].deps.remove(dep)
 
     # Direct dependencies should be present and can be depended upon
     for dep in set(start):
-        if setscenedeps[dep][1] == "do_packagedata":
+        if setscenedeps[dep].taskname == "do_packagedata":
             if dep not in configuredeps:
                 configuredeps.append(dep)
 
@@ -118,23 +118,23 @@ python package_prepare_pkgdata() {
         new = []
         for dep in next:
             data = setscenedeps[dep]
-            for datadep in data[3]:
+            for datadep in data.deps:
                 if datadep in done:
                     continue
                 taskdeps = {}
-                taskdeps[dep] = setscenedeps[dep][:2]
-                taskdeps[datadep] = setscenedeps[datadep][:2]
+                taskdeps[dep] = (setscenedeps[dep].pn, setscenedeps[dep].taskname)
+                taskdeps[datadep] = (setscenedeps[datadep].pn, setscenedeps[datadep].taskname)
                 retval = setscene_depvalid(datadep, taskdeps, [], d, msgbuf)
                 done.append(datadep)
                 new.append(datadep)
                 if retval:
                     msgbuf.append("Skipping setscene dependency %s" % datadep)
                     continue
-                if datadep not in configuredeps and setscenedeps[datadep][1] == "do_packagedata":
+                if datadep not in configuredeps and setscenedeps[datadep].taskname == "do_packagedata":
                     configuredeps.append(datadep)
-                    msgbuf.append("Adding dependency on %s" % setscenedeps[datadep][0])
+                    msgbuf.append("Adding dependency on %s" % setscenedeps[datadep].pn)
                 else:
-                    msgbuf.append("Following dependency on %s" % setscenedeps[datadep][0])
+                    msgbuf.append("Following dependency on %s" % setscenedeps[datadep].pn)
         next = new
 
     # This logging is too verbose for day to day use sadly
@@ -148,10 +148,10 @@ python package_prepare_pkgdata() {
     msg_adding = []
 
     for dep in configuredeps:
-        c = setscenedeps[dep][0]
+        c = setscenedeps[dep].pn
         msg_adding.append(c)
 
-        manifest, d2 = oe.sstatesig.find_sstate_manifest(c, setscenedeps[dep][2], "packagedata", d, multilibs)
+        manifest, d2 = oe.sstatesig.find_sstate_manifest(c, setscenedeps[dep].fn, "packagedata", d, multilibs)
         destsysroot = pkgdatadir
 
         if manifest:

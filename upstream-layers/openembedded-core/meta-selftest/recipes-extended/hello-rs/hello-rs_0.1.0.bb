@@ -17,6 +17,6 @@ S = "${UNPACKDIR}/rust"
 inherit cargo cargo-update-recipe-crates ptest-cargo
 
 # Remove this when the recipe is reproducible
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 require ${BPN}-crates.inc

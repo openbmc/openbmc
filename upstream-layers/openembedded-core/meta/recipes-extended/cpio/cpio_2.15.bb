@@ -11,6 +11,7 @@ SRC_URI = "${GNU_MIRROR}/cpio/cpio-${PV}.tar.gz \
            file://test.sh \
            file://CVE-2026-66485.patch \
            file://CVE-2026-66484.patch \
+           file://CVE-2026-66484-regression.patch \
            file://CVE-2026-66486.patch \
            "
 
@@ -69,10 +70,10 @@ do_install_ptest_base:append() {
 }
 
 # The tests need to run as a non-root user, so pull in the ptest user
-DEPENDS:append:class-target = " ${@bb.utils.contains('PTEST_ENABLED', '1', 'ptest-runner', '', d)}"
-PACKAGE_WRITE_DEPS:append:class-target = " ${@bb.utils.contains('PTEST_ENABLED', '1', 'ptest-runner', '', d)}"
+DEPENDS:append:class-target = " ${@'ptest-runner' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
+PACKAGE_WRITE_DEPS:append:class-target = " ${@'ptest-runner' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
-RDEPENDS:${PN}-ptest += "coreutils"
+RDEPENDS:${PN}-ptest += "coreutils file"
 
 PACKAGES =+ "${PN}-rmt"
 

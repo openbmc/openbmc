@@ -16,7 +16,6 @@ import time
 import logging
 from oeqa.utils import CommandError
 from oeqa.utils import ftools
-import re
 import contextlib
 import errno
 # Export test doesn't require bb
@@ -25,7 +24,7 @@ try:
 except ImportError:
     pass
 
-class Command(object):
+class Command:
     def __init__(self, command, bg=False, timeout=None, data=None, output_log=None, **options):
 
         self.defaultopts = {
@@ -161,7 +160,7 @@ class Command(object):
             self.log.debug("Last 20 lines:\n%s" % lout)
 
 
-class Result(object):
+class Result:
     pass
 
 
@@ -292,7 +291,7 @@ def get_bb_vars_flags(variables=None, flags=None, target=None, postconfig=None):
 
         if variables is None:
             for var in d.keys():
-                if var.startswith('__') or d.getVarFlag(var, 'func'):
+                if var.startswith('__') or d.getBoolFlag(var, 'func'):
                     continue
                 val = d.getVar(var)
                 if val is not None:
@@ -338,18 +337,15 @@ def get_test_layer(bblayers=None):
             break
     return testlayer
 
-def create_temp_layer(templayerdir, templayername, priority=999, recipepathspec='recipes-*/*'):
+def create_temp_layer(templayerdir, templayername, layerdepends='oe-core'):
+    # Bitbake constructs BBPATH and BBFILES itself, recipes and bbappends
+    # are found in any recipes* directories within the layer
     os.makedirs(os.path.join(templayerdir, 'conf'))
     corenames = get_bb_var('LAYERSERIES_CORENAMES')
     with open(os.path.join(templayerdir, 'conf', 'layer.conf'), 'w') as f:
-        f.write('BBPATH .= ":${LAYERDIR}"\n')
-        f.write('BBFILES += "${LAYERDIR}/%s/*.bb \\' % recipepathspec)
-        f.write('            ${LAYERDIR}/%s/*.bbappend"\n' % recipepathspec)
-        f.write('BBFILE_COLLECTIONS += "%s"\n' % templayername)
-        f.write('BBFILE_PATTERN_%s = "^${LAYERDIR}/"\n' % templayername)
-        f.write('BBFILE_PRIORITY_%s = "%d"\n' % (templayername, priority))
-        f.write('BBFILE_PATTERN_IGNORE_EMPTY_%s = "1"\n' % templayername)
-        f.write('LAYERSERIES_COMPAT_%s = "%s"\n' % (templayername, corenames))
+        f.write('LAYERNAME = "%s"\n' % templayername)
+        f.write('LAYERDEPENDS = "%s"\n' % layerdepends)
+        f.write('LAYERSERIES_COMPAT = "%s"\n' % corenames)
 
 @contextlib.contextmanager
 def runqemu(pn, ssh=True, runqemuparams='', image_fstype=None, launch_cmd=None, qemuparams=None, overrides={}, boot_patterns = {}, discard_writes=True):

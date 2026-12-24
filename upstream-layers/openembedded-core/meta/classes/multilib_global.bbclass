@@ -176,6 +176,10 @@ def preferred_ml_updates(d):
             extras.append(translate_provide(p, a1) + "->" + translate_provide(p, a2))
     d.appendVar("SIGGEN_EXCLUDE_SAFE_RECIPE_DEPS", " " + " ".join(extras))
 
+    # Expand this since this won't work correctly once we set a multilib into place
+    d.setVar("ALL_MULTILIB_PACKAGE_ARCHS", d.getVar("ALL_MULTILIB_PACKAGE_ARCHS"))
+
+
 python multilib_virtclass_handler_vendor () {
     for v in d.getVar("MULTILIB_VARIANTS").split():
         if d.getVar("TARGET_VENDOR:virtclass-multilib-" + v, False) is None:

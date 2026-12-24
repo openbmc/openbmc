@@ -93,6 +93,7 @@ class RustSelfTestSystemEmulated(OESelftestTestCase, OEPTestResultTestCase):
                             'tests/rustdoc-js-std',
                             'tests/ui/abi/stack-probes-lto.rs',
                             'tests/ui/abi/stack-probes.rs',
+                            'tests/ui/asm/arm-high-dregs.rs#baseline',
                             'tests/ui/codegen/huge-stacks.rs',
                             'tests/ui/codegen/mismatched-data-layouts.rs',
                             'tests/codegen-llvm/rust-abi-arch-specific-adjustment.rs',
@@ -173,9 +174,13 @@ class RustStaticMuslTest(OESelftestTestCase):
         binary = os.path.join(workdir, "build", "target",
                               cargo_target_subdir, pn)
 
-        result = runCmd("file %s" % binary, ignore_status=True)
-        self.assertIn("ELF", result.output,
-            msg="Not an ELF binary: %s" % result.output)
-        self.assertIn("statically linked", result.output,
-            msg="Binary is not statically linked. Regression of bug 16076.\n"
-                "file output: %s" % result.output)
+        # Check the ELF headers directly to support:
+        # - "statically linked" and
+        # - "static-pie linked"
+        result = runCmd("readelf --program-headers --dynamic --wide %s" % binary)
+        self.assertNotIn("INTERP", result.output,
+            msg="Binary has a program interpreter. Regression of bug 16076.\n"
+                "readelf output: %s" % result.output)
+        self.assertNotIn("(NEEDED)", result.output,
+            msg="Binary needs shared libraries. Regression of bug 16076.\n"
+                "readelf output: %s" % result.output)

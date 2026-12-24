@@ -1,4 +1,4 @@
-From c40ce55b02b89b31a0bed9e0d2586be80681de64 Mon Sep 17 00:00:00 2001
+From f57ccb817f6ea36be2851a865cd6e0a0615d80c7 Mon Sep 17 00:00:00 2001
 From: Rudi Heitbaum <rudi@heitbaum.com>
 Date: Sat, 24 Oct 2026 12:00:00 +1100
 Subject: [PATCH] Bug 5277723 - configure.ac: do not fail the arm64 test probes
@@ -24,10 +24,10 @@ Signed-off-by: Jaipaul Cheernam <jaipaul.cheernam@est.tech>
  1 file changed, 6 insertions(+)
 
 diff --git a/configure.ac b/configure.ac
-index 60c3861da..c1dbcbab7 100644
+index 1733a89..dd0b11e 100644
 --- a/configure.ac
 +++ b/configure.ac
-@@ -4144,6 +4144,9 @@ AC_MSG_RESULT([yes])
+@@ -4164,6 +4164,9 @@ AC_MSG_RESULT([yes])
  ], [
  ac_have_armv82_dotprod_feature=no
  AC_MSG_RESULT([no])
@@ -37,7 +37,7 @@ index 60c3861da..c1dbcbab7 100644
  ])
  CFLAGS="$save_CFLAGS"
  
-@@ -4164,6 +4167,9 @@ AC_MSG_RESULT([yes])
+@@ -4184,6 +4187,9 @@ AC_MSG_RESULT([yes])
  ], [
  ac_have_armv8_crypto=no
  AC_MSG_RESULT([no])

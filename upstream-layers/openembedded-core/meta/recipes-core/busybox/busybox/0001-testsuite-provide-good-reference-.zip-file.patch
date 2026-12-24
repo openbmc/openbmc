@@ -1,0 +1,42 @@
+From a3faa33f5c660c37eb5c92b5ce5e8d5581a6fdf1 Mon Sep 17 00:00:00 2001
+From: Ross Burton <ross.burton@arm.com>
+Date: Mon, 30 Nov 2026 22:28:21 +0000
+Subject: [PATCH] testsuite: provide good reference .zip file
+X-ARM-No-Footer: NoDisclaimer
+
+X-ARM-No-Footer: NoDisclaimer
+
+Instead of expecting the build host to have a 'zip' binary, provide a
+tiny reference zip file in the test suite.
+
+Upstream-Status: Submitted [https://lists.busybox.net/pipermail/busybox/2026-December/092671.html]
+Signed-off-by: Ross Burton <ross.burton@arm.com>
+---
+ testsuite/unzip.tests | 11 +----------
+ 1 file changed, 1 insertion(+), 10 deletions(-)
+
+diff --git a/testsuite/unzip.tests b/testsuite/unzip.tests
+index 6d8e01d..9d63bde 100755
+--- a/testsuite/unzip.tests
++++ b/testsuite/unzip.tests
+@@ -16,19 +16,10 @@
+ mkdir temp
+ cd temp || exit $?
+ 
+-# Create test file to work with.
+-
+-mkdir foo
+-touch foo/bar
+-zip foo.zip foo foo/bar > /dev/null
+-rm -f foo/bar
+-rmdir foo
+-
+ # Test that unzipping just foo doesn't create bar.
+-testing "unzip (subdir only)" "unzip -q foo.zip foo/ && test -d foo && test ! -f foo/bar && echo yes" "yes\n" "" ""
++testing "unzip (subdir only)" "unzip -q ../unzip_good.zip foo/ && test -d foo && test ! -f foo/bar && echo yes" "yes\n" "" ""
+ 
+ rmdir foo
+-rm foo.zip
+ 
+ # File containing some damaged encrypted stream
+ optional FEATURE_UNZIP_CDF CONFIG_UNICODE_SUPPORT UUDECODE

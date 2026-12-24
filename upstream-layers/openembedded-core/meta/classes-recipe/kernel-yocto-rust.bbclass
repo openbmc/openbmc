@@ -24,7 +24,7 @@ do_kernel_configme:append () {
 # Quick summary: There are 2 issues: $HOSTCC is not escaped and rustc expect a path (and not a command)
 # More details in: https://lists.openembedded.org/g/openembedded-core/message/229336
 # Disable ccache for kernel build if kernel rust support is enabled to workaround this.
-CCACHE_DISABLE ?= "1"
+CCACHE_DISABLE ?= True
 
 python () {
     if d.getVar('TARGET_ARCH') == 'riscv64' and d.getVar('TOOLCHAIN') != 'clang':

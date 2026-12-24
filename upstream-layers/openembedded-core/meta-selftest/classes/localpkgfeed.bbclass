@@ -5,7 +5,7 @@ LOCALPKGFEED_DIR = "${WORKDIR}/localpkgfeed"
 
 addtask localpkgfeed after do_build
 do_localpkgfeed[cleandirs] = "${LOCALPKGFEED_DIR}"
-do_localpkgfeed[nostamp] = "1"
+do_localpkgfeed[nostamp] = True
 
 def get_packaging_class(d):
     package_class = d.getVar("PACKAGE_CLASSES").split()[0]

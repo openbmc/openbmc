@@ -14,9 +14,8 @@ DEPENDS = "zlib virtual/libiconv"
 GNOMEBASEBUILDCLASS = "autotools"
 inherit gnomebase
 
-SRC_URI += "http://www.w3.org/XML/Test/xmlts20130923.tar;subdir=${BP};name=testtar \
+SRC_URI += "https://www.w3.org/XML/Test/xmlts20130923.tar;subdir=${BP};name=testtar \
            file://run-ptest \
-           file://install-tests.patch \
            file://0001-Revert-cmake-Fix-installation-directories-in-libxml2.patch \
            "
 
@@ -51,7 +50,7 @@ EXTRA_OECONF:class-nativesdk = "--without-legacy --with-c14n --with-zlib"
 
 python populate_packages:prepend () {
     # autonamer would call this libxml2-2, but we don't want that
-    if d.getVar('DEBIAN_NAMES'):
+    if bb.utils.to_boolean(d.getVar('DEBIAN_NAMES'), False):
         d.setVar('PKG:libxml2', '${MLPREFIX}libxml2')
 }
 
@@ -60,8 +59,15 @@ PACKAGE_BEFORE_PN += "${PN}-utils"
 FILES:${PN}-staticdev += "${PYTHON_SITEPACKAGES_DIR}/*.a"
 FILES:${PN}-utils = "${bindir}/*"
 
+do_compile_ptest () {
+    oe_runmake $(makefile-getvar ${B}/Makefile check_PROGRAMS)
+}
+
 do_install_ptest () {
-    oe_runmake DESTDIR=${D} ptestdir=${PTEST_PATH} install-test-data
+    for t in $(makefile-getvar ${B}/Makefile check_PROGRAMS); do
+        ${B}/libtool --mode=install install ${B}/$t ${D}${PTEST_PATH}
+    done
+    cp -r ${S}/test ${S}/result ${D}${PTEST_PATH}
 
 	# executables take longer to package: these should not be executable
 	cp -r --no-preserve=mode ${S}/xmlconf ${D}${PTEST_PATH}

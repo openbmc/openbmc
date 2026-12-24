@@ -7,8 +7,8 @@
 inherit siteinfo
 
 def meson_array(var, d):
-    items = d.getVar(var).split()
-    return repr(items[0] if len(items) == 1 else items)
+    import shlex
+    return repr(shlex.split(d.getVar(var)))
 
 # Map our ARCH values to what Meson expects:
 # http://mesonbuild.com/Reference-tables.html#cpu-families

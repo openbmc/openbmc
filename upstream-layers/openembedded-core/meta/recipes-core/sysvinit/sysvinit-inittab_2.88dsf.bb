@@ -7,7 +7,7 @@ SRC_URI = "file://inittab \
 
 S = "${UNPACKDIR}"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 do_compile() {
 	:

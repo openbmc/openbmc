@@ -35,7 +35,7 @@ RDEPENDS += "${PACKAGE_INSTALL} ${LINGUAS_INSTALL} ${IMAGE_INSTALL_DEBUGFS}"
 RRECOMMENDS += "${PACKAGE_INSTALL_ATTEMPTONLY}"
 PATH:prepend = "${@":".join(oe.utils.all_multilib_tune_values(d, 'STAGING_BINDIR_CROSS').split())}:"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 # IMAGE_FEATURES may contain any available package group
 IMAGE_FEATURES ?= ""
@@ -43,7 +43,7 @@ IMAGE_FEATURES[type] = "list"
 IMAGE_FEATURES[validitems] += "read-only-rootfs read-only-rootfs-delayed-postinsts stateless-rootfs empty-root-password allow-empty-password allow-root-login serial-autologin-root post-install-logging overlayfs-etc"
 
 # Generate companion debugfs?
-IMAGE_GEN_DEBUGFS ?= "0"
+IMAGE_GEN_DEBUGFS ?= False
 
 # These packages will be installed as additional into debug rootfs
 IMAGE_INSTALL_DEBUGFS ?= ""
@@ -94,10 +94,10 @@ IMAGE_OUTPUT_MANIFEST_DIR = "${WORKDIR}/deploy-image-output-manifest"
 IMAGE_OUTPUT_MANIFEST = "${IMAGE_OUTPUT_MANIFEST_DIR}/manifest.json"
 
 # Images are generally built explicitly, do not need to be part of world.
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 USE_DEVFS ?= "1"
-USE_DEPMOD ?= "1"
+USE_DEPMOD ?= True
 
 PID = "${@os.getpid()}"
 
@@ -266,7 +266,7 @@ fakeroot python do_rootfs () {
     progress_reporter.next_stage()
 
     # generate rootfs
-    d.setVarFlag('REPRODUCIBLE_TIMESTAMP_ROOTFS', 'export', '1')
+    d.setVarFlag('REPRODUCIBLE_TIMESTAMP_ROOTFS', 'export', True)
     create_rootfs(d, progress_reporter=progress_reporter, logcatcher=logcatcher)
 
     progress_reporter.finish()
@@ -279,7 +279,7 @@ addtask rootfs after do_prepare_recipe_sysroot
 fakeroot python do_image () {
     from oe.utils import execute_pre_post_process
 
-    d.setVarFlag('REPRODUCIBLE_TIMESTAMP_ROOTFS', 'export', '1')
+    d.setVarFlag('REPRODUCIBLE_TIMESTAMP_ROOTFS', 'export', True)
     pre_process_cmds = d.getVar("IMAGE_PREPROCESS_COMMAND")
 
     execute_pre_post_process(d, pre_process_cmds)
@@ -310,7 +310,7 @@ fakeroot python do_image_complete () {
 }
 do_image_complete[dirs] = "${TOPDIR}"
 SSTATETASKS += "do_image_complete"
-SSTATE_SKIP_CREATION:task-image-complete = '1'
+SSTATE_SKIP_CREATION:task-image-complete = True
 do_image_complete[sstate-inputdirs] = "${IMGDEPLOYDIR}"
 do_image_complete[sstate-outputdirs] = "${DEPLOY_DIR_IMAGE}"
 do_image_complete[stamp-extra-info] = "${MACHINE_ARCH}"
@@ -347,7 +347,7 @@ fakeroot python do_image_qa () {
 addtask do_image_qa after do_rootfs before do_image
 
 SSTATETASKS += "do_image_qa"
-SSTATE_SKIP_CREATION:task-image-qa = '1'
+SSTATE_SKIP_CREATION:task-image-qa = True
 do_image_qa[sstate-inputdirs] = ""
 do_image_qa[sstate-outputdirs] = ""
 python do_image_qa_setscene () {
@@ -399,7 +399,7 @@ python () {
     alltypes = d.getVar('IMAGE_FSTYPES').split()
     typedeps = {}
 
-    if d.getVar('IMAGE_GEN_DEBUGFS') == "1":
+    if bb.utils.to_boolean(d.getVar('IMAGE_GEN_DEBUGFS'), False):
         debugfs_fstypes = d.getVar('IMAGE_FSTYPES_DEBUGFS').split()
         for t in debugfs_fstypes:
             alltypes.append("debugfs_" + t)
@@ -524,8 +524,8 @@ python () {
         task = "do_image_%s" % t.replace("-", "_").replace(".", "_")
 
         d.setVar(task, '\n'.join(cmds))
-        d.setVarFlag(task, 'func', '1')
-        d.setVarFlag(task, 'fakeroot', '1')
+        d.setVarFlag(task, 'func', True)
+        d.setVarFlag(task, 'fakeroot', True)
         d.setVarFlag(task, 'imagetype', t)
 
         d.appendVarFlag(task, 'prefuncs', ' ' + debug + ' set_image_size')
@@ -602,7 +602,7 @@ def get_rootfs_size(d):
 python set_image_size () {
         rootfs_size = get_rootfs_size(d)
         d.setVar('ROOTFS_SIZE', str(rootfs_size))
-        d.setVarFlag('ROOTFS_SIZE', 'export', '1')
+        d.setVarFlag('ROOTFS_SIZE', 'export', True)
 }
 
 #
@@ -672,15 +672,15 @@ MULTILIB_TEMP_ROOTFS = "${WORKDIR}/multilib"
 
 PSEUDO_INCLUDE_PATHS .= ",${MULTILIB_TEMP_ROOTFS}"
 
-do_fetch[noexec] = "1"
-do_unpack[noexec] = "1"
-do_patch[noexec] = "1"
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
-do_install[noexec] = "1"
+do_fetch[noexec] = True
+do_unpack[noexec] = True
+do_patch[noexec] = True
+do_configure[noexec] = True
+do_compile[noexec] = True
+do_install[noexec] = True
 deltask do_populate_lic
 deltask do_populate_sysroot
-do_package[noexec] = "1"
+do_package[noexec] = True
 deltask do_package_qa
 deltask do_packagedata
 deltask do_package_write_ipk

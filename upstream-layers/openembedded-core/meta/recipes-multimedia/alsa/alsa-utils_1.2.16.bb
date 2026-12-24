@@ -29,7 +29,7 @@ PACKAGECONFIG[manpages] = "--enable-rst2man --enable-xmlto, --disable-rst2man --
 
 # alsa-utils is an empty meta-package
 FILES:${PN} = ""
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 FILES:${PN}-alsabat      = "${sbindir}/alsabat-test.sh"
 FILES:${PN}-alsactl      = "*/udev/rules.d/90-alsa-restore.rules */*/udev/rules.d/90-alsa-restore.rules ${systemd_unitdir} ${localstatedir}/lib/alsa ${datadir}/alsa/init/"

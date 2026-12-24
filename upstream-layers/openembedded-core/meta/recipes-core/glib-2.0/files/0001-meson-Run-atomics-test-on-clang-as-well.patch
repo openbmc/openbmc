@@ -1,4 +1,4 @@
-From ebb658f1387978e88eee317920c15fae59d11ba1 Mon Sep 17 00:00:00 2001
+From 848e07eebb615172cf6313ce9ffec4d6e5860fa0 Mon Sep 17 00:00:00 2001
 From: Khem Raj <raj.khem@gmail.com>
 Date: Sat, 12 Oct 2019 17:46:26 -0700
 Subject: [PATCH] meson: Run atomics test on clang as well
@@ -14,10 +14,10 @@ Signed-off-by: Khem Raj <raj.khem@gmail.com>
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/meson.build b/meson.build
-index 22ed181..87497b7 100644
+index 9f07362..2f081e3 100644
 --- a/meson.build
 +++ b/meson.build
-@@ -2100,7 +2100,7 @@ atomicdefine = '''
+@@ -2101,7 +2101,7 @@ atomicdefine = '''
  # We know that we can always use real ("lock free") atomic operations with MSVC
  if cc.get_id() == 'msvc' or cc.get_id() == 'clang-cl' or cc.links(atomictest, name : 'atomic ops')
    have_atomic_lock_free = true

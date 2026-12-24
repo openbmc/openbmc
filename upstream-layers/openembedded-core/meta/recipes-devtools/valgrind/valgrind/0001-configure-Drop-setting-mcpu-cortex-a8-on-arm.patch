@@ -1,4 +1,4 @@
-From d8ebc7316648ad5880ef91c58ff88a21bbf33a3b Mon Sep 17 00:00:00 2001
+From 8c525f494877b453c4ae193b7c8fe062f086a6b6 Mon Sep 17 00:00:00 2001
 From: Khem Raj <raj.khem@gmail.com>
 Date: Fri, 10 May 2024 16:27:34 -0700
 Subject: [PATCH] configure: Drop setting mcpu=cortex-a8 on arm
@@ -16,7 +16,7 @@ Signed-off-by: Khem Raj <raj.khem@gmail.com>
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/configure.ac b/configure.ac
-index 60c3861..fcfe8e2 100644
+index 93447d6..47b471c 100644
 --- a/configure.ac
 +++ b/configure.ac
 @@ -309,13 +309,13 @@ case "${host_cpu}" in

@@ -1,4 +1,4 @@
-From 2ccf2016cae7dad83cbc3f00e3fefa3ca16ae707 Mon Sep 17 00:00:00 2001
+From 0033fbdc95e9d60ae14b6b4e3f6d73fa8a12418b Mon Sep 17 00:00:00 2001
 From: Alexander Kanavin <alex.kanavin@gmail.com>
 Date: Fri, 15 Feb 2019 11:17:27 +0100
 Subject: [PATCH] Do not prefix executables with $bindir in pkg-config files
@@ -15,10 +15,10 @@ Signed-off-by: Alexander Kanavin <alex.kanavin@gmail.com>
  2 files changed, 13 insertions(+), 11 deletions(-)
 
 diff --git a/gio/meson.build b/gio/meson.build
-index f9aa0c8..48ff2a5 100644
+index a158823..e3ce982 100644
 --- a/gio/meson.build
 +++ b/gio/meson.build
-@@ -934,17 +934,18 @@ libgio_dep = declare_dependency(link_with : libgio,
+@@ -938,17 +938,18 @@ libgio_dep = declare_dependency(link_with : libgio,
  pkg.generate(libgio,
    requires : ['glib-2.0', 'gobject-2.0'],
    variables : [

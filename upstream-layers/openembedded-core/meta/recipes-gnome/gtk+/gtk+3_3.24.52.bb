@@ -12,6 +12,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=5f30f0716dfdd0d91eb439ebec522ec2 \
 CVE_PRODUCT = "gnome:gtk gtk:gtk+"
 
 DEPENDS = "glib-2.0 cairo pango atk jpeg libpng gdk-pixbuf gdk-pixbuf-native"
+DEPENDS:append:class-native = " gtk-update-icon-cache-native"
 
 LICENSE = "LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.1-or-later"
 
@@ -79,8 +80,9 @@ do_install:append:class-nativesdk() {
 }
 
 do_install:append:class-native() {
-        create_wrapper ${D}/${bindir}/gtk-update-icon-cache \
-                GDK_PIXBUF_MODULE_FILE=${STAGING_LIBDIR_NATIVE}/gdk-pixbuf-2.0/2.10.0/loaders.cache
+        # This is provided by gtk-update-icon-cache-native
+        rm -f ${D}/${bindir}/gtk-update-icon-cache
+
         create_wrapper ${D}/${bindir}/gtk-encode-symbolic-svg \
                 GDK_PIXBUF_MODULE_FILE=${STAGING_LIBDIR_NATIVE}/gdk-pixbuf-2.0/2.10.0/loaders.cache
 }
@@ -162,6 +164,6 @@ python populate_packages:prepend () {
 
     do_split_packages(d, printmodules_root, r'^libprintbackend-(.*)\.so$', 'gtk3-printbackend-%s', 'GTK printbackend module for %s')
 
-    if (d.getVar('DEBIAN_NAMES')):
+    if bb.utils.to_boolean(d.getVar('DEBIAN_NAMES'), False):
         d.setVar(d.expand('PKG:${PN}'), '${MLPREFIX}libgtk-3.0')
 }

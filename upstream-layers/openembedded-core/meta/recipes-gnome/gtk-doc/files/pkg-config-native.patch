@@ -1,4 +1,4 @@
-From 2d704126396de04b99a4090e1f36ef7479748a81 Mon Sep 17 00:00:00 2001
+From 6fca33f17ee461c58f8954da9d9fcd0d315821bf Mon Sep 17 00:00:00 2001
 From: Ross Burton <ross.burton@intel.com>
 Date: Mon, 5 Sep 2016 22:25:44 +0100
 Subject: [PATCH] Use native pkg-config when looking for gtk-doc.

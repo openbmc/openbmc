@@ -21,8 +21,8 @@
 #
 
 # Skip the unwanted steps
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 
 # Install the files to ${D}
 bin_package_do_install () {

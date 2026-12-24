@@ -12,11 +12,13 @@ DEPENDS += "python3-setuptools-scm-native"
 inherit update-alternatives pypi python_setuptools_build_meta
 
 RDEPENDS:${PN} += " \
+    python3-crypt \
     python3-colorama \
     python3-debugger \
     python3-doctest \
     python3-iniconfig \
     python3-json \
+    python3-netclient \
     python3-packaging \
     python3-pluggy \
     python3-pygments \

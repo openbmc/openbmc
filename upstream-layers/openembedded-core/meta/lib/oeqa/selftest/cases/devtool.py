@@ -37,8 +37,7 @@ def setUpModule():
     bblayers_conf = os.path.join(os.environ['BUILDDIR'], 'conf', 'bblayers.conf')
     edited_layers = []
     # make sure user doesn't have a local workspace
-    result = runCmd('bitbake-layers show-layers')
-    assert "workspacelayer" not in result.output, "Devtool test suite cannot be run with a local workspace directory"
+    assert not get_bb_var('LAYERDIR_workspace'), "Devtool test suite cannot be run with a local workspace directory"
 
     # We need to take a copy of the meta layer so we can modify it and not
     # have any races against other tests that might be running in parallel
@@ -110,7 +109,7 @@ class DevtoolTestCase(OESelftestTestCase):
 
     def setUp(self):
         """Test case setup function"""
-        super(DevtoolTestCase, self).setUp()
+        super().setUp()
         self.workspacedir = os.path.join(self.builddir, 'workspace')
         self.assertTrue(not os.path.exists(self.workspacedir),
                         'This test cannot be run with a workspace directory '
@@ -219,8 +218,8 @@ class DevtoolTestCase(OESelftestTestCase):
             self.fail('bbappend for recipe %s does not seem to be created in test layer' % testrecipe)
         return bbappendfile
 
-    def _create_temp_layer(self, templayerdir, addlayer, templayername, priority=999, recipepathspec='recipes-*/*'):
-        create_temp_layer(templayerdir, templayername, priority, recipepathspec)
+    def _create_temp_layer(self, templayerdir, addlayer, templayername):
+        create_temp_layer(templayerdir, templayername)
         if addlayer:
             self.add_command_to_tearDown('bitbake-layers remove-layer %s || true' % templayerdir)
             result = runCmd('bitbake-layers add-layer %s' % templayerdir, cwd=self.builddir)
@@ -290,6 +289,7 @@ class DevtoolTestCase(OESelftestTestCase):
             self.skipTest('This test only works with qemu machines')
         if not runqemu_check_taps():
             self.skipTest('You must set up tap devices with scripts/runqemu-gen-tapdevs before running this test')
+        self.append_config('HOSTTOOLS_NONFATAL += "ssh"\n')
 
     def _test_devtool_add_git_url(self, git_url, version, pn, resulting_src_uri, srcrev=None):
         self.track_for_cleanup(self.workspacedir)
@@ -315,7 +315,7 @@ class DevtoolBase(DevtoolTestCase):
 
     @classmethod
     def setUpClass(cls):
-        super(DevtoolBase, cls).setUpClass()
+        super().setUpClass()
         bb_vars = get_bb_vars(['TOPDIR', 'SSTATE_DIR'])
         cls.original_sstate = bb_vars['SSTATE_DIR']
         cls.devtool_sstate = os.path.join(bb_vars['TOPDIR'], 'sstate_devtool')
@@ -328,11 +328,11 @@ class DevtoolBase(DevtoolTestCase):
     def tearDownClass(cls):
         cls.logger.debug('Deleting devtool sstate cache on %s' % cls.devtool_sstate)
         runCmd('rm -rf %s' % cls.devtool_sstate)
-        super(DevtoolBase, cls).tearDownClass()
+        super().tearDownClass()
 
     def setUp(self):
         """Test case setup function"""
-        super(DevtoolBase, self).setUp()
+        super().setUp()
         self.append_config(self.sstate_conf)
 
 
@@ -688,8 +688,7 @@ class DevtoolAddTests(DevtoolBase):
         self._test_recipe_contents(recipefile, checkvars, [])
 
     def test_devtool_add_npm(self):
-        collections = get_bb_var('BBFILE_COLLECTIONS').split()
-        if "openembedded-layer" not in collections:
+        if not get_bb_var('LAYERDIR_meta-oe'):
             self.skipTest("Test needs meta-oe for nodejs")
 
         pn = 'savoirfairelinux-node-server-example'
@@ -795,7 +794,7 @@ class DevtoolModifyTests(DevtoolBase):
         result = runCmd('devtool modify mdadm -x %s' % tempdir)
         self.assertExists(os.path.join(tempdir, 'Makefile'), 'Extracted source could not be found')
         self.assertExists(os.path.join(self.workspacedir, 'conf', 'layer.conf'), 'Workspace directory not created')
-        matches = glob.glob(os.path.join(self.workspacedir, 'appends', 'mdadm_*.bbappend'))
+        matches = glob.glob(os.path.join(self.workspacedir, 'recipes-appends', 'mdadm_*.bbappend'))
         self.assertTrue(matches, 'bbappend not created %s' % result.output)
 
         # Test devtool status
@@ -857,7 +856,7 @@ class DevtoolModifyTests(DevtoolBase):
                 oe.path.join(self.workspacedir, 'conf', 'layer.conf'),
                 'Workspace directory not created'
             )
-            matches = glob.glob(oe.path.join(self.workspacedir, 'appends', 'go-helloworld_*.bbappend'))
+            matches = glob.glob(oe.path.join(self.workspacedir, 'recipes-appends', 'go-helloworld_*.bbappend'))
             self.assertTrue(matches, 'bbappend not created %s' % result.output)
 
     def test_devtool_buildclean(self):
@@ -988,7 +987,7 @@ class DevtoolModifyTests(DevtoolBase):
         result = runCmd('devtool modify %s -x %s' % (testrecipe, tempdir))
         srcfile = os.path.join(tempdir, 'share/dot.bashrc')
         self.assertExists(srcfile, 'Extracted source could not be found')
-        matches = glob.glob(os.path.join(self.workspacedir, 'appends', '%s_*.bbappend' % testrecipe))
+        matches = glob.glob(os.path.join(self.workspacedir, 'recipes-appends', '%s_*.bbappend' % testrecipe))
         self.assertTrue(matches, 'bbappend not created')
         # Test devtool status
         result = runCmd('devtool status')
@@ -1013,7 +1012,7 @@ class DevtoolModifyTests(DevtoolBase):
         result = runCmd('devtool modify %s -x %s' % (testrecipe, tempdir))
         self.assertExists(os.path.join(tempdir, 'Makefile.am'), 'Extracted source could not be found')
         self.assertExists(os.path.join(self.workspacedir, 'conf', 'layer.conf'), 'Workspace directory not created. devtool output: %s' % result.output)
-        matches = glob.glob(os.path.join(self.workspacedir, 'appends', 'psplash_*.bbappend'))
+        matches = glob.glob(os.path.join(self.workspacedir, 'recipes-appends', 'psplash_*.bbappend'))
         self.assertTrue(matches, 'bbappend not created')
         # Test devtool status
         result = runCmd('devtool status')
@@ -1039,7 +1038,7 @@ class DevtoolModifyTests(DevtoolBase):
         self.add_command_to_tearDown('bitbake-layers remove-layer */workspace')
         result = runCmd('git clone https://git.yoctoproject.org/psplash %s && devtool modify -n %s %s' % (tempdir, testrecipe, tempdir))
         self.assertExists(os.path.join(self.workspacedir, 'conf', 'layer.conf'), 'Workspace directory not created. devtool output: %s' % result.output)
-        matches = glob.glob(os.path.join(self.workspacedir, 'appends', 'psplash_*.bbappend'))
+        matches = glob.glob(os.path.join(self.workspacedir, 'recipes-appends', 'psplash_*.bbappend'))
         self.assertTrue(matches, 'bbappend not created')
         # Test devtool status
         result = runCmd('devtool status')
@@ -1087,7 +1086,7 @@ class DevtoolModifyTests(DevtoolBase):
         result = runCmd('devtool modify %s -x %s' % (testrecipe, tempdir))
         self.assertExists(os.path.join(tempdir, 'Cargo.toml'), 'Extracted source could not be found')
         self.assertExists(os.path.join(self.workspacedir, 'conf', 'layer.conf'), 'Workspace directory not created. devtool output: %s' % result.output)
-        matches = glob.glob(os.path.join(self.workspacedir, 'appends', '%s_*.bbappend' % testrecipe))
+        matches = glob.glob(os.path.join(self.workspacedir, 'recipes-appends', '%s_*.bbappend' % testrecipe))
         self.assertTrue(matches, 'bbappend not created')
         # Test devtool status
         result = runCmd('devtool status')
@@ -1161,7 +1160,7 @@ class DevtoolModifyTests(DevtoolBase):
         result = runCmd('devtool modify %s -x %s' % (testrecipe, tempdir))
         self.assertExists(os.path.join(tempdir, 'configure.ac'), 'Extracted source could not be found')
         self.assertExists(os.path.join(self.workspacedir, 'conf', 'layer.conf'), 'Workspace directory not created')
-        matches = glob.glob(os.path.join(self.workspacedir, 'appends', '%s_*.bbappend' % testrecipe))
+        matches = glob.glob(os.path.join(self.workspacedir, 'recipes-appends', '%s_*.bbappend' % testrecipe))
         self.assertTrue(matches, 'bbappend not created')
         # Test devtool status
         result = runCmd('devtool status')
@@ -1248,7 +1247,7 @@ class DevtoolModifyTests(DevtoolBase):
         result = runCmd('devtool modify %s -x %s' % (virtrecipe, tempdir))
         self.assertExists(os.path.join(tempdir, 'Makefile.am'), 'Extracted source could not be found')
         self.assertExists(os.path.join(self.workspacedir, 'conf', 'layer.conf'), 'Workspace directory not created')
-        matches = glob.glob(os.path.join(self.workspacedir, 'appends', '%s_*.bbappend' % realrecipe))
+        matches = glob.glob(os.path.join(self.workspacedir, 'recipes-appends', '%s_*.bbappend' % realrecipe))
         self.assertTrue(matches, 'bbappend not created %s' % result.output)
         # Test devtool status
         result = runCmd('devtool status')
@@ -1429,7 +1428,7 @@ class DevtoolUpdateTests(DevtoolBase):
         self._check_repo_status(os.path.dirname(recipefile), expected_status)
 
         result = runCmd('git diff %s' % os.path.basename(recipefile), cwd=os.path.dirname(recipefile))
-        addlines = ['SRCREV = ".*"', 'SRC_URI = "git://git.infradead.org/mtd-utils.git;branch=master"']
+        addlines = ['SRCREV = ".*"', 'SRC_URI = "git://git.infraroot.at/mtd-utils.git;protocol=https;branch=master"']
         srcurilines = src_uri.split()
         srcurilines[0] = 'SRC_URI = "' + srcurilines[0]
         srcurilines.append('"')
@@ -1554,10 +1553,9 @@ class DevtoolUpdateTests(DevtoolBase):
     def test_devtool_update_recipe_append_git(self):
         # Check preconditions
         testrecipe = 'mtd-utils-selftest'
-        bb_vars = get_bb_vars(['FILE', 'SRC_URI', 'LAYERSERIES_CORENAMES'], testrecipe)
+        bb_vars = get_bb_vars(['FILE', 'SRC_URI'], testrecipe)
         recipefile = bb_vars['FILE']
         src_uri = bb_vars['SRC_URI']
-        corenames = bb_vars['LAYERSERIES_CORENAMES']
         self.assertIn('git://', src_uri, 'This test expects the %s recipe to be a git recipe' % testrecipe)
         for entry in src_uri.split():
             if entry.startswith('git://'):
@@ -1579,18 +1577,8 @@ class DevtoolUpdateTests(DevtoolBase):
         result = runCmd('echo "# Additional line" >> Makefile.am', cwd=tempsrcdir)
         result = runCmd('git commit -a -m "Change the Makefile"', cwd=tempsrcdir)
         self._add_recipe_cleanup(recipefile)
-        # Create a temporary layer
-        os.makedirs(os.path.join(templayerdir, 'conf'))
-        with open(os.path.join(templayerdir, 'conf', 'layer.conf'), 'w') as f:
-            f.write('BBPATH .= ":${LAYERDIR}"\n')
-            f.write('BBFILES += "${LAYERDIR}/recipes-*/*/*.bbappend"\n')
-            f.write('BBFILE_COLLECTIONS += "oeselftesttemplayer"\n')
-            f.write('BBFILE_PATTERN_oeselftesttemplayer = "^${LAYERDIR}/"\n')
-            f.write('BBFILE_PRIORITY_oeselftesttemplayer = "999"\n')
-            f.write('BBFILE_PATTERN_IGNORE_EMPTY_oeselftesttemplayer = "1"\n')
-            f.write('LAYERSERIES_COMPAT_oeselftesttemplayer = "%s"\n' % corenames)
-        self.add_command_to_tearDown('bitbake-layers remove-layer %s || true' % templayerdir)
-        result = runCmd('bitbake-layers add-layer %s' % templayerdir, cwd=self.builddir)
+        # Create a temporary layer and add it to bblayers.conf
+        self._create_temp_layer(templayerdir, True, 'oeselftesttemplayer')
         # Create the bbappend
         result = runCmd('devtool update-recipe -m srcrev %s -a %s' % (testrecipe, templayerdir))
         self.assertNotIn('WARNING:', result.output)
@@ -1674,7 +1662,11 @@ class DevtoolUpdateTests(DevtoolBase):
         self._check_repo_status(os.path.dirname(recipefile), expected_status)
         # Now try to update recipe in another layer, so first, clean it
         runCmd('cd %s; git clean -fd .; git checkout .' % os.path.dirname(recipefile))
-        # Create a temporary layer and add it to bblayers.conf
+        # Create a temporary layer and add it to bblayers.conf. This needs its
+        # own directory since the module's templayerdir contains the copy of
+        # OE-Core and layers can't nest.
+        templayerdir = tempfile.mkdtemp(prefix='devtoolqa')
+        self.track_for_cleanup(templayerdir)
         self._create_temp_layer(templayerdir, True, 'templayer')
         # Update recipe in templayer
         result = runCmd('devtool update-recipe %s -a %s' % (testrecipe, templayerdir))
@@ -1690,6 +1682,48 @@ class DevtoolUpdateTests(DevtoolBase):
         self.assertExists(patchfile, 'Patch file 0001-Add-new-file.patch not created')
         self.assertExists(local_file, 'File makedevs.c not created')
         self.assertExists(patchfile, 'File new_local not created')
+
+    def test_devtool_update_recipe_cml1_config_fragment(self):
+        """Check that a menuconfig fragment of a cml1 recipe is added to the layer"""
+        testrecipe = 'busybox'
+        recipefile = get_bb_var('FILE', testrecipe)
+        # Run "make menuconfig" replacement without a terminal: it disables CONFIG_YES
+        self.append_config('OE_TERMINAL = "custom"\n'
+                           'OE_TERMINAL_CUSTOMCMD = "{command}"\n'
+                           'KCONFIG_CONFIG_COMMAND:pn-%s = \'--version >/dev/null; '
+                           'sed -i "s/^CONFIG_YES=y/# CONFIG_YES is not set/" .config\'\n' % testrecipe)
+        self.track_for_cleanup(self.workspacedir)
+        self.add_command_to_tearDown('bitbake -c clean %s' % testrecipe)
+        self.add_command_to_tearDown('bitbake-layers remove-layer */workspace')
+        templayerdir = tempfile.mkdtemp(prefix='devtoolqa')
+        self.track_for_cleanup(templayerdir)
+        self._create_temp_layer(templayerdir, True, 'templayer')
+
+        srctree = os.path.join(self.workspacedir, 'sources', testrecipe)
+        runCmd('devtool modify %s' % testrecipe)
+
+        runCmd('echo "# devtool test" >> README', cwd=srctree)
+        runCmd('git commit -a -m "Add test comment"', cwd=srctree)
+
+        runCmd('devtool menuconfig %s' % testrecipe)
+        bitbake('%s -c diffconfig' % testrecipe)
+
+        runCmd('devtool update-recipe %s -a %s' % (testrecipe, templayerdir))
+        self._check_repo_status(os.path.dirname(recipefile), [])
+        splitpath = os.path.dirname(recipefile).split(os.sep)
+        appenddir = os.path.join(templayerdir, splitpath[-2], splitpath[-1])
+        # meta-poky also appends busybox, so _check_bbappend() can't be used
+        appends = glob.glob(os.path.join(appenddir, '%s_*.bbappend' % testrecipe))
+        self.assertEqual(len(appends), 1, 'bbappend not created in test layer')
+        bbappendfile = appends[0]
+        self.assertExists(os.path.join(appenddir, testrecipe, '0001-Add-test-comment.patch'),
+                          'Patch for the source change not created')
+        fragment = os.path.join(appenddir, testrecipe, 'fragment.cfg')
+        self.assertExists(fragment, 'fragment.cfg not created in the layer')
+        with open(fragment) as f:
+            self.assertEqual(f.read().strip(), '# CONFIG_YES is not set')
+        with open(bbappendfile) as f:
+            self.assertIn('file://fragment.cfg', f.read())
 
     def test_devtool_update_recipe_with_gitignore(self):
         # First, modify the recipe
@@ -2591,7 +2625,7 @@ class DevtoolUpgradeTests(DevtoolBase):
                     if e.errno == errno.EROFS:
                         return False
                     else:
-                        raise e
+                        raise
                 if p == "lib":
                     # Can race with other tests
                     self.add_command_to_tearDown('rmdir --ignore-fail-on-non-empty %s' % dstdir)
@@ -2701,7 +2735,7 @@ class DevtoolUpgradeTests(DevtoolBase):
         self.assertNotIn(backportedpatchfn, newcontent, "Backported patch should have been removed from the recipe but wasn't")
         self.assertIn(patchfn, newcontent, "Old patch should have not been removed from the recipe but was")
         self.assertIn("0002-Add-a-comment-to-the-code.patch", newcontent, "New patch should have been added to the recipe but wasn't")
-        self.assertIn("http://www.ivarch.com/programs/sources/pv-${PV}.tar.gz", newcontent, "New recipe no longer has upstream source in SRC_URI")
+        self.assertIn("https://www.ivarch.com/programs/sources/pv-${PV}.tar.gz", newcontent, "New recipe no longer has upstream source in SRC_URI")
 
 
     def test_devtool_finish_upgrade_otherlayer(self):
@@ -2732,7 +2766,7 @@ class DevtoolUpgradeTests(DevtoolBase):
         self.assertNotIn(backportedpatchfn, newcontent, "Backported patch should have been removed from the recipe but wasn't")
         self.assertIn(patchfn, newcontent, "Old patch should have not been removed from the recipe but was")
         self.assertIn("0002-Add-a-comment-to-the-code.patch", newcontent, "New patch should have been added to the recipe but wasn't")
-        self.assertIn("http://www.ivarch.com/programs/sources/pv-${PV}.tar.gz", newcontent, "New recipe no longer has upstream source in SRC_URI")
+        self.assertIn("https://www.ivarch.com/programs/sources/pv-${PV}.tar.gz", newcontent, "New recipe no longer has upstream source in SRC_URI")
 
     def _setup_test_devtool_finish_modify(self):
         # Check preconditions
@@ -3170,7 +3204,7 @@ class DevtoolIdeSdkTests(DevtoolBase):
         self.assertExists(os.path.join(self.workspacedir, 'conf',
                                        'layer.conf'), 'Workspace directory not created')
         matches = glob.glob(os.path.join(self.workspacedir,
-                            'appends', recipe_name + '.bbappend'))
+                            'recipes-appends', recipe_name + '.bbappend'))
         self.assertTrue(matches, 'bbappend not created %s' % result.output)
 
         # Test devtool status
@@ -3540,7 +3574,7 @@ class DevtoolIdeSdkTests(DevtoolBase):
 
     def _verify_slirp_bbappend(self, testimage):
         """Verify update_qb_slirp_opt() wrote the SSH port-forward to the image bbappend."""
-        bbappend = os.path.join(self.workspacedir, 'appends', testimage + '.bbappend')
+        bbappend = os.path.join(self.workspacedir, 'recipes-appends', testimage + '.bbappend')
         self.assertExists(bbappend, 'Image bbappend not created at %s' % bbappend)
         with open(bbappend) as f:
             bbappend_content = f.read()
@@ -3608,7 +3642,7 @@ class DevtoolIdeSdkTests(DevtoolBase):
         self.assertIn('exec runqemu ', helper)
         self.assertIn(nfs_rootfs, helper)
 
-        bbappend = os.path.join(self.workspacedir, 'appends', testimage + '.bbappend')
+        bbappend = os.path.join(self.workspacedir, 'recipes-appends', testimage + '.bbappend')
         with open(bbappend) as append_file:
             self.assertRegex(
                 append_file.read(),
@@ -4385,7 +4419,7 @@ class DevtoolIdeSdkKernelTests(DevtoolIdeSdkTests):
         self.assertExists(os.path.join(self.workspacedir, 'conf', 'layer.conf'),
                           'Workspace directory not created')
         matches = glob.glob(os.path.join(
-            self.workspacedir, 'appends', recipe_name + '.bbappend'))
+            self.workspacedir, 'recipes-appends', recipe_name + '.bbappend'))
         self.assertTrue(matches, 'bbappend not created %s' % result.output)
 
         # Test devtool status

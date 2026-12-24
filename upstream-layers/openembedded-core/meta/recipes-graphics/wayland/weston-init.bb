@@ -22,6 +22,7 @@ PACKAGECONFIG:append:qemuppc64 = " use-pixman"
 
 PACKAGECONFIG[xwayland] = ",,"
 PACKAGECONFIG[no-idle-timeout] = ",,"
+PACKAGECONFIG[no-user-manager] = ",,"
 PACKAGECONFIG[use-pixman] = ",,"
 
 DEFAULTBACKEND ??= ""
@@ -57,6 +58,9 @@ do_install() {
 
 	if [ "${@bb.utils.filter('DISTRO_FEATURES', 'pam', d)}" ]; then
 		install -D -p -m0644 ${S}/weston-autologin ${D}${sysconfdir}/pam.d/weston-autologin
+		if [ "${@bb.utils.contains('PACKAGECONFIG', 'no-user-manager', 'yes', 'no', d)}" = "yes" ]; then
+			sed -i -e 's/class=user /class=user-light /' ${D}${sysconfdir}/pam.d/weston-autologin
+		fi
 	fi
 
 	install -D -p -m0644 ${S}/weston.ini ${D}${sysconfdir}/xdg/weston/weston.ini
@@ -81,7 +85,7 @@ do_install() {
 	install -dm 755 -o ${WESTON_USER} -g ${WESTON_USER} ${D}/${WESTON_USER_HOME}
 }
 
-INHIBIT_UPDATERCD_BBCLASS = "${@oe.utils.conditional('VIRTUAL-RUNTIME_init_manager', 'systemd', '1', '', d)}"
+INHIBIT_UPDATERCD_BBCLASS = "${@oe.utils.conditional('VIRTUAL-RUNTIME_init_manager', 'systemd', 'True', 'False', d)}"
 
 inherit update-rc.d systemd useradd
 

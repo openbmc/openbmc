@@ -23,8 +23,6 @@ PE = "1"
 XORG_PN = "libXt"
 XORG_EXT = "tar.xz"
 
-SRC_URI += "file://libxt_fix_for_x32.patch"
-
 SRC_URI[sha256sum] = "e0a774b33324f4d4c05b199ea45050f87206586d81655f8bef4dba434d931288"
 
 BBCLASSEXTEND = "native nativesdk"

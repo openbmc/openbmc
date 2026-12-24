@@ -27,10 +27,10 @@ inherit cmake ptest
 CXXFLAGS:append:toolchain-clang = " -Wno-error=c2y-extensions"
 
 EXTRA_OECMAKE += "-DTOML11_PRECOMPILE=ON \
-                  -DTOML11_BUILD_TESTS=${@bb.utils.contains("PTEST_ENABLED", "1", "ON", "OFF", d)} \
+                  -DTOML11_BUILD_TESTS=${@"ON" if bb.utils.to_boolean(d.getVar("PTEST_ENABLED"), False) else "OFF"} \
 "
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 do_install_ptest () {
     install -d ${D}${PTEST_PATH}/tests

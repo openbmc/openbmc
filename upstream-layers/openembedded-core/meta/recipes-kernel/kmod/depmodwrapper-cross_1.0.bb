@@ -3,7 +3,7 @@ LICENSE = "MIT"
 
 S = "${UNPACKDIR}"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 # The kernel and the staging dir for it is machine specific
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 

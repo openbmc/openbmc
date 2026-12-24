@@ -7,7 +7,7 @@ LICENSE = "MIT"
 # but does NOT create users or groups itself.
 USERADD_DEPENDS = "creategroup1"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 inherit useradd allarch
 

@@ -9,7 +9,7 @@ LIC_FILES_CHKSUM = "\
     file://testcases/network/can/filter-tests/COPYING;md5=5b155ea7d7f86eae8e8832955d8b70bc \
 "
 
-DEPENDS = "attr libaio libcap acl openssl zip-native"
+DEPENDS = "attr libaio libcap acl openssl"
 DEPENDS:append:libc-musl = " fts "
 EXTRA_OEMAKE:append:libc-musl = " LIBC=musl "
 EXTRA_OECONF:append:libc-musl = " LIBS=-lfts "
@@ -115,7 +115,6 @@ RDEPENDS:${PN} = "\
     python3-kirk \
     procps \
     quota \
-    unzip \
     util-linux \
     which \
     tar \

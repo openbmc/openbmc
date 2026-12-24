@@ -1,7 +1,7 @@
 SUMMARY = "Pulls in pkgdata for world"
 LICENSE = "MIT"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
@@ -10,7 +10,7 @@ do_allpackagedata() {
 	:
 }
 do_allpackagedata[recrdeptask] = "do_packagedata do_allpackagedata"
-do_allpackagedata[noexec] = "1"
+do_allpackagedata[noexec] = True
 
 WORLD_PKGDATADIR = "${D}/world-pkgdata"
 

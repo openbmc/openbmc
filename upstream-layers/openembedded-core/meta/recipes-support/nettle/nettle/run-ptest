@@ -1,36 +1,28 @@
 #! /bin/sh
 
-cd testsuite
-
 failed=0
 all=0
 
-for f in *-test; do
-    case "$f" in
-        "sha1-huge-test")
-            echo "SKIP: $f (long run time)"
-            ;;
-        "symbols-test")
-            echo "SKIP: $f (needs static libraries)"
-            ;;
-        *)
-            "./$f"
-            case "$?" in
-                0)
-                    echo "PASS: $f"
-                    all=$((all + 1))
-                    ;;
-                77)
-                    echo "SKIP: $f"
-                    ;;
-                *)
-                    echo "FAIL: $f"
-                    failed=$((failed + 1))
-                    all=$((all + 1))
-                    ;;
-            esac
-            ;;
-    esac
+for dir in testsuite tools; do
+    cd "$dir"
+    for f in *-test; do
+        "./$f"
+        case "$?" in
+            0)
+                echo "PASS: $f"
+                all=$((all + 1))
+                ;;
+            77)
+                echo "SKIP: $f"
+                ;;
+            *)
+                echo "FAIL: $f"
+                failed=$((failed + 1))
+                all=$((all + 1))
+                ;;
+        esac
+    done
+    cd ..
 done
 
 if [ "$failed" -eq 0 ] ; then

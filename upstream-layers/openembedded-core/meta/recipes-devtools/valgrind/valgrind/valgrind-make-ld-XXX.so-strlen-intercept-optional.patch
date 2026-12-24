@@ -1,4 +1,4 @@
-From 5726038404bbfd795d4878a77b07f5154bede977 Mon Sep 17 00:00:00 2001
+From 8a17201c2e1386ce5cabb0984d0f5a015218b72b Mon Sep 17 00:00:00 2001
 From: Andre McCurdy <armccurdy@gmail.com>
 Date: Tue, 13 Dec 2016 11:29:55 +0800
 Subject: [PATCH] make ld-XXX.so strlen intercept optional

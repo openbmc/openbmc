@@ -8,8 +8,32 @@ import json
 import oe.maketype
 
 def typed_value(key, d):
-    """Construct a value for the specified metadata variable, using its flags
-    to determine the type and parameters for construction."""
+    """
+    Construct a value for the specified metadata variable, using its flags
+    to determine the type and parameters for construction.
+
+    For example, consider the following definition for ``FOO``::
+
+        FOO = "\\
+            /path/to/one \\
+            /path/to/two \\
+            /path/to/three \\
+        "
+        FOO[type] = "list"
+
+    Then this value can be iterated as follows:
+
+    .. code-block:: python
+
+       for line in oe.data.typed_value("FOO", d):
+           # ...
+
+    Take ``key`` as the variable name and return the object, for which the
+    type depends on the ``type`` variable flag of the variable.
+
+    See :py:mod:`oe.types` for more information on OpenEmbedded types.
+    """
+
     var_type = d.getVarFlag(key, 'type')
     flags = d.getVarFlags(key)
     if flags is not None:
@@ -18,8 +42,12 @@ def typed_value(key, d):
     else:
         flags = {}
 
+    value = d.getVar(key)
+    if value is None:
+        value = ''
+
     try:
-        return oe.maketype.create(d.getVar(key) or '', var_type, **flags)
+        return oe.maketype.create(value, var_type, **flags)
     except (TypeError, ValueError) as exc:
         bb.msg.fatal("Data", "%s: %s" % (key, str(exc)))
 
@@ -36,14 +64,19 @@ def export2json(d, json_file, expand=True, searchString="",replaceString=""):
             continue
         elif key.startswith("do_"):
             continue
-        elif d.getVarFlag(key, "func"):
+        elif d.getBoolFlag(key, "func"):
             continue
 
         keys2export.append(key)
 
     for key in keys2export:
         try:
-            data2export[key] = d.getVar(key, expand).replace(searchString,replaceString)
+            value = d.getVar(key, expand)
+            if isinstance(value, bool):
+                # Booleans are written as JSON booleans (AI-generated, Claude Opus 5.5)
+                data2export[key] = value
+            else:
+                data2export[key] = value.replace(searchString,replaceString)
         except bb.data_smart.ExpansionError:
             data2export[key] = ''
         except AttributeError:

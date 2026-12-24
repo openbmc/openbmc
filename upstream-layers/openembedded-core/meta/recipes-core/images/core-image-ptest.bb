@@ -12,6 +12,7 @@ PTESTS = "${PTESTS_SLOW} ${PTESTS_FAST}"
 PTEST_RUNNER_TIMEOUT:virtclass-mcextend-python3-cffi = "600"
 PTEST_RUNNER_TIMEOUT:virtclass-mcextend-go = "4800"
 PTEST_RUNNER_TIMEOUT:virtclass-mcextend-icu = "2400"
+PTEST_RUNNER_TIMEOUT:virtclass-mcextend-libxcrypt = "900"
 
 IMAGE_INSTALL:append = " ${MCNAME}-ptest openssh"
 
@@ -51,6 +52,7 @@ QB_MEM:virtclass-mcextend-go = "-m 4096"
 QB_MEM:virtclass-mcextend-gnutls = "-m 1536"
 QB_MEM:virtclass-mcextend-zstd = "-m 4096"
 QB_MEM:virtclass-mcextend-icu = "-m 4096"
+QB_MEM:virtclass-mcextend-libxcrypt = "-m 2048"
 
 TEST_SUITES = "ping ssh parselogs ptest"
 

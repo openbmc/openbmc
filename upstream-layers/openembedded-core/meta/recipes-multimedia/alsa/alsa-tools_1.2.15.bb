@@ -18,7 +18,7 @@ SRC_URI[sha256sum] = "800498d35233672ef67f4bf74cc6e1d37e1fe70c0540e2d2e062f2319e
 
 inherit autotools-brokensep pkgconfig
 # brokensep as as10k1 (and probably more) fail out of tree
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 # Here we use PACKAGECONFIG options to pick which directories we configure/build.
 # Remember on upgrades to check that no new tools have been added.

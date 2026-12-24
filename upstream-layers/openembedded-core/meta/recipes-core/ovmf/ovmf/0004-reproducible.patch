@@ -1,4 +1,4 @@
-From 8ae6441f19c71347acab1e789517035ee458449e Mon Sep 17 00:00:00 2001
+From 8455a4bbfb0edc49a99108efc08f412b2f4d912a Mon Sep 17 00:00:00 2001
 From: Alexander Kanavin <alex.kanavin@gmail.com>
 Date: Mon, 14 Jun 2021 19:57:30 +0200
 Subject: [PATCH] reproducible
@@ -35,7 +35,7 @@ Signed-off-by: Alexander Kanavin <alex.kanavin@gmail.com>
  4 files changed, 24 insertions(+), 16 deletions(-)
 
 diff --git a/BaseTools/Source/C/GenFw/Elf64Convert.c b/BaseTools/Source/C/GenFw/Elf64Convert.c
-index bf4baf05d7..295f3f6efb 100644
+index 4b8afb0683..4ebe2885ba 100644
 --- a/BaseTools/Source/C/GenFw/Elf64Convert.c
 +++ b/BaseTools/Source/C/GenFw/Elf64Convert.c
 @@ -15,6 +15,8 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
@@ -47,7 +47,7 @@ index bf4baf05d7..295f3f6efb 100644
  #endif
  #include <assert.h>
  #include <stdio.h>
-@@ -996,7 +998,7 @@ ScanSections64 (
+@@ -1016,7 +1018,7 @@ ScanSections64 (
    }
    mCoffOffset = mDebugOffset + sizeof(EFI_IMAGE_DEBUG_DIRECTORY_ENTRY) +
                  sizeof(EFI_IMAGE_DEBUG_CODEVIEW_NB10_ENTRY) +
@@ -56,7 +56,7 @@ index bf4baf05d7..295f3f6efb 100644
  
    //
    // Add more space in the .debug data region for the DllCharacteristicsEx
-@@ -2330,7 +2332,7 @@ WriteDebug64 (
+@@ -2449,7 +2451,7 @@ WriteDebug64 (
    EFI_IMAGE_DEBUG_CODEVIEW_NB10_ENTRY         *Nb10;
    EFI_IMAGE_DEBUG_EX_DLLCHARACTERISTICS_ENTRY *DllEntry;
  
@@ -65,7 +65,7 @@ index bf4baf05d7..295f3f6efb 100644
  
    NtHdr = (EFI_IMAGE_OPTIONAL_HEADER_UNION *)(mCoffFile + mNtHdrOffset);
    DataDir = &NtHdr->Pe32Plus.OptionalHeader.DataDirectory[EFI_IMAGE_DIRECTORY_ENTRY_DEBUG];
-@@ -2363,7 +2365,7 @@ WriteDebug64 (
+@@ -2482,7 +2484,7 @@ WriteDebug64 (
  
    Nb10 = (EFI_IMAGE_DEBUG_CODEVIEW_NB10_ENTRY*)(Dir + 1);
    Nb10->Signature = CODEVIEW_SIGNATURE_NB10;

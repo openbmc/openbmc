@@ -17,7 +17,7 @@ export GO_LDFLAGS = ""
 export GOBUILDFLAGS = "-gcflags=-trimpath=$GOPATH -asmflags=-trimpath=$GOPATH -trimpath"
 CC:append:class-nativesdk = " ${SECURITY_NOPIE_CFLAGS}"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 do_compile() {
 	export CC_FOR_${TARGET_GOOS}_${TARGET_GOARCH}="${CC}"

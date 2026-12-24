@@ -53,7 +53,7 @@ FILES:${PN}-xfrm  = "${libdir}/libnl-xfrm-3.so.*"
 RREPLACES:${PN}-genl = "libnl-genl2"
 RCONFLICTS:${PN}-genl = "libnl-genl2"
 
-DEPENDS += "${@bb.utils.contains('PTEST_ENABLED', '1', 'libcheck', '', d)}"
+DEPENDS += "${@'libcheck' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 RRECOMMENDS:${PN}-ptest += "kernel-module-dummy kernel-module-bonding"
 RDEPENDS:${PN}-ptest += "iproute2-ip"
 

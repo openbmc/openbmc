@@ -246,7 +246,7 @@ python write_specfile () {
     spec_files_top = []
     spec_files_bottom = []
 
-    extra_pkgdata = (d.getVar("RPM_EXTRA_PKGDATA") or "0") == "1"
+    extra_pkgdata = bb.utils.to_boolean(d.getVar("RPM_EXTRA_PKGDATA"), False)
 
     for pkg in packages.split():
         localdata = bb.data.createCopy(d)
@@ -322,7 +322,7 @@ python write_specfile () {
 
             file_list = []
             walk_files(root, file_list, conffiles)
-            if not file_list and localdata.getVar('ALLOW_EMPTY', False) != "1":
+            if not file_list and not bb.utils.to_boolean(localdata.getVar('ALLOW_EMPTY', False)):
                 bb.note("Not creating empty RPM package for %s" % splitname)
             else:
                 spec_files_top.append('%files')
@@ -414,7 +414,7 @@ python write_specfile () {
         # Now process files
         file_list = []
         walk_files(root, file_list, conffiles)
-        if not file_list and localdata.getVar('ALLOW_EMPTY', False) != "1":
+        if not file_list and not bb.utils.to_boolean(localdata.getVar('ALLOW_EMPTY', False)):
             bb.note("Not creating empty RPM package for %s" % splitname)
         else:
             spec_files_bottom.append('%%files -n %s' % splitname)
@@ -604,6 +604,7 @@ python do_package_rpm () {
     cmd = cmd + " --define '__script_requires %{nil}'"
     cmd = cmd + " --define '__desktop_provides %{nil}'"
     cmd = cmd + " --define '__debuginfo_provides %{nil}'"
+    cmd = cmd + " --define '__perllib_provides %{nil}'"
     cmd = cmd + " --define '__metainfo_provides %{nil}'"
     cmd = cmd + " --define '__ocaml_requires %{nil}'"
     cmd = cmd + " --define '__ocaml_provides %{nil}'"
@@ -625,7 +626,7 @@ python do_package_rpm () {
 
     # Build the rpm package!
     d.setVar('BUILDSPEC', cmd + "\n" + cleanupcmd + "\n")
-    d.setVarFlag('BUILDSPEC', 'func', '1')
+    d.setVarFlag('BUILDSPEC', 'func', True)
     bb.build.exec_func('BUILDSPEC', d)
 
     if d.getVar('RPM_SIGN_PACKAGES') == '1':
@@ -636,7 +637,7 @@ python () {
     if d.getVar('PACKAGES') != '':
         deps = ' rpm-native:do_populate_sysroot virtual/fakeroot-native:do_populate_sysroot'
         d.appendVarFlag('do_package_write_rpm', 'depends', deps)
-        d.setVarFlag('do_package_write_rpm', 'fakeroot', '1')
+        d.setVarFlag('do_package_write_rpm', 'fakeroot', True)
 
         # Needed to ensure PKG_xxx renaming of dependency packages works
         d.setVarFlag('do_package_write_rpm', 'deptask', "do_packagedata")

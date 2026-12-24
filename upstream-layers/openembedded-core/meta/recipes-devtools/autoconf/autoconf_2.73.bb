@@ -55,6 +55,10 @@ RDEPENDS:${PN} = "m4 \
 		 "
 RDEPENDS:${PN}:class-native = "m4-native gnu-config-native hostperl-runtime-native"
 
+# remove at next version upgrade or when output changes
+PR = "r1"
+HASHEQUIV_HASH_VERSION .= ".1"
+
 inherit autotools texinfo
 
 PERL = "${USRBINPATH}/perl"

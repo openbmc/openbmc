@@ -60,10 +60,10 @@ python_pep517_do_install () {
     find ${D} -path *.dist-info/RECORD -delete
 }
 
-# A manual do_install that just uses unzip for bootstrapping purposes. Callers should DEPEND on unzip-native.
+# A manual do_install that simply unpacks the wheel
 python_pep517_do_bootstrap_install () {
     install -d ${D}${PYTHON_SITEPACKAGES_DIR}
-    unzip -d ${D}${PYTHON_SITEPACKAGES_DIR} ${PEP517_WHEEL_PATH}/*.whl
+    python3 -m zipfile --extract ${PEP517_WHEEL_PATH}/*.whl ${D}${PYTHON_SITEPACKAGES_DIR}
 }
 
 EXPORT_FUNCTIONS do_configure do_compile do_install

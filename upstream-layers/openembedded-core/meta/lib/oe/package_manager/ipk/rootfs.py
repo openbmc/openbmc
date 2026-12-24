@@ -15,7 +15,7 @@ from oe.package_manager.ipk import OpkgPM
 
 class DpkgOpkgRootfs(Rootfs):
     def __init__(self, d, progress_reporter=None, logcatcher=None):
-        super(DpkgOpkgRootfs, self).__init__(d, progress_reporter, logcatcher)
+        super().__init__(d, progress_reporter, logcatcher)
 
     def _get_pkgs_postinsts(self, status_file):
         def _get_pkg_depends_list(pkg_depends):
@@ -125,14 +125,14 @@ class DpkgOpkgRootfs(Rootfs):
 
 class PkgRootfs(DpkgOpkgRootfs):
     def __init__(self, d, manifest_dir, progress_reporter=None, logcatcher=None):
-        super(PkgRootfs, self).__init__(d, progress_reporter, logcatcher)
+        super().__init__(d, progress_reporter, logcatcher)
         self.log_check_regex = '(exit 1|Collected errors)'
 
         self.manifest = PkgManifest(d, manifest_dir)
         self.opkg_conf = self.d.getVar("IPKGCONF_TARGET")
         self.pkg_archs = self.d.getVar("ALL_MULTILIB_PACKAGE_ARCHS")
 
-        self.inc_opkg_image_gen = self.d.getVar('INC_IPK_IMAGE_GEN') or ""
+        self.inc_opkg_image_gen = bb.utils.to_boolean(self.d.getVar('INC_IPK_IMAGE_GEN'), False)
         if self._remove_old_rootfs():
             bb.utils.remove(self.image_rootfs, True)
             self.pm = OpkgPM(d,
@@ -225,7 +225,7 @@ class PkgRootfs(DpkgOpkgRootfs):
     image and the new full manifest in the current image.
     '''
     def _remove_extra_packages(self, pkgs_initial_install):
-        if self.inc_opkg_image_gen == "1":
+        if self.inc_opkg_image_gen:
             # Parse full manifest in previous existing image creation session
             old_full_manifest = self.manifest.parse_full_manifest()
 
@@ -252,7 +252,7 @@ class PkgRootfs(DpkgOpkgRootfs):
     and BAD_RECOMMENDATIONS' has been changed.
     '''
     def _remove_old_rootfs(self):
-        if self.inc_opkg_image_gen != "1":
+        if not self.inc_opkg_image_gen:
             return True
 
         vars_list_file = self.d.expand('${T}/vars_list')
@@ -292,7 +292,7 @@ class PkgRootfs(DpkgOpkgRootfs):
         if self.progress_reporter:
             self.progress_reporter.next_stage()
 
-        if self.inc_opkg_image_gen == "1":
+        if self.inc_opkg_image_gen:
             self._remove_extra_packages(pkgs_to_install)
 
         if self.progress_reporter:
@@ -323,7 +323,7 @@ class PkgRootfs(DpkgOpkgRootfs):
 
         execute_pre_post_process(self.d, opkg_post_process_cmds)
 
-        if self.inc_opkg_image_gen == "1":
+        if self.inc_opkg_image_gen:
             self.pm.backup_packaging_data()
 
         if self.progress_reporter:

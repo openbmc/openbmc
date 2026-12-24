@@ -1,4 +1,4 @@
-From 452b696ea3e1975ea30cf7a92678aa4b316e6300 Mon Sep 17 00:00:00 2001
+From 6651d575d96364b297c1e9c8c5c302d25f73b3ec Mon Sep 17 00:00:00 2001
 From: Alexander Kanavin <alex.kanavin@gmail.com>
 Date: Thu, 10 Jan 2019 18:14:18 +0100
 Subject: [PATCH] rpmscript.cc: change logging level around scriptlets to INFO
@@ -19,10 +19,10 @@ Signed-off-by: Sumanth Gavini <sumanth.gavini@windriver.com>
  1 file changed, 4 insertions(+), 4 deletions(-)
 
 diff --git a/lib/rpmscript.cc b/lib/rpmscript.cc
-index fe5fc9138..861fd8ca8 100644
+index ad257b7ab..e7db4c659 100644
 --- a/lib/rpmscript.cc
 +++ b/lib/rpmscript.cc
-@@ -299,7 +299,7 @@ static char * writeScript(const char *cmd, const char *script)
+@@ -316,7 +316,7 @@ static char * writeScript(const char *cmd, const char *script)
      if (Ferror(fd))
  	goto exit;
  
@@ -31,7 +31,7 @@ index fe5fc9138..861fd8ca8 100644
  	static const char set_x[] = "set -x\n";
  	/* Assume failures will be caught by the write below */
  	Fwrite(set_x, sizeof(set_x[0]), sizeof(set_x)-1, fd);
-@@ -330,7 +330,7 @@ static rpmRC runExtScript(rpmPlugins plugins, ARGV_const_t prefixes,
+@@ -347,7 +347,7 @@ static rpmRC runExtScript(rpmPlugins plugins, ARGV_const_t prefixes,
      char *mline = NULL;
      rpmRC rc = RPMRC_FAIL;
  
@@ -40,7 +40,7 @@ index fe5fc9138..861fd8ca8 100644
  
      if (script->body) {
  	fn = writeScript(*argvp[0], script->body);
-@@ -382,7 +382,7 @@ static rpmRC runExtScript(rpmPlugins plugins, ARGV_const_t prefixes,
+@@ -399,7 +399,7 @@ static rpmRC runExtScript(rpmPlugins plugins, ARGV_const_t prefixes,
  		script->descr, strerror(errno));
  	goto exit;
      } else if (pid == 0) {/* Child */
@@ -49,7 +49,7 @@ index fe5fc9138..861fd8ca8 100644
  	       script->descr, *argvp[0], (unsigned)getpid());
  
  	fclose(in);
-@@ -426,7 +426,7 @@ static rpmRC runExtScript(rpmPlugins plugins, ARGV_const_t prefixes,
+@@ -443,7 +443,7 @@ static rpmRC runExtScript(rpmPlugins plugins, ARGV_const_t prefixes,
  	reaped = waitpid(pid, &status, 0);
      } while (reaped == -1 && errno == EINTR);
  

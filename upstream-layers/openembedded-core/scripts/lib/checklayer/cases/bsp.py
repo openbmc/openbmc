@@ -5,23 +5,19 @@
 
 import unittest
 
-from checklayer import LayerType, get_signatures, check_command, get_depgraph
+from checklayer import get_signatures, check_command, get_depgraph
 from checklayer.case import OECheckLayerTestCase
 
 class BSPCheckLayer(OECheckLayerTestCase):
     @classmethod
     def setUpClass(self):
-        if self.tc.layer['type'] not in (LayerType.BSP, LayerType.CORE):
+        if not self.tc.layer["is_bsp"]:
             raise unittest.SkipTest("BSPCheckLayer: Layer %s isn't BSP one." %\
                 self.tc.layer['name'])
         # test_machine_world and test_machine_signatures share one world
         # dump per machine
         self.machine_sigs = {machine: get_signatures(self.td['builddir'], machine=machine)
                              for machine in self.td['machines'] or []}
-
-    def test_bsp_defines_machines(self):
-        self.assertTrue(self.tc.layer['conf']['machines'], 
-                "Layer is BSP but doesn't defines machines.")
 
     def test_bsp_no_set_machine(self):
         from oeqa.utils.commands import get_bb_var

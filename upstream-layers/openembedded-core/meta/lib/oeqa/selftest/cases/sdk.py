@@ -94,7 +94,7 @@ IMAGE_INSTALL:append = " selftest-hello"
 
         image = "core-image-minimal"
 
-        self.write_config('QEMU_USE_KVM = "1"')
+        self.write_config('QEMU_USE_KVM = True')
 
         # generate image and SDK
         bitbake(f"{image}")
@@ -123,3 +123,37 @@ IMAGE_INSTALL:append = " selftest-hello"
             self.logger.debug(f"runqemu works in SDK: {runqemu_works}\n{output}")
 
             self.assertTrue(runqemu_works, f"runqemu does not work in SDK\n{output}")
+
+class SDKInstallTests(OESelftestTestCase):
+
+    def do_install_with_compression(self, compression):
+        image = "core-image-minimal"
+
+        self.write_config(f"""
+SDK_ARCHIVE_TYPE = "{compression}"
+""")
+        bitbake(f"{image} -c populate_sdk")
+
+        with TemporaryDirectory() as tmpdir:
+            vars = get_bb_vars(["SDK_DEPLOY", "TOOLCHAIN_OUTPUTNAME"], image)
+            sdk_installer = os.path.join(vars["SDK_DEPLOY"], vars["TOOLCHAIN_OUTPUTNAME"] + ".sh")
+            # Install the SDK
+            subprocess.check_call([sdk_installer, "-y", "-d", tmpdir])
+            # Verify that at least environment scripts were created
+            environment_scripts = glob.glob(os.path.join(tmpdir, "environment-setup-*"))
+            self.assertTrue(environment_scripts)
+
+    def test_sdk_install_tar_xz(self):
+        if not shutil.which("xz"):
+            self.skipTest("Test needs xz on the host")
+        self.do_install_with_compression("tar.xz")
+
+    def test_sdk_install_tar_zst(self):
+        if not shutil.which("zstd"):
+            self.skipTest("Test needs zstd on the host")
+        self.do_install_with_compression("tar.zst")
+
+    def test_sdk_install_zip(self):
+        if not shutil.which("unzip"):
+            self.skipTest("Test needs unzip on the host")
+        self.do_install_with_compression("zip")

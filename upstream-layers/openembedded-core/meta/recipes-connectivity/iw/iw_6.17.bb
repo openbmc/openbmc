@@ -9,8 +9,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=878618a5c4af25e9b93ef0be1a93f774"
 
 DEPENDS = "libnl"
 
-SRC_URI = "http://www.kernel.org/pub/software/network/iw/${BP}.tar.gz \
-           file://separate-objdir.patch \
+SRC_URI = "https://www.kernel.org/pub/software/network/iw/${BP}.tar.gz \
 "
 
 SRC_URI[sha256sum] = "aebdcfa3691aa5065a9b0d7def66c761c8b01a59dd81bc315d0305e05c3b04de"
@@ -18,8 +17,6 @@ SRC_URI[sha256sum] = "aebdcfa3691aa5065a9b0d7def66c761c8b01a59dd81bc315d0305e05c
 inherit pkgconfig
 
 EXTRA_OEMAKE = "\
-    -f '${S}/Makefile' \
-    \
     'PREFIX=${prefix}' \
     'SBINDIR=${sbindir}' \
     'MANDIR=${mandir}' \

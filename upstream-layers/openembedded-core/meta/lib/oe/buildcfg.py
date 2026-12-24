@@ -1,6 +1,5 @@
 
 import os
-import subprocess
 import bb.process
 
 def detect_revision(d):
@@ -15,18 +14,10 @@ def get_scmbasepath(d):
     return os.path.join(d.getVar('COREBASE'), 'meta')
 
 def get_metadata_git_branch(path):
-    try:
-        rev, _ = bb.process.run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], cwd=path)
-    except (bb.process.ExecutionError, bb.process.NotFoundError):
-        rev = '<unknown>'
-    return rev.strip()
+    return get_layer_git_status(path)[0]
 
 def get_metadata_git_revision(path):
-    try:
-        rev, _ = bb.process.run(['git', 'rev-parse', 'HEAD'], cwd=path)
-    except (bb.process.ExecutionError, bb.process.NotFoundError):
-        rev = '<unknown>'
-    return rev.strip()
+    return get_layer_git_status(path)[1]
 
 def get_metadata_git_toplevel(path):
     try:
@@ -58,21 +49,49 @@ def get_metadata_git_describe(path):
     return describe.strip()
 
 def is_layer_modified(path):
+    return get_layer_git_status(path)[2]
+
+def get_layer_git_status(path):
+    """
+    Return (branch, revision, modified) for the git repository containing
+    path, from a single git command.
+
+    branch is "HEAD" for a detached HEAD. branch and revision are
+    "<unknown>" when path isn't in a git repository or the repository has
+    no commits. modified is " -- modified" when tracked files have staged
+    or unstaged changes, and also when path isn't in a git repository,
+    otherwise "".
+    """
     env = os.environ.copy()
     env['PSEUDO_UNLOAD'] = '1'
     try:
-        subprocess.check_output(['git', 'diff', '--quiet', '--no-ext-diff'], stderr=subprocess.STDOUT, cwd=path, env=env)
-        subprocess.check_output(['git', 'diff', '--quiet', '--no-ext-diff', '--cached'], stderr=subprocess.STDOUT, cwd=path, env=env)
-        return ""
-    except subprocess.CalledProcessError as ex:
-        # Silently treat errors as "modified", without checking for the
-        # (expected) return code 1 in a modified git repo. For example, we get
-        # output and a 129 return code when a layer isn't a git repo at all.
-        return " -- modified"
+        status, _ = bb.process.run(['git', '--no-optional-locks', 'status', '--porcelain=v2', '--branch',
+                                    '--untracked-files=no'], cwd=path, env=env)
+    except (bb.process.ExecutionError, bb.process.NotFoundError):
+        return '<unknown>', '<unknown>', " -- modified"
+
+    branch = revision = '<unknown>'
+    modified = ""
+    for line in status.splitlines():
+        # "# branch.oid 12d5bd23b1..." or "# branch.oid (initial)"
+        if line.startswith('# branch.oid '):
+            revision = line.split(' ', 2)[2]
+        # "# branch.head master" or "# branch.head (detached)"
+        elif line.startswith('# branch.head '):
+            branch = line.split(' ', 2)[2]
+            if branch == '(detached)':
+                branch = 'HEAD'
+        # Any entry line ("1 .M N... ...") is a staged or unstaged change
+        elif not line.startswith('#'):
+            modified = " -- modified"
+    if revision == '(initial)':
+        branch = revision = '<unknown>'
+    return branch, revision, modified
 
 def get_layer_revisions(d):
     layers = (d.getVar("BBLAYERS") or "").split()
     revisions = []
     for i in layers:
-        revisions.append((i, os.path.basename(i), get_metadata_git_branch(i).strip(), get_metadata_git_revision(i), is_layer_modified(i)))
+        branch, revision, modified = get_layer_git_status(i)
+        revisions.append((i, os.path.basename(i), branch, revision, modified))
     return revisions

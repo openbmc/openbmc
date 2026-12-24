@@ -1,0 +1,34 @@
+From 088366a3847204d9c28aa37caf9c22955ef66045 Mon Sep 17 00:00:00 2001
+From: Dimitriy Ryazantcev <dimitriy.ryazantcev@gmail.com>
+Date: Tue, 10 Nov 2026 19:13:05 +0200
+Subject: [PATCH] tests: Allow 1us rounding difference in ready-time check
+X-ARM-No-Footer: NoDisclaimer
+
+g_source_get_ready_time() rounds up to microseconds while
+g_source_get_time() rounds down, so with a nanosecond-resolution clock
+they can differ by 1.
+
+Upstream-Status: Backport [https://gitlab.gnome.org/GNOME/glib/-/commit/088366a3847204d9c28aa37caf9c22955ef66045]
+Signed-off-by: Ross Burton <ross.burton@arm.com>
+---
+ glib/tests/mainloop.c | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/glib/tests/mainloop.c b/glib/tests/mainloop.c
+index 28f67d1ed..ebc02409f 100644
+--- a/glib/tests/mainloop.c
++++ b/glib/tests/mainloop.c
+@@ -1258,7 +1258,9 @@ clear_ready_time_dispatch (GSource     *source,
+   uint64_t ready_time_ns;
+ 
+   g_assert_cmpint (g_source_get_ready_time (source), !=, -1);
+-  g_assert_cmpint (g_source_get_ready_time (source), <=, g_source_get_time (source));
++  /* g_source_get_ready_time() rounds up whereas g_source_get_time() rounds
++   * down, so they can differ by 1µs even if ready time <= current time. */
++  g_assert_cmpint (g_source_get_ready_time (source) - 1, <=, g_source_get_time (source));
+   g_assert_true (g_source_get_ready_time_ns (source, &ready_time_ns));
+   g_assert_cmpuint (ready_time_ns, <=, g_source_get_time_ns (source));
+ 
+-- 
+2.43.0
+

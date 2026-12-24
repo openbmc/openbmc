@@ -23,7 +23,7 @@ inherit pkgconfig autotools multilib_script
 
 RDEPENDS:${PN} += "bash elfutils-binutils"
 
-EXTRA_OECONF = "${@oe.utils.vartrue('DEBUG_BUILD', '--disable-inlined-xxhash', '', d)}"
+EXTRA_OECONF = "${@'--disable-inlined-xxhash' if d.getBool('DEBUG_BUILD') else ''}"
 
 BBCLASSEXTEND = "native nativesdk"
 

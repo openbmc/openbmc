@@ -21,7 +21,7 @@ GIDOCGEN_MESON_DISABLE_FLAG = 'disabled'
 SRC_URI += " file://run-ptest"
 SRC_URI[archive.sha256sum] = "55c5c141a564245b8f8fbe7698663c87a45a7333c2a2c56f06f811ab73b212dd"
 
-PACKAGECONFIG ??= "${@bb.utils.contains('PTEST_ENABLED', '1', 'tests', '', d)}"
+PACKAGECONFIG ??= "${@'tests' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 PACKAGECONFIG[manpages] = "-Dman=true,-Dman=false,libxslt-native xmlto-native python3-docutils-native"
 PACKAGECONFIG[tests] = "-Dtests=true,-Dtests=false"
 

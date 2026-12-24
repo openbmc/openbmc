@@ -2,19 +2,22 @@
 # Released under the MIT license (see COPYING.MIT for the terms)
 
 require musl.inc
-inherit linuxloader
+inherit linuxloader multilib_header
 
-SRCREV = "c4e1bb3994c14ed5112c894d15a451bf00f0d501"
+SRCREV = "7813e9119eb5fe681b6750b8a033a0490bca0941"
 
 BASEVER = "1.2.6"
 
 PV = "${BASEVER}+git"
 
-SRC_URI = "git://git.musl-libc.org/musl;branch=master \
+SRC_URI = "git://git.musl-libc.org/git/musl;protocol=https;branch=master \
            file://0001-Make-dynamic-linker-a-relative-symlink-to-libc.patch \
            file://0002-ldso-Use-syslibdir-and-libdir-as-default-pathes-to-l.patch \
            file://0003-tools-version.sh-fall-back-to-VERSION-when-git-descr.patch \
-           file://0004-configure-use-ffp-exception-behavior-maytrap-when-su.patch \
+           file://0004-math-enable-FENV_ACCESS-in-expm1-expm1f-hypot-and-hy.patch \
+           file://0005-math-disable-FP-contraction-in-jn.c.patch \
+           file://0006-time-use-first-time-type-before-the-first-transition.patch \
+           file://ldd \
           "
 
 PROVIDES += "virtual/libc virtual/libiconv virtual/libintl virtual/crypt"
@@ -28,6 +31,9 @@ DEPENDS = "virtual/cross-binutils \
           "
 GLIBC_LDSO = "${@get_glibc_loader(d)}"
 MUSL_LDSO_ARCH = "${@get_musl_loader_arch(d)}"
+MUSL_GETLOADER = "${@get_musl_loader(d)}"
+RTLDLIST = "${@oe.utils.all_multilib_tune_values(d, 'MUSL_GETLOADER')}"
+RTLDLIST[vardepvalue] = "${RTLDLIST}"
 
 export CROSS_COMPILE = "${TARGET_PREFIX}"
 
@@ -68,9 +74,20 @@ do_install() {
         echo "${base_libdir}" > ${D}${sysconfdir}/ld-musl-${MUSL_LDSO_ARCH}.path
         echo "${libdir}" >> ${D}${sysconfdir}/ld-musl-${MUSL_LDSO_ARCH}.path
 	rm -f ${D}${bindir}/ldd ${D}${GLIBC_LDSO}
-	ln -rs ${D}${libdir}/libc.so ${D}${bindir}/ldd
+	install -m 0755 ${UNPACKDIR}/ldd ${D}${bindir}/ldd
+	sed -i -e 's#@RTLDLIST@#${RTLDLIST}#' ${D}${bindir}/ldd
+	musl_multilib_bits
 }
 
+musl_multilib_bits () {
+	for h in ${D}${includedir}/bits/*.h; do
+		oe_multilib_header bits/${h##*/}
+	done
+}
+
+PACKAGES =+ "ldd"
+
+FILES:ldd = "${bindir}/ldd"
 FILES:${PN} += "${nonarch_base_libdir}/ld-musl-${MUSL_LDSO_ARCH}.so.1 ${sysconfdir}/ld-musl-${MUSL_LDSO_ARCH}.path"
 FILES:${PN}-staticdev = "${libdir}/libc.a"
 FILES:${PN}-dev =+ "${libdir}/libcrypt.a ${libdir}/libdl.a ${libdir}/libm.a \
@@ -80,14 +97,14 @@ FILES:${PN}-dev =+ "${libdir}/libcrypt.a ${libdir}/libdl.a ${libdir}/libm.a \
 
 RDEPENDS:${PN}-dev += "linux-libc-headers-dev bsd-headers-dev libssp-nonshared-staticdev"
 RPROVIDES:${PN}-dev += "libc-dev virtual-libc-dev"
-RPROVIDES:${PN} += "ldd rtld(GNU_HASH)"
+RPROVIDES:${PN} += "rtld(GNU_HASH)"
 
 LEAD_SONAME = "libc.so"
 INSANE_SKIP:${PN}-dev = "staticdev"
 INSANE_SKIP:${PN} = "libdir"
 
 # Avoid loop dependencies between /bin/sh and libc.so
-SKIP_LDCONFIG_POSTINST_FRAGMENT:${PN} = "1"
+SKIP_LDCONFIG_POSTINST_FRAGMENT:${PN} = True
 do_package[vardeps] += "SKIP_LDCONFIG_POSTINST_FRAGMENT:${PN}"
 
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True

@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tim Orling <tim.orling@konsulko.com>
+Date: Fri, 27 Nov 2026 00:00:00 -0800
+Subject: [PATCH] perl.req: optionally report indented require
+
+perl.req skips indented "require" statements as optional, but in perl's
+own modules they are mostly lazy loads needed at runtime (e.g. IO::File
+requiring Fcntl). Report them when PERL_REQ_INDENTED_REQUIRE is set.
+
+This patch was generated with the help of an AI tool (Claude Code).
+
+Upstream-Status: Inappropriate [OE-specific: used to generate perl-rdepends.txt]
+Signed-off-by: Tim Orling <tim.orling@konsulko.com>
+---
+ template/bin/perl.req | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/template/bin/perl.req b/template/bin/perl.req
+index eeed626..20f8c19 100755
+--- a/template/bin/perl.req
++++ b/template/bin/perl.req
+@@ -280,9 +280,10 @@ sub process_file {
+       # we only consider require statements that are flushed against
+       # the left edge. any other require statements give too many
+       # false positives, as they are usually inside of an if statement
+-      # as a fallback module or a rarely used option
++      # as a fallback module or a rarely used option. Setting
++      # PERL_REQ_INDENTED_REQUIRE reports them anyway (for lazy loads).
+
+-      ($whitespace ne "" && $statement eq "require") && next;
++      ($whitespace ne "" && $statement eq "require" && !$ENV{PERL_REQ_INDENTED_REQUIRE}) && next;
+
+       # if there is some interpolation of variables just skip this
+       # dependency, we do not want

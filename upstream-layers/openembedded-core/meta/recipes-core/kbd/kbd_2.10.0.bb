@@ -15,7 +15,7 @@ LICENSE:${PN}-keymaps-pine = "GPL-3.0-or-later"
 LICENSE:${PN}-keymaps = "GPL-2.0-or-later"
 LICENSE:${PN}-unimaps = "GPL-2.0-or-later"
 
-inherit autotools gettext pkgconfig
+inherit autotools gettext pkgconfig dlopen-rdepends
 
 DEPENDS += "flex-native"
 
@@ -27,14 +27,16 @@ SRC_URI = "${KERNELORG_MIRROR}/linux/utils/${BPN}/${BP}.tar.xz"
 
 SRC_URI[sha256sum] = "6e5ca4f8d76ee9e3a8db700b667f13e12aac9933828a64e1aaad93d26be9b479"
 
-# 'gzip -n' is set due to https://github.com/legionus/kbd/issues/124
-EXTRA_OECONF = "--disable-tests --enable-compress='gzip -n'"
+EXTRA_OECONF = "--disable-tests"
 PACKAGECONFIG ?= "${@bb.utils.filter('DISTRO_FEATURES', 'pam', d)} \
                    zlib \
                   "
 
 PACKAGECONFIG[pam] = "--enable-vlock, --disable-vlock, libpam,"
+PACKAGECONFIG[bzip2] = "--with-bzip2=yes, --with-bzip2=no, bzip2"
+PACKAGECONFIG[lzma] = "--with-lzma=yes, --with-lzma=no, xz"
 PACKAGECONFIG[zlib] = "--with-zlib=yes, --with-zlib=no, zlib"
+PACKAGECONFIG[zstd] = "--with-zstd=yes, --with-zstd=no, zstd"
 
 PACKAGES += "${PN}-consolefonts ${PN}-keymaps-pine ${PN}-keymaps ${PN}-unimaps ${PN}-consoletrans"
 

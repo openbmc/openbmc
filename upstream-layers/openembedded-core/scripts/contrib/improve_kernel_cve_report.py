@@ -10,7 +10,7 @@
 # It creates a new json file with updated CVE information
 #
 # Compiled files can be extracted adding the following in local.conf
-# SPDX_INCLUDE_COMPILED_SOURCES:pn-linux-yocto = "1"
+# SPDX_INCLUDE_COMPILED_SOURCES:pn-linux-yocto = True
 #
 # Tested with the following CVE sources:
 # - https://git.kernel.org/pub/scm/linux/security/vulns.git
@@ -240,20 +240,23 @@ def read_debugsources(file_path):
     '''
     Read zstd file from pkgdata to extract sources
     '''
-    import zstandard as zstd
     import itertools
-    # Decompress the .zst file
+    import subprocess
+    # Decompress the .zst file with the zstd host tool
     cfiles = set()
-    with open(file_path, 'rb') as fh:
-        dctx = zstd.ZstdDecompressor()
-        with dctx.stream_reader(fh) as reader:
-            decompressed_bytes = reader.read()
-            json_data = json.loads(decompressed_bytes)
-            # We need to remove one level from the debug sources
-            for source_list in json_data.values():
-                for source in source_list:
-                    src = source.split("/",1)[1]
-                    cfiles.add(src)
+    decompressed_bytes = subprocess.check_output(["zstd", "-dc", file_path])
+    json_data = json.loads(decompressed_bytes)
+    # We need to remove one level from the debug sources
+    for source_list in json_data.values():
+        for source in source_list:
+            # entries are empty if the kernel has no debug info
+            if "/" not in source:
+                continue
+            src = source.split("/",1)[1]
+            cfiles.add(src)
+    if not cfiles:
+        sys.exit(f"{file_path} lists no compiled sources: "
+                 "is the kernel built without debug info (CONFIG_DEBUG_INFO)?")
     return cfiles
 
 def check_kernel_compiled_files(compiled_files, cve_info):
@@ -362,8 +365,8 @@ def cve_update(cve_data, cve, entry):
         return
     if entry['status'] == "Unpatched" and cve_data[cve]['status'] == "Patched":
         # Backported-patch (e.g. vendor kernel repo with cherry-picked CVE patch)
-        # has priority over unpatch from CNA
-        if cve_data[cve].get('detail') == "backported-patch":
+        # or a CVE patch in SRC_URI (fix-file-included) has priority over unpatch from CNA
+        if cve_data[cve].get('detail') in ("backported-patch", "fix-file-included"):
             return
         logging.warning("CVE entry %s update from Patched to Unpatched from the scan result", cve)
         cve_data[cve] = copy_data(cve_data[cve], entry)

@@ -176,7 +176,7 @@ PACKAGECONFIG[libmount-mountfd-support] = "--enable-libmount-mountfd-support,--d
 
 EXTRA_OEMAKE = "ARCH=${TARGET_ARCH} CPU= CPUOPT= 'OPT=${CFLAGS}'"
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 FILES:${PN} = ""
 FILES:${PN}-doc += "${datadir}/getopt/getopt-*.*"
 FILES:${PN}-dev += "${PYTHON_SITEPACKAGES_DIR}/libmount/pylibmount.la"
@@ -209,7 +209,7 @@ RDEPENDS:${PN}-bash-completion += "${PN}-lsblk ${PN}-findmnt"
 RDEPENDS:${PN}-ptest += "bash bc btrfs-tools coreutils e2fsprogs findutils grep iproute2 kmod procps sed socat xz diffutils"
 RRECOMMENDS:${PN}-ptest += "kernel-module-scsi-debug kernel-module-sd-mod kernel-module-loop kernel-module-algif-hash"
 RDEPENDS:${PN}-swaponoff = "${PN}-swapon ${PN}-swapoff"
-ALLOW_EMPTY:${PN}-swaponoff = "1"
+ALLOW_EMPTY:${PN}-swaponoff = True
 
 #SYSTEMD_PACKAGES = "${PN}-uuidd ${PN}-fstrim"
 SYSTEMD_SERVICE:${PN}-uuidd = "uuidd.socket uuidd.service"
@@ -387,8 +387,9 @@ ALTERNATIVE_LINK_NAME[wall.1] = "${mandir}/man1/wall.1"
 BBCLASSEXTEND = "native nativesdk"
 
 PTEST_BINDIR = "1"
+
 do_compile_ptest() {
-    oe_runmake buildtest-TESTS
+    oe_runmake $(makefile-getvar ${B}/Makefile check_PROGRAMS)
 }
 
 do_install_ptest() {

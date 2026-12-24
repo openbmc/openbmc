@@ -1,0 +1,12 @@
+#!/bin/sh
+
+cd "$(dirname "$0")/test" || exit 1
+
+for t in *; do
+    out=$(./"$t" 2>&1)
+    case $? in
+        0) echo "PASS: $t" ;;
+        77) echo "SKIP: $t"; [ -z "$out" ] || echo "$out" | sed 's/^/    /' ;;
+        *) echo "FAIL: $t"; echo "$out" | sed 's/^/    /' ;;
+    esac
+done

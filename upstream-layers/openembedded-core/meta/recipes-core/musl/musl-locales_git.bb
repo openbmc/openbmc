@@ -99,4 +99,4 @@ RRECOMMENDS:locale-base-ru-ru += "${PN}"
 RRECOMMENDS:locale-base-sr-rs += "${PN}"
 RRECOMMENDS:locale-base-sv-se += "${PN}"
 
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True

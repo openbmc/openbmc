@@ -13,4 +13,4 @@ SRC_URI = "git://github.com/cryptodev-linux/cryptodev-linux;branch=master;protoc
 SRCREV = "08644db02d43478f802755903212f5ee506af73b"
 PV = "1.14+git"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True

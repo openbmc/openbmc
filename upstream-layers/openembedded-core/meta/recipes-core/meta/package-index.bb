@@ -1,7 +1,7 @@
 SUMMARY = "Rebuilds the package index"
 LICENSE = "MIT"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 PACKAGES = ""
 
 inherit nopackages
@@ -15,7 +15,7 @@ deltask do_install
 deltask do_populate_lic
 deltask do_populate_sysroot
 
-do_package_index[nostamp] = "1"
+do_package_index[nostamp] = True
 do_package_index[depends] += "${PACKAGEINDEXDEPS}"
 
 python do_package_index() {
@@ -23,4 +23,4 @@ python do_package_index() {
     generate_index_files(d)
 }
 addtask do_package_index before do_build
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

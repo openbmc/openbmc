@@ -7,7 +7,7 @@ export srcdir=.
 failed=0
 all=0
 for f in tst-*; do
-    "./$f" > /dev/null 2>&1
+    out=$("./$f" 2>&1)
     case "$?" in
         0)
             echo "PASS: $f"
@@ -15,6 +15,7 @@ for f in tst-*; do
             ;;
         77)
             echo "SKIP: $f"
+            [ -z "$out" ] || echo "$out" | sed 's/^/    /'
             ;;
         *)
             echo "FAIL: $f"

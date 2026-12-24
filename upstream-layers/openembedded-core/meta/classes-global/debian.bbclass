@@ -105,7 +105,7 @@ python debian_package_name_hook () {
             if soname_result:
                 (pkgname, devname) = soname_result
                 for pkg in packages.split():
-                    if (d.getVar('PKG:' + pkg, False) or d.getVar('DEBIAN_NOAUTONAME:' + pkg, False)):
+                    if (d.getVar('PKG:' + pkg, False) or bb.utils.to_boolean(d.getVar('DEBIAN_NOAUTONAME:' + pkg, False), False)):
                         add_rprovides(pkg, d)
                         continue
                     debian_pn = d.getVar('DEBIANNAME:' + pkg, False)
@@ -138,4 +138,4 @@ python debian_package_name_hook () {
 
 EXPORT_FUNCTIONS package_name_hook
 
-DEBIAN_NAMES = "1"
+DEBIAN_NAMES = True

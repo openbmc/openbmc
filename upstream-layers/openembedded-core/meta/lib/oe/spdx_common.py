@@ -222,9 +222,7 @@ def get_patched_src(d):
 
 
 def has_task(d, task):
-    return bool(d.getVarFlag(task, "task", False)) and not bool(
-        d.getVarFlag(task, "noexec", False)
-    )
+    return d.getBoolFlag(task, "task", False) and not d.getBoolFlag(task, "noexec", False)
 
 
 def fetch_data_to_uri(fd, name):

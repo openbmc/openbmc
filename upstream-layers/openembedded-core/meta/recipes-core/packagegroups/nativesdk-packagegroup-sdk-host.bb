@@ -7,7 +7,7 @@ SUMMARY = "Host packages for the standalone SDK or external toolchain"
 inherit packagegroup
 inherit_defer nativesdk
 
-PACKAGEGROUP_DISABLE_COMPLEMENTARY = "1"
+PACKAGEGROUP_DISABLE_COMPLEMENTARY = True
 
 # autoconf pulls in nativesdk-perl but perl-module-integer is needed to
 # build some recent linux kernels (5.14+) for arm

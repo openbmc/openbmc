@@ -5,6 +5,17 @@ set -u
 export TIMEOUT_DURATION=900
 make -j4 -B -C tests -k test-suite.log
 res=$?
+# test-driver sends test output to per-test logs, so show why tests
+# skipped by PTEST_SKIP_EXECUTABLE were skipped. Some tests source a
+# skipped one, so prefix the line with the test that was actually run.
+for log in tests/*.log; do
+    t=$(basename "$log" .log).test
+    [ "$t" = test-suite.test ] && continue
+    awk -v t="$t" '/skipped by PTEST_SKIP_EXECUTABLE/ {
+        if (index($0, t ": ") != 1) $0 = t ": " $0
+        print "    " $0
+    }' "$log"
+done
 if [ $res -ne 0 ]; then
     cat tests/test-suite.log
 fi

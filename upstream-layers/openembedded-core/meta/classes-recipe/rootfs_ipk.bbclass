@@ -33,7 +33,7 @@ MULTILIBRE_ALLOW_REP += "${OPKGLIBDIR}/opkg /usr/lib/opkg"
 
 python () {
 
-    if d.getVar('BUILD_IMAGES_FROM_FEEDS'):
+    if bb.utils.to_boolean(d.getVar('BUILD_IMAGES_FROM_FEEDS'), False):
         flags = d.getVarFlag('do_rootfs', 'recrdeptask')
         flags = flags.replace("do_package_write_ipk", "")
         flags = flags.replace("do_deploy", "")

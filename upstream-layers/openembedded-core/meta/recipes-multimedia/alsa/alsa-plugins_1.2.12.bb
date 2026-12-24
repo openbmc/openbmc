@@ -51,7 +51,7 @@ PACKAGES_DYNAMIC = "^libasound-module-.*"
 # The alsa-plugins package doesn't itself contain anything, it just depends on
 # all built plugins.
 FILES:${PN} = ""
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 do_install:append() {
 	rm -f ${D}${libdir}/alsa-lib/*.la

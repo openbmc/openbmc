@@ -31,7 +31,7 @@ cargo_do_install () {
 	for tgt in "${B}/target/${CARGO_TARGET_SUBDIR}/"*; do
 		case $tgt in
 		*.so|*.rlib)
-			if [ -n "${CARGO_INSTALL_LIBRARIES}" ]; then
+			if [ "${@bb.utils.to_boolean(d.getVar('CARGO_INSTALL_LIBRARIES'), False)}" = "True" ]; then
 				install -d "${D}${rustlibdir}"
 				install -m755 "$tgt" "${D}${rustlibdir}"
 				have_installed=true

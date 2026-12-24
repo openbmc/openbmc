@@ -441,7 +441,8 @@ def _deploy_local(args, destdir, filelist, ftotalsize, tar_relpaths, allowed_fil
             ret = 2
         else:
             shell_env = build_fakeroot_env_no_d(fakerootenv, path)
-            ret = subprocess.call('%s | %s' % (tar_send_cmd, tar_receive_cmd), env=shell_env,
+            # Match a typical target's umask rather than the host user's for files the script creates
+            ret = subprocess.call('umask 022; %s | %s' % (tar_send_cmd, tar_receive_cmd), env=shell_env,
                                 cwd=recipe_outdir, shell=True)
             if ret == 0 and os.path.exists(tar_send_status_path):
                 with open(tar_send_status_path) as f:
@@ -705,7 +706,7 @@ def register_commands(subparsers, context):
     strip_opts.add_argument('-S', '--strip',
                                help='Strip executables prior to deploying (default: %(default)s). '
                                     'The default value of this option can be controlled by setting the strip option in the [Deploy] section to True or False.',
-                               default=oe.types.boolean(context.config.get('Deploy', 'strip', default='0')),
+                               default=bb.utils.to_boolean(context.config.get('Deploy', 'strip', default=False)),
                                action='store_true')
     strip_opts.add_argument('--no-strip', help='Do not strip executables prior to deploy', dest='strip', action='store_false')
 

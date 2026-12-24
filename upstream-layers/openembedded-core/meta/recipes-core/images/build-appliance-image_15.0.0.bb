@@ -19,16 +19,16 @@ IMAGE_ROOTFS_EXTRA_SPACE = "41943040"
 # Do a quiet boot with limited console messages
 APPEND += "rootfstype=ext4 quiet"
 
-DEPENDS = "zip-native python3-pip-native"
+DEPENDS = "libarchive-native python3-pip-native"
 IMAGE_FSTYPES = "wic.vmdk wic.vhd wic.vhdx"
 
 inherit core-image features_check
 
 REQUIRED_DISTRO_FEATURES += "xattr"
 
-SRCREV_bitbake ?= "634f8dede6b9d71b5a6691499fd05a8678b46eae"
-SRCREV_oe-core ?= "c8aed0d65443ee9129b5ef979380900d570a61b5"
-SRCREV_yocto ?= "01f504740bcfa42ff53f4b3341a0dcee275fa6bd"
+SRCREV_bitbake ?= "ee2e1cff02316d5b3a6af56cdf1c7ec15dff2d85"
+SRCREV_oe-core ?= "6964d42bb14e3a097d6071e4a6eae4ab7be88e75"
+SRCREV_yocto ?= "b7d7bec28cbfd0de0ab3563480d2b625d21db65b"
 SRCREV_FORMAT = "bitbake_oe-core_yocto"
 
 SRC_URI = "git://git.openembedded.org/bitbake;name=bitbake;branch=master;destsuffix=bitbake;protocol=https \
@@ -127,7 +127,7 @@ fakeroot do_tweak_image () {
 
 IMAGE_PREPROCESS_COMMAND += "do_populate_poky_src do_tweak_image"
 # For pip usage above
-do_image[network] = "1"
+do_image[network] = True
 
 addtask rootfs after do_unpack
 
@@ -149,7 +149,7 @@ create_bundle_files () {
 	ln -sf ${IMGDEPLOYDIR}/${IMAGE_NAME}.wic.vmdk Yocto_Build_Appliance/Yocto_Build_Appliance.vmdk
 	ln -sf ${IMGDEPLOYDIR}/${IMAGE_NAME}.wic.vhdx Yocto_Build_Appliance/Yocto_Build_Appliance.vhdx
 	ln -sf ${IMGDEPLOYDIR}/${IMAGE_NAME}.wic.vhd Yocto_Build_Appliance/Yocto_Build_Appliance.vhd
-	zip -r ${IMGDEPLOYDIR}/Yocto_Build_Appliance-${DATETIME}.zip Yocto_Build_Appliance
+	bsdtar -caf ${IMGDEPLOYDIR}/Yocto_Build_Appliance-${DATETIME}.zip Yocto_Build_Appliance/
 	ln -sf Yocto_Build_Appliance-${DATETIME}.zip ${IMGDEPLOYDIR}/Yocto_Build_Appliance.zip
 }
 create_bundle_files[vardepsexclude] = "DATETIME"

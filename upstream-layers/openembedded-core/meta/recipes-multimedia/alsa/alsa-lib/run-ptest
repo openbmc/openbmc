@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+# The list of tests is substituted by do_install_ptest() in the recipe so
+# that it is only defined in one place.
+for t in @TESTS@
+do
+    if "./$t" > "alsa-lib_$t.log" 2>&1
+    then
+        echo "PASS: $t"
+    else
+        echo "FAIL: $t"
+        cat "alsa-lib_$t.log"
+    fi
+    rm "alsa-lib_$t.log"
+done

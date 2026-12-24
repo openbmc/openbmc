@@ -2,7 +2,7 @@ require m4-${PV}.inc
 
 inherit native
 
-INHIBIT_AUTOTOOLS_DEPS = "1"
+INHIBIT_AUTOTOOLS_DEPS = True
 DEPENDS += "gnu-config-native"
 
 do_configure()  {

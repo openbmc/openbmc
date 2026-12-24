@@ -87,11 +87,18 @@ TUNE_RISCV_ABI - This is the generated ABI that corresponds to the ARCH and
                  ISA variation.  The ISA affects the ABI when the 'e', 'f'
                  and 'd' extension are used.
 
-TUNE_RISCV_PKGARCH - This is the generated PKGARCH value.
+TUNE_RISCV_PKGARCH - This is the PKGARCH value generated from TUNE_FEATURES.
+
+RISCVPKGARCH - This is the package arch actually used.  As with ARMPKGARCH
+               on arm, each tune sets it as a literal in
+               RISCVPKGARCH:tune-<name>, so that it only changes when
+               deliberately changed. Tunes that don't set it fall back to
+               TUNE_RISCV_PKGARCH. The sanity check errors if the package
+               arch is longer than 64 characters.
 
 The standard variables are defined as:
 
-TUNE_CCARGS = "${@ '-march=${TUNE_RISCV_MARCH} -mabi=${TUNE_RISCV_ABI}' if not d.getVar('TUNE_CCARGS:tune-${DEFAULTTUNE}') else 'TUNE_CCARGS:tune-${DEFAULTTUNE}'}"
+TUNE_CCARGS = "${@d.getVar('TUNE_CCARGS:tune-${DEFAULTTUNE}') or '-march=${TUNE_RISCV_MARCH} -mabi=${TUNE_RISCV_ABI}'}"
 
 The above will allow the user to specify an implementation specific
 TUNE_CCARGS for a given processor tune if the default implementtion is
@@ -99,7 +106,7 @@ not adequate for some reason.  It is expected that most, if not all,
 implementations will use the default behavior.
 
 TUNE_ARCH = "${TUNE_RISCV_ARCH}"
-TUNE_PKGARCH = "${TUNE_RISCV_PKGARCH}"
+TUNE_PKGARCH = "${RISCVPKGARCH}"
 
 The above two will always base their setting off the standard TUNE_FEATURES.
 
@@ -120,3 +127,6 @@ rv32g -> rv 32 i m a f d zicsr zifencei
 The helper can be called using oe.tune.riscv_isa_to_tune("<ISA>") such as
 oe.tune.riscv_isa_to_tune("rv64gc") which would return:
  rv 64 i m a f d c zicsr zifencei
+
+The RISC-V profile names listed in RISCV_PROFILES in lib/oe/tune.py, such as
+rva22u64, are also accepted, and return the profile's mandatory extensions.

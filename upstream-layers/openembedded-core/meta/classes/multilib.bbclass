@@ -72,9 +72,6 @@ python multilib_virtclass_handler () {
             and not bb.data.inherits_class('packagegroup', d)):
         raise bb.parse.SkipRecipe("Don't extend allarch recipes which are not packagegroups")
 
-    # Expand this since this won't work correctly once we set a multilib into place
-    d.setVar("ALL_MULTILIB_PACKAGE_ARCHS", d.getVar("ALL_MULTILIB_PACKAGE_ARCHS"))
-
     override = ":virtclass-multilib-" + variant
 
     skip_msg = d.getVarFlag('SKIP_RECIPE', d.getVar('PN'))

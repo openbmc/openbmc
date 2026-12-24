@@ -27,13 +27,13 @@ SPDXRUNTIMEDEPLOY = "${SPDXDIR}/runtime-deploy"
 SPDXRECIPESBOMDEPLOY = "${SPDXDIR}/recipes-bom-deploy"
 SPDXDEPLOYSBOMDEPLOY = "${SPDXDIR}/deploy-bom-deploy"
 
-SPDX_INCLUDE_SOURCES ??= "0"
-SPDX_INCLUDE_SOURCES[doc] = "If set to '1', include source code files in the \
+SPDX_INCLUDE_SOURCES ??= False
+SPDX_INCLUDE_SOURCES[doc] = "If set to True, include source code files in the \
     SPDX output. This will create File objects for all source files used during \
     the build. Note: This significantly increases SBOM size and generation time."
 
-SPDX_INCLUDE_COMPILED_SOURCES ??= "0"
-SPDX_INCLUDE_COMPILED_SOURCES[doc] = "If set to '1', include compiled source \
+SPDX_INCLUDE_COMPILED_SOURCES ??= False
+SPDX_INCLUDE_COMPILED_SOURCES[doc] = "If set to True, include compiled source \
     files (object files, etc.) in the SPDX output. This automatically enables \
     SPDX_INCLUDE_SOURCES. Note: This significantly increases SBOM size."
 
@@ -46,8 +46,8 @@ SPDX_NAMESPACE_PREFIX ??= "http://spdx.org/spdxdocs"
 SPDX_NAMESPACE_PREFIX[doc] = "The URI prefix used for SPDX document namespaces. \
     Combined with other identifiers to create unique document URIs."
 
-SPDX_PRETTY ??= "0"
-SPDX_PRETTY[doc] = "If set to '1', generate human-readable formatted JSON output \
+SPDX_PRETTY ??= False
+SPDX_PRETTY[doc] = "If set to True, generate human-readable formatted JSON output \
     with indentation and line breaks. If '0', generate compact JSON output. \
     Pretty formatting makes files larger but easier to read."
 
@@ -92,15 +92,15 @@ SPDX_FILE_EXCLUDE_PATTERNS[doc] = "Space-separated list of Python regular \
 python () {
     from oe.cve_check import extend_cve_status
     extend_cve_status(d)
-    if d.getVar("SPDX_INCLUDE_COMPILED_SOURCES") == "1":
-        d.setVar("SPDX_INCLUDE_SOURCES", "1")
+    if bb.utils.to_boolean(d.getVar("SPDX_INCLUDE_COMPILED_SOURCES")):
+        d.setVar("SPDX_INCLUDE_SOURCES", True)
 }
 
 def create_spdx_source_deps(d):
     import oe.spdx_common
 
     deps = []
-    if d.getVar("SPDX_INCLUDE_SOURCES") == "1":
+    if bb.utils.to_boolean(d.getVar("SPDX_INCLUDE_SOURCES")):
         pn = d.getVar('PN')
         if oe.spdx_common.is_work_shared_spdx(d) and \
            oe.spdx_common.process_sources(d):

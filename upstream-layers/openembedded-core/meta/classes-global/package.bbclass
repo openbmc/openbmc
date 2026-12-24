@@ -57,8 +57,9 @@ LOCALE_SECTION ?= ''
 ALL_MULTILIB_PACKAGE_ARCHS = "${@oe.utils.all_multilib_tune_values(d, 'PACKAGE_ARCHS')}"
 
 # rpm is used for the per-file dependency identification
+# perl-generators provides rpm's perl() generators
 # elfutils is used to determine the list of debug source files (eu-srcfiles)
-PACKAGE_DEPENDS += "rpm-native elfutils-native"
+PACKAGE_DEPENDS += "rpm-native perl-generators-native elfutils-native"
 
 # If your postinstall can execute at rootfs creation time rather than on
 # target but depends on a native/cross tool in order to execute, you need to
@@ -254,8 +255,8 @@ python package_get_auto_pr() {
         if d.getVar("BB_RUNTASK") != "do_package":
             taskdepdata = d.getVar("BB_TASKDEPDATA", False)
             for dep in taskdepdata:
-                if taskdepdata[dep][1] == "do_package" and taskdepdata[dep][0] == pn:
-                    return taskdepdata[dep][6]
+                if taskdepdata[dep].taskname == "do_package" and taskdepdata[dep].pn == pn:
+                    return taskdepdata[dep].unihash
         return None
 
     # Support per recipe PRSERV_HOST
@@ -282,7 +283,7 @@ python package_get_auto_pr() {
         bb.warn('Task %s requested do_package unihash, but it was not available.' % d.getVar('BB_RUNTASK'))
         #taskdepdata = d.getVar("BB_TASKDEPDATA", False)
         #for dep in taskdepdata:
-        #    bb.warn('%s:%s = %s' % (taskdepdata[dep][0], taskdepdata[dep][1], taskdepdata[dep][6]))
+        #    bb.warn('%s:%s = %s' % (taskdepdata[dep].pn, taskdepdata[dep].taskname, taskdepdata[dep].unihash))
         return
 
     if d.getVar('PRSERV_LOCKDOWN'):

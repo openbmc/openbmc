@@ -80,7 +80,7 @@ class Dependencies(OESelftestTestCase):
             f = self.write_recipe(textwrap.dedent(r), tempdir)
             d = tinfoil.parse_recipe_file(f)
             self.assertIn("wget-native", d.getVarFlag("do_fetch", "depends"))
-            self.assertIn("unzip-native", d.getVarFlag("do_unpack", "depends"))
+            self.assertIn("libarchive-native", d.getVarFlag("do_unpack", "depends"))
 
             # Verify that the downloadfilename overrides the URI
             r = """
@@ -90,7 +90,7 @@ class Dependencies(OESelftestTestCase):
             f = self.write_recipe(textwrap.dedent(r), tempdir)
             d = tinfoil.parse_recipe_file(f)
             self.assertIn("wget-native", d.getVarFlag("do_fetch", "depends"))
-            self.assertIn("unzip-native", d.getVarFlag("do_unpack", "depends") or "")
+            self.assertIn("libarchive-native", d.getVarFlag("do_unpack", "depends") or "")
 
             r = """
             LICENSE = "CLOSED"

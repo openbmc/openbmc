@@ -3,7 +3,7 @@ PN = "packagegroup-rust-cross-canadian-${MACHINE}"
 
 inherit cross-canadian packagegroup
 
-PACKAGEGROUP_DISABLE_COMPLEMENTARY = "1"
+PACKAGEGROUP_DISABLE_COMPLEMENTARY = True
 
 RUST = "rust-cross-canadian-${TRANSLATED_TARGET_ARCH}"
 

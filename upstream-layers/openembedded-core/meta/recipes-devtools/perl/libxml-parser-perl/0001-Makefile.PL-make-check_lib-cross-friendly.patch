@@ -14,15 +14,14 @@ Signed-off-by: Tim Orling <tim.orling@konsulko.com>
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/Makefile.PL b/Makefile.PL
-index 505d1df..19f428b 100644
 --- a/Makefile.PL
 +++ b/Makefile.PL
-@@ -30,7 +30,7 @@ foreach (@ARGV) {
- 
- unless (
-     check_lib(    # fill in what you prompted the user for here
--        lib     => [qw(expat)],
-+        #lib     => [qw(expat)],
-         header  => ['expat.h'],
-         incpath => $expat_incpath,
-         ( $expat_libpath ? ( libpath => $expat_libpath ) : () ),
+@@ -95,7 +95,7 @@
+ for my $candidate (@expat_lib_candidates) {
+     if (
+         check_lib(
+-            lib     => [$candidate],
++            #lib     => [$candidate],
+             header  => ['expat.h'],
+             incpath => $expat_incpath,
+             ( $expat_libpath ? ( libpath => $expat_libpath ) : () ),

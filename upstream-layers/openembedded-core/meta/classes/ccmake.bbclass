@@ -27,7 +27,7 @@ python do_ccmake() {
 
 }
 do_ccmake[depends] += "cmake-native:do_populate_sysroot"
-do_ccmake[nostamp] = "1"
+do_ccmake[nostamp] = True
 do_ccmake[dirs] = "${B}"
 addtask ccmake after do_configure
 
@@ -97,7 +97,7 @@ python do_ccmake_diffconfig() {
     else:
         bb.fatal("No config files found. Did you run ccmake?")
 }
-do_ccmake_diffconfig[nostamp] = "1"
+do_ccmake_diffconfig[nostamp] = True
 do_ccmake_diffconfig[dirs] = "${B}"
 addtask ccmake_diffconfig
 

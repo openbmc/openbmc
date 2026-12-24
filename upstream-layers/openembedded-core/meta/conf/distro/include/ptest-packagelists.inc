@@ -5,6 +5,7 @@
 #
 PTESTS_FAST = "\
     acl \
+    alsa-lib \
     apr-util \
     attr \
     avahi \
@@ -34,9 +35,12 @@ PTESTS_FAST = "\
     libatomic-ops \
     libcap \
     libcheck \
+    libclass-inspector-perl \
     libconfig \
     libconvert-asn1-perl \
     libexif \
+    libfile-sharedir-install-perl \
+    libfile-sharedir-perl \
     libgpg-error\
     libksba \
     libmd \
@@ -63,6 +67,7 @@ PTESTS_FAST = "\
     libxmlb \
     libxslt \
     libyaml \
+    log4cplus \
     logrotate \
     lua \
     lzo \
@@ -77,6 +82,7 @@ PTESTS_FAST = "\
     psmisc \
     python3-atomicwrites \
     python3-attrs \
+    python3-babel \
     python3-bcrypt \
     python3-calver \
     python3-certifi \
@@ -93,6 +99,7 @@ PTESTS_FAST = "\
     python3-pluggy \
     python3-pefile \
     python3-pyasn1 \
+    python3-pygobject \
     python3-pyopenssl \
     python3-pyyaml \
     python3-rpds-py \
@@ -111,6 +118,7 @@ PTESTS_FAST = "\
     utfcpp \
     wayland \
     wget \
+    wireplumber \
     xz \
     zlib \
 "
@@ -142,6 +150,7 @@ PTESTS_SLOW = "\
     libpcap \
     libpng \
     libsoup \
+    libxcrypt \
     ${@bb.utils.contains('DISTRO_FEATURES', 'seccomp', 'libseccomp', '',d)} \
     lttng-tools \
     lz4 \
@@ -166,6 +175,7 @@ PTESTS_SLOW = "\
 PTESTS_SLOW:remove:riscv32 = "lttng-tools strace "
 PTESTS_PROBLEMS:append:riscv32 = " lttng-tools strace"
 PTESTS_SLOW:append:libc-musl = " libc-test"
+PTESTS_SLOW:remove:libc-musl = "libxcrypt"
 
 # These tests don't yet pass for riscv64
 PTESTS_SLOW:remove:riscv64 = "tcl python3-cffi lttng-tools python3-numpy perl glib-2.0 zstd libpcap"

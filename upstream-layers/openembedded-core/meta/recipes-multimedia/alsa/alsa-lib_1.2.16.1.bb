@@ -13,10 +13,11 @@ SRC_URI = "https://www.alsa-project.org/files/pub/lib/${BP}.tar.bz2 \
            file://CVE-2026-90781.patch \
            file://CVE-2026-96674.patch \
            file://CVE-2026-96675.patch \
+           file://run-ptest \
            "
 SRC_URI[sha256sum] = "f740db7f488255944ffd4428416ee3390a96742856916433df468c281436480e"
 
-inherit autotools pkgconfig
+inherit autotools pkgconfig ptest
 
 EXTRA_OECONF += " \
     ${@bb.utils.contains('TARGET_FPU', 'soft', '--with-softfloat', '', d)} \
@@ -44,5 +45,42 @@ RCONFLICTS:${PN}-dev = "alsa-dev"
 RPROVIDES:alsa-conf = "alsa-conf-base"
 RREPLACES:alsa-conf = "alsa-conf-base"
 RCONFLICTS:alsa-conf = "alsa-conf-base"
+
+ALSA_LIB_PTEST_SKIP = "pcm pcm_min latency seq seq-ump-example playmidi1 \
+                       timer rawmidi midiloop umpinfo oldapi queue_timer \
+                       namehint chmap audio_time user-ctl-element-set \
+                       pcm-multi-thread"
+
+alsa_lib_ptest_progs() {
+    for p in $(makefile-getvar ${B}/test/Makefile check_PROGRAMS); do
+        case " ${ALSA_LIB_PTEST_SKIP} " in
+        *" $p "*) continue ;;
+        esac
+        echo "$p"
+    done
+}
+
+do_compile_ptest() {
+    for p in $(alsa_lib_ptest_progs); do
+        oe_runmake -C ${B}/test AM_CPPFLAGS="-I${S}/include" $p
+    done
+    for t in $(makefile-getvar ${B}/test/lsb/Makefile TESTS); do
+        oe_runmake -C ${B}/test/lsb AM_CPPFLAGS="-I${S}/include" $t
+    done
+}
+
+do_install_ptest() {
+    names=""
+    for p in $(alsa_lib_ptest_progs); do
+        names="$names${names:+ }$p"
+        ${B}/libtool --mode=install install -m 0755 ${B}/test/$p ${D}${PTEST_PATH}/$p
+    done
+    for t in $(makefile-getvar ${B}/test/lsb/Makefile TESTS); do
+        names="$names${names:+ }$t"
+        ${B}/libtool --mode=install install -m 0755 ${B}/test/lsb/$t ${D}${PTEST_PATH}/$t
+    done
+
+    sed -i -e "s#@TESTS@#$names#" ${D}${PTEST_PATH}/run-ptest
+}
 
 BBCLASSEXTEND = "native nativesdk"

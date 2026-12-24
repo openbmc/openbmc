@@ -32,7 +32,7 @@ uboot_prep_kimage() {
 		# Use vmlinux.initramfs for $linux_bin when INITRAMFS_IMAGE_BUNDLE set
 		# As per the implementation in kernel.bbclass.
 		# See do_bundle_initramfs function
-		if [ "${INITRAMFS_IMAGE_BUNDLE}" = "1" ] && [ -e vmlinux.initramfs ]; then
+		if [ "${@d.getBool('INITRAMFS_IMAGE_BUNDLE')}" = "True" ] && [ -e vmlinux.initramfs ]; then
 			vmlinux_path="vmlinux.initramfs"
 		fi
 		linux_comp="${FIT_KERNEL_COMP_ALG}"

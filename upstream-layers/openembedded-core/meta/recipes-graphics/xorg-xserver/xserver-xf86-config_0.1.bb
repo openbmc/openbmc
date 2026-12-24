@@ -12,7 +12,7 @@ S = "${UNPACKDIR}"
 CONFFILES:${PN} = "${sysconfdir}/X11/xorg.conf"
 
 PACKAGE_ARCH = "${MACHINE_ARCH}"
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 do_install () {
 	if test -s ${S}/xorg.conf; then

@@ -26,7 +26,7 @@ CVE_STATUS[CVE-2022-26691] = "fixed-version: This is fixed in 2.4.2 but the cve-
 
 LEAD_SONAME = "libcupsdriver.so"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 inherit autotools-brokensep binconfig useradd systemd pkgconfig multilib_script github-releases
 

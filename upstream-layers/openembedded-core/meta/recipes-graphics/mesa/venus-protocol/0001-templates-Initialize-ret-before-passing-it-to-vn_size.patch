@@ -1,0 +1,48 @@
+From 18f7b4316c73d61002417762708fd2bad02626d1 Mon Sep 17 00:00:00 2001
+From: Khem Raj <raj.khem@gmail.com>
+Date: Thu, 3 Dec 2026 19:54:38 -0800
+Subject: [PATCH] templates: Initialize ret before passing it to vn_sizeof_*()
+
+The generated vn_sizeof_*_reply() and vn_decode_*_args_temp() helpers
+declare the return value and pass its address to vn_sizeof_<type>()
+without initializing it. Newer clang (seen with clang 23) reports this
+with -Wuninitialized-const-pointer, and the tests fail to build because
+the project sets werror=true:
+
+  error: variable 'ret' is uninitialized when passed as a const pointer
+  argument here [-Werror,-Wuninitialized-const-pointer]
+      cmd_size += vn_sizeof_VkResult(&ret);
+
+The value is never read, only its size is used. Declare it const and
+zero-initialize it.
+
+Mesa's copy of the generated driver headers emits the same warning.
+
+Upstream-Status: Backport [https://gitlab.freedesktop.org/virgl/venus-protocol/-/commit/c26b440a5fb6a861b7e38deeeb18aed786d3ae6b]
+Signed-off-by: Khem Raj <raj.khem@gmail.com>
+---
+ templates/types_command.h | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/templates/types_command.h b/templates/types_command.h
+index 7c20641..13e72ad 100644
+--- a/templates/types_command.h
++++ b/templates/types_command.h
+@@ -40,7 +40,7 @@ static inline void vn_decode_${ty.name}_args_temp(struct vn_cs_decoder *dec, str
+     size_t offset = vn_sizeof_VkCommandTypeEXT(&cmd_type);
+ %   if ty.ret:
+ 
+-    ${ty.ret.to_c()};
++    const ${ty.ret.to_c()} = { 0 };
+     ${GEN.sizeof_command_reply(ty, ty.ret, '', 'offset')}
+ % endif
+ %   for var in ty.variables:
+@@ -64,7 +64,7 @@ static inline size_t vn_sizeof_${ty.name}_reply(${ty.c_func_params()})
+     size_t cmd_size = vn_sizeof_VkCommandTypeEXT(&cmd_type);
+ 
+ % if ty.ret:
+-    ${ty.ret.to_c()};
++    const ${ty.ret.to_c()} = { 0 };
+     ${GEN.sizeof_command_reply(ty, ty.ret, '', 'cmd_size')}
+ % endif
+ % for var in ty.variables:

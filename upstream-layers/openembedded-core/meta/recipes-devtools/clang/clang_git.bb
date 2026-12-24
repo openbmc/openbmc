@@ -54,6 +54,11 @@ OECMAKE_SOURCEPATH = "${S}/clang"
 # linux hosts (.so) on Windows .pyd
 SOLIBSDEV:mingw32 = ".pyd"
 
+# Standalone clang builds look for clang-tools-extra here. The nested native
+# build for host tools only gets CROSS_TOOLCHAIN_FLAGS_NATIVE, so it needs the
+# location as well.
+CLANG_TOOLS_EXTRA_FLAGS = "-DLLVM_EXTERNAL_CLANG_TOOLS_EXTRA_SOURCE_DIR=${S}/clang-tools-extra"
+
 EXTRA_OECMAKE += "-DLLVM_ENABLE_ASSERTIONS=OFF \
                   -DLLVM_ENABLE_PIC=ON \
                   -DCLANG_DEFAULT_PIE_ON_LINUX=ON \
@@ -68,7 +73,8 @@ EXTRA_OECMAKE += "-DLLVM_ENABLE_ASSERTIONS=OFF \
                   -DCLANG_TABLEGEN_EXE=${STAGING_BINDIR_NATIVE}/clang-tblgen \
                   -DLLVM_INCLUDE_TESTS=OFF \
                   -DCLANG_TOOLS_EXTRA_INCLUDE_TESTS=OFF \
-                  -DCROSS_TOOLCHAIN_FLAGS_NATIVE='-DCMAKE_TOOLCHAIN_FILE=${WORKDIR}/toolchain-native.cmake' \
+                  ${CLANG_TOOLS_EXTRA_FLAGS} \
+                  -DCROSS_TOOLCHAIN_FLAGS_NATIVE='-DCMAKE_TOOLCHAIN_FILE=${WORKDIR}/toolchain-native.cmake;${CLANG_TOOLS_EXTRA_FLAGS}' \
                   -DLLVM_LIBDIR_SUFFIX=${LLVM_LIBDIR_SUFFIX} \
                   -DCMAKE_AR=${STAGING_BINDIR_NATIVE}/llvm-ar \
                   -DCMAKE_NM=${STAGING_BINDIR_NATIVE}/llvm-nm \
@@ -80,25 +86,19 @@ EXTRA_OECMAKE += "-DLLVM_ENABLE_ASSERTIONS=OFF \
 # ("operand out of range" from gas); use the heuristic ranking instead.
 EXTRA_OECMAKE:append:powerpc = " -DCLANGD_DECISION_FOREST=OFF"
 
-CLANG_ENABLE_TESTSUITE ??= "0"
+CLANG_ENABLE_TESTSUITE ??= False
 CLANG_TESTSUITE_FLAGS = "\
                   -DCLANG_INCLUDE_TESTS=ON \
                   -DLLVM_INCLUDE_TESTS=ON \
 "
 
-EXTRA_OECMAKE:append:class-target = " ${@bb.utils.contains('CLANG_ENABLE_TESTSUITE', '1', d.getVar('CLANG_TESTSUITE_FLAGS'), '', d)}"
+EXTRA_OECMAKE:append:class-target = " ${@d.getVar('CLANG_TESTSUITE_FLAGS') if bb.utils.to_boolean(d.getVar('CLANG_ENABLE_TESTSUITE'), False) else ''}"
 
 DEPENDS = "llvm-tblgen-native llvm-native llvm binutils zlib zstd libffi libxml2 libxml2-native"
 DEPENDS:append:class-target = " ${@bb.utils.contains('TC_CXX_RUNTIME', 'llvm', 'compiler-rt libcxx', '', d)}"
 
 RDEPENDS:${PN}:append:class-target = "${@bb.utils.contains('DISTRO_FEATURES', 'ld-is-lld', ' lld', '', d)}"
 RRECOMMENDS:${PN}:append:class-target = "binutils ${@bb.utils.contains('TC_CXX_RUNTIME', 'llvm', ' libcxx-dev', '', d)}"
-
-do_configure:prepend() {
-  # Link clang-tools-extra into the clang tree as clang will look for it here
-  # if it's doing a standalone build.
-  ln -srf ${S}/clang-tools-extra ${S}/clang/tools/extra
-}
 
 # The tests run on the target, so lit must use the target python.
 clang_lit_target_python() {
@@ -107,7 +107,7 @@ clang_lit_target_python() {
 }
 
 do_configure:append:class-target() {
-    if [ "${CLANG_ENABLE_TESTSUITE}" = "1" ]; then
+    if [ "${@bb.utils.to_boolean(d.getVar('CLANG_ENABLE_TESTSUITE'), False)}" = "True" ]; then
         clang_lit_target_python
     fi
 }
@@ -115,6 +115,14 @@ do_configure:append:class-target() {
 do_install:append() {
     oe_multilib_header clang/Config/config.h
 }
+
+# Options for the target clang to use by default, from a config file for
+# its default triple. On RISC-V, the ABI also depends on the tune: the
+# no-float tunes use ilp32/lp64, which clang's default (ilp32d/lp64d)
+# doesn't match
+CLANG_TUNE_CONFIG ?= ""
+CLANG_TUNE_CONFIG:riscv32:class-target ?= "${TUNE_CCARGS}"
+CLANG_TUNE_CONFIG:riscv64:class-target ?= "${TUNE_CCARGS}"
 
 do_install:append:class-target () {
     if [ -n "${LLVM_LIBDIR_SUFFIX}" ]; then
@@ -127,6 +135,9 @@ do_install:append:class-target () {
         llvm-addr2line llvm-dwp llvm-size llvm-strings llvm-cov; do
         ln -sf $t ${D}${bindir}/${TARGET_PREFIX}$t
     done
+    if [ -n "${CLANG_TUNE_CONFIG}" ]; then
+        echo "${CLANG_TUNE_CONFIG}" > ${D}${bindir}/${TARGET_SYS}.cfg
+    fi
 }
 
 do_install:append:class-nativesdk () {

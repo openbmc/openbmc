@@ -17,7 +17,7 @@ DEV_PKG_DEPENDENCY = ""
 DEPENDS += "bc-native bison-native"
 DEPENDS += "gmp-native"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 DEPENDS += "virtual/cross-cc virtual/cross-binutils"
 
 EXTRA_OEMAKE = ' ARCH="${@oe.kernel.map_kernel_arch(d)}"'
@@ -32,10 +32,8 @@ export LOCALVERSION = "${KERNEL_LOCALVERSION}"
 #
 do_configure() {
 	unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS
-	for t in prepare scripts_basic scripts; do
-		oe_runmake CC="${KERNEL_CC}" LD="${KERNEL_LD}" \
-		AR="${KERNEL_AR}" OBJCOPY="${KERNEL_OBJCOPY}" \
-		STRIP="${KERNEL_STRIP}" \
+	for t in prepare scripts_basic scripts modules_prepare; do
+		oe_runmake ${KERNEL_TOOLCHAIN_ARGS} \
 		-C ${STAGING_KERNEL_DIR} O=${STAGING_KERNEL_BUILDDIR} $t
 	done
 }
@@ -45,7 +43,7 @@ do_configure() {
 # Quick summary: There are 2 issues: $HOSTCC is not escaped and rustc expect a path (and not a command)
 # More details in: https://lists.openembedded.org/g/openembedded-core/message/229336
 # Disable ccache for kernel build if kernel rust support is enabled to workaround this
-CCACHE_DISABLE ?= "${@bb.utils.contains('KERNEL_FEATURES', 'rust', "1", "0", d)}"
+CCACHE_DISABLE ?= "${@bb.utils.contains('KERNEL_FEATURES', 'rust', "True", "False", d)}"
 
 #Fixes buildpath issues when compiling rust-out-of-tree module
 RUST_DEBUG_REMAP ?= "--remap-path-prefix=${TMPDIR}/work-shared=${TARGET_DBGSRC_DIR} \

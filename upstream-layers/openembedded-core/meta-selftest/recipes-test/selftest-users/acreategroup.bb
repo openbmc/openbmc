@@ -5,7 +5,7 @@ LICENSE = "MIT"
 
 S = "${UNPACKDIR}"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 inherit useradd allarch
 

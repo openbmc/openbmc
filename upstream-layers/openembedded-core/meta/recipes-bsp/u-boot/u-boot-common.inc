@@ -18,6 +18,8 @@ SRCREV = "5508406582f6f7120dce0c4b3059819a41788db2"
 
 SRC_URI = "git://git.u-boot-project.org/u-boot/u-boot.git;protocol=https;branch=main;tag=v${PV} \
            file://0001-Add-support-for-OpenSSL-Provider-API.patch \
+           file://CVE-2026-29007_29008.patch \
+           file://CVE-2026-29007.patch \
            "
 
 B = "${WORKDIR}/build"

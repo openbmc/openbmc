@@ -19,7 +19,7 @@ PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 inherit update-rc.d systemd features_check
 
-REQUIRED_DISTRO_FEATURES = "x11 ${@oe.utils.conditional('ROOTLESS_X', '1', 'pam', '', d)}"
+REQUIRED_DISTRO_FEATURES = "x11 ${@'pam' if bb.utils.to_boolean(d.getVar('ROOTLESS_X'), False) else ''}"
 
 PACKAGECONFIG ??= "blank"
 # dpms and screen saver will be on only if 'blank' is in PACKAGECONFIG
@@ -37,7 +37,7 @@ do_install() {
 
     BLANK_ARGS="${@bb.utils.contains('PACKAGECONFIG', 'blank', '', '-s 0 -dpms', d)}"
     NO_CURSOR_ARG="${@bb.utils.contains('PACKAGECONFIG', 'nocursor', '-nocursor', '', d)}"
-    if [ "${ROOTLESS_X}" = "1" ] ; then
+    if [ "${@bb.utils.to_boolean(d.getVar('ROOTLESS_X'), False)}" = "True" ] ; then
         XUSER_HOME="/home/xuser"
         XUSER="xuser"
         install -D capability.conf ${D}${sysconfdir}/security/capability.conf
@@ -62,7 +62,7 @@ do_install() {
     fi
 }
 
-RDEPENDS:${PN} = "xinit ${@oe.utils.conditional('ROOTLESS_X', '1', 'xuser-account libcap libcap-bin', '', d)}"
+RDEPENDS:${PN} = "xinit ${@'xuser-account libcap libcap-bin' if bb.utils.to_boolean(d.getVar('ROOTLESS_X'), False) else ''}"
 
 INITSCRIPT_NAME = "xserver-nodm"
 INITSCRIPT_PARAMS = "start 9 5 . stop 20 0 1 2 3 6 ."

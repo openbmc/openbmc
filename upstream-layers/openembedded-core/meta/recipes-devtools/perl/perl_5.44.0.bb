@@ -15,6 +15,11 @@ SRC_URI = "https://www.cpan.org/src/5.0/perl-${PV}.tar.gz;name=perl \
            file://perl-dynloader.patch \
            file://0002-Constant-Fix-up-shebang.patch \
            file://0001-cpan-Sys-Syslog-Makefile.PL-Fix-_PATH_LOG-for-determ.patch \
+           file://CVE-2026-15534_p1.patch \
+           file://CVE-2026-15534_p2.patch \
+           file://CVE-2026-82560_p1.patch \
+           file://CVE-2026-82560_p2.patch \
+           file://CVE-2026-148636.patch \
            "
 SRC_URI:append:class-native = " \
            file://perl-configpm-switch.patch \
@@ -30,7 +35,6 @@ B = "${WORKDIR}/perl-${PV}-build"
 inherit upstream-version-is-even update-alternatives upstream-stable-release-point
 
 DEPENDS += "perlcross-native bzip2 zlib virtual/crypt"
-DEPENDS:append:class-native = " bzip2-replacement-native"
 
 # make 4.1 has race issues with the double-colon usage of MakeMaker, see #14096
 DEPENDS += "make-native"
@@ -166,6 +170,9 @@ do_install() {
     dir=$(echo ${D}/${libdir}/perl5/${PV}/*/CORE)
     rm $dir/libperl.so
     ln -sf ../../../../libperl.so.${PERL_LIB_VER} $dir/libperl.so
+
+    # Test script which pulls Test::More into perl-module-unicore
+    rm -f ${D}${libdir}/perl5/${PV}/unicore/TestNorm.pl
 
     # Try to catch Bug #13946
     if [ -e ${D}/${libdir}/perl5/${PV}/Storable.pm ]; then
@@ -326,7 +333,7 @@ ALTERNATIVE_LINK_NAME[Thread.3] = "${mandir}/man3/Thread.3"
 
 # Create a perl-modules package that represents the collection of all the
 # other perl packages (actually the non modules packages and not created too).
-ALLOW_EMPTY:${PN}-modules = "1"
+ALLOW_EMPTY:${PN}-modules = True
 PACKAGES += "${PN}-modules "
 
 PACKAGESPLITFUNCS =+ "split_perl_packages"
@@ -380,49 +387,83 @@ BBCLASSEXTEND = "native nativesdk"
 
 SSTATE_SCAN_FILES += "*.pm *.pod *.h *.pl *.sh"
 
-do_create_rdepends_inc() {
-    cd ${WORKDIR}
-    cat <<'EOPREAMBLE' > ${WORKDIR}/perl-rdepends.inc
+# Regenerate files/perl-rdepends.txt from the split module packages. Written
+# with the help of an AI tool (Claude Code).
+python do_create_rdepends_inc() {
+    import oe.package
 
+    preamble = """
 # Some additional dependencies that the above doesn't manage to figure out
-RDEPENDS:${PN}-module-file-path += "${PN}-module-file-spec"
-RDEPENDS:${PN}-module-file-spec += "${PN}-module-file-spec-unix"
-RDEPENDS:${PN}-module-file-spec += "${PN}-module-constant"
-RDEPENDS:${PN}-module-scalar-util += "${PN}-module-list-util"
-RDEPENDS:${PN}-module-file-temp += "${PN}-module-scalar-util"
-RDEPENDS:${PN}-module-file-temp += "${PN}-module-file-spec"
-RDEPENDS:${PN}-module-io-file += "${PN}-module-symbol"
-RDEPENDS:${PN}-module-io-file += "${PN}-module-carp"
-RDEPENDS:${PN}-module-math-bigint += "${PN}-module-math-bigint-calc"
-RDEPENDS:${PN}-module-test-builder += "${PN}-module-list-util"
-RDEPENDS:${PN}-module-test-builder += "${PN}-module-scalar-util"
-RDEPENDS:${PN}-module-test-builder-formatter += "${PN}-module-test2-formatter-tap"
-RDEPENDS:${PN}-module-test2-api += "${PN}-module-test2-event-fail"
-RDEPENDS:${PN}-module-test2-api += "${PN}-module-test2-event-pass"
-RDEPENDS:${PN}-module-test2-api += "${PN}-module-test2-event-v2"
-RDEPENDS:${PN}-module-test2-formatter-tap += "${PN}-module-test2-formatter"
-RDEPENDS:${PN}-module-thread-queue += "${PN}-module-attributes"
-RDEPENDS:${PN}-module-overload += "${PN}-module-overloading"
+RDEPENDS:perl-module-file-spec += "perl-module-file-spec-unix"
+RDEPENDS:perl-module-file-spec += "perl-module-constant"
+RDEPENDS:perl-module-math-bigint += "perl-module-math-bigint-calc"
+RDEPENDS:perl-module-test-builder += "perl-module-list-util"
+RDEPENDS:perl-module-test2-api += "perl-module-test2-event-fail"
+RDEPENDS:perl-module-test2-api += "perl-module-test2-event-pass"
+RDEPENDS:perl-module-test2-api += "perl-module-test2-event-v2"
+RDEPENDS:perl-module-thread-queue += "perl-module-attributes"
+RDEPENDS:perl-module-overload += "perl-module-overloading"
+RDEPENDS:perl-module-app-cpan += "perl-module-cwd"
+RDEPENDS:perl-module-extutils-constant-xs += "perl-module-extutils-constant"
+RDEPENDS:perl-module-extutils-mm-any += "perl-module-autosplit"
+RDEPENDS:perl-module-math-bigrat += "perl-module-math-bigint"
+RDEPENDS:perl-module-sys-syslog += "perl-module-sys-hostname"
 
-# Generated depends list beyond this line
-EOPREAMBLE
-    test -e packages-split.new && rm -rf packages-split.new
-    cp -r packages-split packages-split.new && cd packages-split.new
-    find . -name \*.pm | xargs sed -i '/^=head/,/^=cut/d'
-    egrep -r "^\s*(\<use .*|\<require .*);?" perl-module-* --include="*.pm" | \
-    sed "s/\/.*\.pm: */ += /g;s/[\"\']//g;s/;.*/\"/g;s/+= .*\(require\|use\)\> */+= \"perl-module-/g;s/CPANPLUS::.*/cpanplus/g;s/CPAN::.*/cpan/g;s/::/-/g;s/ [^+\"].*//g;s/_/-/g;s/\.pl\"$/\"/;s/\"\?\$/\"/;s/(//;s/)//;" | tr [:upper:] [:lower:] | \
-    awk '{if ($3 != "\x22"$1"\x22"){ print $0}}'| \
-    grep -v -e "\-vms\-" -e module-5 -e module-v5 -e "^$" -e "\\$" -e your -e tk -e autoperl -e html -e http -e parse-cpan -e perl-ostype -e ndbm-file -e module-mac -e fcgi -e lwp -e dbd -e dbix | \
-    sort -u | \
-    sed 's/^/RDEPENDS:/;s/perl-module-/${PN}-module-/g;s/module-\(module-\)/\1/g;s/\(module-load\)-conditional/\1/g;s/encode-configlocal/&-pm/;' | \
-    egrep -wv 'module-devel-mat-dumper|module-net-ssleay|module-pluggable|module-io-compress-xz|module-io-compress-zstd' | \
-    egrep -wv '=>|module-a|module-apache.?|module-apr|module-authen-sasl|module-b-asmdata|module-convert-ebcdic|module-devel-size|module-digest-perl-md5|module-dumpvalue|module-extutils-constant-aaargh56hash|module-extutils-xssymset|module-file-bsdglob|module-for|module-it|module-io-socket-inet6|module-io-socket-ssl|module-io-string|module-ipc-system-simple|module-lexical|module-local-lib|metadata|module-modperl-util|module-pluggable-object|module-test-builder-io-scalar|module-text-unidecode|module-unicore|module-win32|objects\sload|syscall.ph|systeminfo.ph|%s' | \
-    egrep -wv '=>|module-algorithm-diff|module-carp|module-c<extutils-mm-unix>|module-l<extutils-mm-unix>|module-encode-hanextra|module-extutils-makemaker-version-regex|module-file-spec|module-io-compress-lzma|module-io-uncompress-unxz|module-locale-maketext-lexicon|module-log-agent|module-meta-notation|module-net-localcfg|module-net-ping-external|module-b-deparse|module-scalar-util|module-some-module|module-symbol|module-uri|module-win32api-file' > ${WORKDIR}/perl-rdepends.generated
-    cat ${WORKDIR}/perl-rdepends.inc ${WORKDIR}/perl-rdepends.generated > ${THISDIR}/files/perl-rdepends.txt
+# Generated depends list beyond this line (bitbake perl -c create_rdepends_inc)
+"""
+
+    # Indented requires in perl's modules are mostly lazy loads needed at
+    # runtime, so report them too
+    env = dict(os.environ, PERL_REQ_INDENTED_REQUIRE="1")
+    pkgdest = d.getVar("PKGDEST")
+    libdir = d.expand("${libdir}/perl5/${PV}")
+
+    files = {}
+    for pkg in sorted(os.listdir(pkgdest)):
+        if pkg != "perl" and not pkg.startswith("perl-module-"):
+            continue
+        files[pkg] = sorted(os.path.join(root, f)
+                            for root, dirs, fs in os.walk(os.path.join(pkgdest, pkg))
+                            for f in fs if f.endswith((".pm", ".pl"))
+                            and not os.path.islink(os.path.join(root, f)))
+
+    # Module providers: first from the file path, which also covers files
+    # without a matching "package" statement, then from perl.prov
+    providers = {}
+    for pkg, paths in files.items():
+        for path in paths:
+            if path.endswith(".pm"):
+                parts = os.path.relpath(path, os.path.join(pkgdest, pkg) + libdir).split("/")
+                if parts[0].endswith("-linux"):
+                    parts = parts[1:]
+                providers.setdefault("perl(%s)" % "::".join(parts)[:-3], pkg)
+    for pkg, paths in files.items():
+        for dep in oe.package.perl_generator(d, "perl.prov", [p for p in paths if p.endswith(".pm")]):
+            providers.setdefault(dep, pkg)
+
+    rdepends = set()
+    unresolved = set()
+    for pkg, paths in files.items():
+        if pkg == "perl":
+            continue
+        for dep in oe.package.perl_requires(d, paths, env):
+            provider = providers.get(dep)
+            if provider is None:
+                # Not shipped by perl, e.g. optional CPAN modules
+                unresolved.add(dep)
+            elif provider not in (pkg, "perl"):
+                rdepends.add((pkg, provider))
+    bb.note("Modules required but not shipped by perl: %s" % " ".join(sorted(unresolved)))
+
+    with open(os.path.join(d.getVar("THISDIR"), "files", "perl-rdepends.txt"), "w") as f:
+        f.write(preamble)
+        for pkg, provider in sorted(rdepends):
+            f.write('RDEPENDS:%s += "%s"\n' % (pkg, provider))
 }
+do_create_rdepends_inc[depends] += "perl-generators-native:do_populate_sysroot"
 
 # bitbake perl -c create_rdepends_inc
-addtask do_create_rdepends_inc
+addtask do_create_rdepends_inc after do_package
 
 SYSROOT_PREPROCESS_FUNCS += "perl_sysroot_create_wrapper"
 

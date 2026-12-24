@@ -1,4 +1,4 @@
-From e688eb54fd54d65181e94b854b3568d99cbf3a24 Mon Sep 17 00:00:00 2001
+From a71ba0d757a24aa39d9d7b421fccc5b495dbb69d Mon Sep 17 00:00:00 2001
 From: Alexander Kanavin <alex@linutronix.de>
 Date: Tue, 31 Aug 2021 10:37:05 +0200
 Subject: [PATCH] build/pack.cc: do not insert payloadflags into .rpm metadata
@@ -18,10 +18,10 @@ Signed-off-by: Sumanth Gavini <sumanth.gavini@windriver.com>
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/build/pack.cc b/build/pack.cc
-index b1cda6d75..1425d27ba 100644
+index b89b8f273..0d1017e53 100644
 --- a/build/pack.cc
 +++ b/build/pack.cc
-@@ -338,7 +338,7 @@ static char *getIOFlags(Package pkg)
+@@ -333,7 +333,7 @@ static char *getIOFlags(Package pkg)
  	    headerPutString(pkg->header, RPMTAG_PAYLOADCOMPRESSOR, compr);
  	buf = xstrdup(rpmio_flags);
  	buf[s - rpmio_flags] = '\0';

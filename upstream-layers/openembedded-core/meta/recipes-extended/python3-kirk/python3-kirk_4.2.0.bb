@@ -11,4 +11,4 @@ SRC_URI[sha256sum] = "92007f840a2a0af387b6f0d88f51f5c710853238ff3bd9d2b91a34f731
 
 inherit pypi python_setuptools_build_meta
 
-RDEPENDS:${PN} += "python3-asyncio python3-json"
+RDEPENDS:${PN} += "python3-asyncio python3-json python3-netclient"

@@ -17,15 +17,15 @@ PACKAGES_DYNAMIC += "^kernel-firmware-.*"
 
 PACKAGES += "kernel-modules kernel-vmlinux"
 FILES:kernel-modules = ""
-ALLOW_EMPTY:kernel-modules = "1"
+ALLOW_EMPTY:kernel-modules = True
 DESCRIPTION:kernel-modules = "Kernel modules meta package"
 FILES:kernel-vmlinux = ""
-ALLOW_EMPTY:kernel-vmlinux = "1"
+ALLOW_EMPTY:kernel-vmlinux = True
 DESCRIPTION:kernel-vmlinux = "Kernel vmlinux meta package"
 
-SPDX_DEPLOY_ALLOW_EMPTY:task-deploy = "1"
+SPDX_DEPLOY_ALLOW_EMPTY:task-deploy = True
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 COMPATIBLE_HOST = ".*-linux"
 

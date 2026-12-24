@@ -8,7 +8,7 @@ inherit module-rust
 
 SRC_URI = "git://github.com/Rust-for-Linux/rust-out-of-tree-module.git;protocol=https;branch=main"
 SRCREV = "00b5a8ee2bf53532d115004d7636b61a54f49802"
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 EXTRA_OEMAKE = "KDIR=${STAGING_KERNEL_DIR}"
 

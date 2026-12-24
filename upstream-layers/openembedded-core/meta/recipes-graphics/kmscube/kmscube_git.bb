@@ -14,7 +14,7 @@ SRCREV = "f60e50e887d3c49e91ac9b06d8199b36152632fa"
 SRC_URI = "git://gitlab.freedesktop.org/mesa/kmscube;branch=master;protocol=https \
            "
 
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 BASEPV = "0.0.1"
 PV = "${BASEPV}+git"

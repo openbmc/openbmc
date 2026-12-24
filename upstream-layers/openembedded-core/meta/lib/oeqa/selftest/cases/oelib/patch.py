@@ -62,6 +62,29 @@ class TestRunCmd(TestCase):
         self.assertEqual(ctx.exception.status, 127)
 
 
+class TestUpstreamStatus(TestCase):
+    def setUp(self):
+        temporary_directory = tempfile.TemporaryDirectory(
+            prefix="oe-upstream-status-")
+        self.addCleanup(temporary_directory.cleanup)
+        self.patch = os.path.join(temporary_directory.name, "test.patch")
+
+    def write(self, header):
+        with open(self.patch, "w") as f:
+            f.write("Subject: test\n\n%s\n---\n" % header)
+        return self.patch
+
+    def test_get_upstream_status(self):
+        self.assertEqual(
+            oe.patch.get_upstream_status(self.write("Upstream-Status: Backport [https://example.com/c/1]")),
+            ("Backport", "[https://example.com/c/1]"))
+        self.assertEqual(
+            oe.patch.get_upstream_status(self.write("Upstream-Status: Backport")),
+            ("Backport", ""))
+        self.assertIsNone(
+            oe.patch.get_upstream_status(self.write("Signed-off-by: OE Test <oe-test@example.com>")))
+
+
 class TestPatchTree(TestCase):
     def test_push_run_false_returns_argv(self):
         with tempfile.TemporaryDirectory(prefix="oe-patchtree-run-false-") as tmpdir:

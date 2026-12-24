@@ -26,7 +26,7 @@ sys.path = sys.path + [devtool_path]
 
 import oe.recipeutils
 from devtool import standard
-from devtool import exec_build_env_command, setup_tinfoil, DevtoolError, parse_recipe, use_external_build, update_unlockedsigs, check_prerelease_version
+from devtool import exec_build_env_command, setup_tinfoil, DevtoolError, parse_recipe, use_external_build, update_unlockedsigs, check_prerelease_version, get_workspace_appends_dir, WORKSPACE_PREFERENCE_LINES
 
 logger = logging.getLogger('devtool')
 
@@ -138,7 +138,7 @@ def _write_append(rc, srctreebase, srctree, same_dir, no_same_dir, revs, copied,
     if not os.path.exists(rc):
         raise DevtoolError("bbappend not created because %s does not exist" % rc)
 
-    appendpath = os.path.join(workspace, 'appends')
+    appendpath = get_workspace_appends_dir(workspace)
     if not os.path.exists(appendpath):
         bb.utils.mkdirhier(appendpath)
 
@@ -149,15 +149,12 @@ def _write_append(rc, srctreebase, srctree, same_dir, no_same_dir, revs, copied,
     af = os.path.join(appendpath, '%s.bbappend' % brf)
     with open(af, 'w') as f:
         f.write('FILESEXTRAPATHS:prepend := "${THISDIR}/${PN}:"\n\n')
-        # Local files can be modified/tracked in separate subdir under srctree
-        # Mostly useful for packages with S != WORKDIR
-        f.write('FILESPATH:prepend := "%s:"\n' %
-                os.path.join(srctreebase, 'oe-local-files'))
         f.write('# srctreebase: %s\n' % srctreebase)
         f.write('inherit externalsrc\n')
         f.write(('# NOTE: We use pn- overrides here to avoid affecting'
                  'multiple variants in the case where the recipe uses BBCLASSEXTEND\n'))
         f.write('EXTERNALSRC:pn-%s = "%s"\n' % (pn, srctree))
+        f.write(WORKSPACE_PREFERENCE_LINES)
         b_is_s = use_external_build(same_dir, no_same_dir, d)
         if b_is_s:
             f.write('EXTERNALSRC_BUILD:pn-%s = "%s"\n' % (pn, srctree))
@@ -241,6 +238,9 @@ def _extract_new_source(newpv, srctree, no_patch, srcrev, srcbranch, branch, kee
         srcsubdir_rel = params.get('destsuffix', 'git')
         if not srcbranch:
             check_branch, check_branch_err = __run('git branch -r --contains %s' % srcrev)
+            if not check_branch.strip():
+                # srcrev is not on any remote branch (e.g. it is only reachable from a tag)
+                raise DevtoolError('Revision %s was not found on any remote branch.\nIt may only be reachable through a tag' % srcrev)
             get_branch = [x.strip() for x in check_branch.splitlines()]
             # Remove HEAD reference point and drop remote prefix
             get_branch = [x.split('/', 1)[1] for x in get_branch if not x.startswith('origin/HEAD')]
@@ -275,7 +275,7 @@ def _extract_new_source(newpv, srctree, no_patch, srcrev, srcbranch, branch, kee
 
         # Delete all sources so we ensure no stray files are left over
         for item in os.listdir(srctree):
-            if item in ['.git', 'oe-local-files']:
+            if item == '.git':
                 continue
             itempath = os.path.join(srctree, item)
             if os.path.islink(itempath):

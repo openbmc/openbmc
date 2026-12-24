@@ -178,7 +178,7 @@ adding 'dbg-pkgs' to EXTRA_IMAGE_FEATURES or adding "image-combined-dbg" to
 USER_CLASSES. I.e add this line 'USER_CLASSES += "image-combined-dbg"' to
 local.conf file.
 
-Or you may use IMAGE_GEN_DEBUGFS="1" option, and then after build you need
+Or you may use IMAGE_GEN_DEBUGFS = True option, and then after build you need
 recombine/unpack image and image-dbg tarballs and pass resulting dir location
 with --sysroot option.
 """
@@ -360,7 +360,7 @@ To enable most out of systemtap the following site.conf or local.conf
 configuration is recommended:
 
 # enables symbol + target binaries rootfs-dbg in workspace
-IMAGE_GEN_DEBUGFS = "1"
+IMAGE_GEN_DEBUGFS = True
 IMAGE_FSTYPES_DEBUGFS = "tar.bz2"
 USER_CLASSES += "image-combined-dbg"
 
@@ -392,7 +392,7 @@ IMAGE_INSTALL:append = " systemtap"
 
     option_parser.add_option("-y", "--sysroot", dest="sysroot",
                              help="explicitely specify image sysroot location. May need to use it in case "
-                             "when IMAGE_GEN_DEBUGFS=\"1\" option is used and recombined with symbols "
+                             "when IMAGE_GEN_DEBUGFS = True option is used and recombined with symbols "
                              "in different location",
                              metavar="DIR")
 

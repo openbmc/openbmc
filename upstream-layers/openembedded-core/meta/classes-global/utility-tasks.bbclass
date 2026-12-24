@@ -5,7 +5,7 @@
 #
 
 addtask listtasks
-do_listtasks[nostamp] = "1"
+do_listtasks[nostamp] = True
 python do_listtasks() {
     taskdescs = {}
     maxlen = 0
@@ -26,7 +26,7 @@ CLEANFUNCS ?= ""
 
 T:task-clean = "${LOG_DIR}/cleanlogs/${PN}"
 addtask clean
-do_clean[nostamp] = "1"
+do_clean[nostamp] = True
 python do_clean() {
     """clear the build and temp directories"""
     dir = d.expand("${WORKDIR}")
@@ -42,8 +42,8 @@ python do_clean() {
 }
 
 addtask checkuri
-do_checkuri[nostamp] = "1"
-do_checkuri[network] = "1"
+do_checkuri[nostamp] = True
+do_checkuri[network] = True
 python do_checkuri() {
     src_uri = (d.getVar('SRC_URI') or "").split()
     if len(src_uri) == 0:

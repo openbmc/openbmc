@@ -1,4 +1,4 @@
-From 7cc1c8cfcc620dec284204be0ae4416fd9fed95d Mon Sep 17 00:00:00 2001
+From 28093e9b685c98d060e8e87dc0e65871d167f905 Mon Sep 17 00:00:00 2001
 From: Alexander Kanavin <alex.kanavin@gmail.com>
 Date: Fri, 20 Jan 2017 13:33:05 +0200
 Subject: [PATCH] Add support for prefixing /etc from RPM_ETCCONFIGDIR
@@ -18,7 +18,7 @@ Signed-off-by: Sumanth Gavini <sumanth.gavini@windriver.com>
  1 file changed, 13 insertions(+), 5 deletions(-)
 
 diff --git a/lib/rpmrc.cc b/lib/rpmrc.cc
-index cea6f4bc5..e6cf21e1b 100644
+index cea6f4bc5..3aab665b4 100644
 --- a/lib/rpmrc.cc
 +++ b/lib/rpmrc.cc
 @@ -386,11 +386,14 @@ static void setDefaults(void)

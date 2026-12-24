@@ -14,6 +14,9 @@ NAME=kea-dhcp4
 DAEMON=/usr/sbin/kea-dhcp4
 DAEMON_ARGS="-c /etc/kea/kea-dhcp4.conf"
 PIDFILE=/var/run/kea/kea-dhcp4.kea-dhcp4.pid
+SETPRIV=/usr/bin/setpriv
+# Capabilities needed to bind the DHCP port and open raw sockets
+CAPS="+net_bind_service,+net_raw"
 
 set -e
 
@@ -26,7 +29,17 @@ set -e
 case "$1" in
   start)
         echo -n "Starting $DESC: "
-        start-stop-daemon -S -b -n $NAME -p $PIDFILE -x $DAEMON -- $DAEMON_ARGS
+        if start-stop-daemon -K -t -p $PIDFILE -x $DAEMON >/dev/null 2>&1; then
+            echo "already running."
+            exit 0
+        fi
+        # Run unprivileged, like the systemd service, keeping only the
+        # capabilities in $CAPS
+        start-stop-daemon -S -b -x $SETPRIV -- \
+            --reuid=kea --regid=kea --init-groups --no-new-privs \
+            --inh-caps=-all,$CAPS --ambient-caps=-all,$CAPS \
+            --bounding-set=-all,$CAPS \
+            $DAEMON $DAEMON_ARGS
         echo "done."
         ;;
   stop)

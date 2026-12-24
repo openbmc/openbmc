@@ -221,10 +221,10 @@ fi
             d.setVar('%s:%s' % (scriptlet_name, pkg), scriptlet)
 
     def write_if_exists(f, pkg, var):
-        def encode(str):
+        def encode(value):
             import codecs
             c = codecs.getencoder("unicode_escape")
-            return c(str)[0].decode("latin1")
+            return c(str(value))[0].decode("latin1")
 
         val = d.getVar('%s:%s' % (var, pkg))
         if val:
@@ -342,7 +342,7 @@ fi
             allow_empty = d.getVar('ALLOW_EMPTY')
         os.chdir(pkgdestpkg)
         g = glob('*')
-        if g or allow_empty == "1":
+        if g or bb.utils.to_boolean(allow_empty):
             # Symlinks needed for reverse lookups (from the final package name)
             subdata_sym = pkgdatadir + "/runtime-reverse/%s" % pkgval
             oe.path.relsymlink(subdata_file, subdata_sym, True)

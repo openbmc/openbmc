@@ -31,4 +31,6 @@ audio:x:532:
 empower:x:533:
 cmake-example:x:534:
 meson-example:x:535:
+pipewire:x:536:
+kea:x:537:
 nogroup:x:65534:

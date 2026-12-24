@@ -35,7 +35,7 @@ RDEPENDS:${PN}-base = "\
     shutdown-desktop \
     ${NETWORK_MANAGER} \
     ${@bb.utils.contains('DISTRO_FEATURES', 'systemd', '', 'udev-extraconf', d)} \
-    ${@bb.utils.contains('DISTRO_FEATURES', 'pulseaudio', 'pulseaudio-server pulseaudio-client-conf-sato pulseaudio-misc', '', d)} \
+    ${@bb.utils.contains('DISTRO_FEATURES', 'pipewire', 'pipewire', '', d)} \
     "
 
 FILEMANAGER ?= "pcmanfm"

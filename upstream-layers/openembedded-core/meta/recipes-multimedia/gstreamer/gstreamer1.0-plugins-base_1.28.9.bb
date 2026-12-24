@@ -8,7 +8,6 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=69333daa044cb77e486cc36129f7a770"
 
 SRC_URI = "https://gstreamer.freedesktop.org/src/gst-plugins-base/gst-plugins-base-${PV}.tar.xz \
            file://0001-ENGR00312515-get-caps-from-src-pad-when-query-caps.patch \
-           file://0003-viv-fb-Make-sure-config.h-is-included.patch \
            file://0002-ssaparse-enhance-SSA-text-lines-parsing.patch \
            "
 SRC_URI[sha256sum] = "c1fda668b520e6aef763c0eb962c032c9fe52bce322e8b00c69b4e9e847bddc1"
@@ -88,9 +87,6 @@ def get_opengl_cmdline_list(switch_name, options, d):
         for option in options.split():
             if bb.utils.contains('PACKAGECONFIG', option, True, False, d):
                 selected_options += [option]
-    if selected_options:
-        return '-D' + switch_name + '=' + ','.join(selected_options)
-    else:
-        return ''
+    return '-D' + switch_name + '=' + ','.join(selected_options)
 
 CVE_PRODUCT += "gst-plugins-base"

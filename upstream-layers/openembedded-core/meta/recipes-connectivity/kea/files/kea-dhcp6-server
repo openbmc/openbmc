@@ -15,6 +15,9 @@ NAME=kea-dhcp6
 DAEMON=/usr/sbin/kea-dhcp6
 DAEMON_ARGS="-c /etc/kea/kea-dhcp6.conf"
 PIDFILE=/var/run/kea/kea-dhcp6.kea-dhcp6.pid
+SETPRIV=/usr/bin/setpriv
+# Capability needed to bind the DHCP port
+CAPS="+net_bind_service"
 
 set -e
 
@@ -27,7 +30,17 @@ set -e
 case "$1" in
   start)
         echo -n "Starting $DESC: "
-        start-stop-daemon -S -b -n $NAME -p $PIDFILE -x $DAEMON -- $DAEMON_ARGS
+        if start-stop-daemon -K -t -p $PIDFILE -x $DAEMON >/dev/null 2>&1; then
+            echo "already running."
+            exit 0
+        fi
+        # Run unprivileged, like the systemd service, keeping only the
+        # capabilities in $CAPS
+        start-stop-daemon -S -b -x $SETPRIV -- \
+            --reuid=kea --regid=kea --init-groups --no-new-privs \
+            --inh-caps=-all,$CAPS --ambient-caps=-all,$CAPS \
+            --bounding-set=-all,$CAPS \
+            $DAEMON $DAEMON_ARGS
         echo "done."
         ;;
   stop)

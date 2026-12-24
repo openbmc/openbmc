@@ -29,7 +29,7 @@ PACKAGECONFIG[xvmc] = "--enable-xvmc,--disable-xvmc,libxvmc xcb-util"
 PACKAGECONFIG[tools] = "--enable-tools,--disable-tools,libxinerama libxcursor libxtst libxscrnsaver libxshmfence"
 
 # --enable-kms-only option is required by ROOTLESS_X
-EXTRA_OECONF += '${@oe.utils.conditional( "ROOTLESS_X", "1", " --enable-kms-only", "", d )}'
+EXTRA_OECONF += '${@' --enable-kms-only' if bb.utils.to_boolean(d.getVar('ROOTLESS_X'), False) else ''}'
 
 COMPATIBLE_HOST = '(i.86|x86_64).*-linux'
 

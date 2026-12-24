@@ -1,4 +1,4 @@
-From d8aae0e53cee8810167f7718704e2adcd67b1f0f Mon Sep 17 00:00:00 2001
+From 526adac7781d1a11e38ea2e9b9945a4119ada073 Mon Sep 17 00:00:00 2001
 From: Trevor Gamblin <tgamblin@baylibre.com>
 Date: Mon, 24 Aug 2026 17:54:21 +0000
 Subject: [PATCH] target/riscv: extract sfence_vma_allowed() from

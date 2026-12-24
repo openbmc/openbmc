@@ -44,9 +44,6 @@ inherit autotools update-alternatives ptest
 ALTERNATIVE_PRIORITY = "100"
 ALTERNATIVE:${PN} = "bunzip2 bzcat bzip2"
 
-#install binaries to bzip2-native under sysroot for replacement-native
-EXTRA_OECONF:append:class-native = " --bindir=${STAGING_BINDIR_NATIVE}/${PN}"
-
 do_configure:prepend () {
     sed -i -e "s|%BZIP2_VERSION%|${PV}|" ${S}/configure.ac
 }
@@ -69,5 +66,4 @@ RDEPENDS:${PN}-ptest += "make bash"
 
 CVE_PRODUCT = "bzip:bzip2 bzip2:bzip2"
 
-PROVIDES:append:class-native = " bzip2-replacement-native"
 BBCLASSEXTEND = "native nativesdk"

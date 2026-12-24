@@ -1,7 +1,8 @@
-From dc40261464de1a1799704967906f5bd113b53793 Mon Sep 17 00:00:00 2001
+From b3877f34129a5059340c31b3518da22aa8616824 Mon Sep 17 00:00:00 2001
 From: Alexander Kanavin <alex.kanavin@gmail.com>
 Date: Mon, 9 Jan 2017 18:52:11 +0200
 Subject: [PATCH] Do not add an unsatisfiable dependency when building rpms in
+
  a short-circuited way.
 
 Upstream permits short-circuiting only for local testing; Yocto on the other
@@ -18,11 +19,11 @@ Signed-off-by: Sumanth Gavini <sumanth.gavini@windriver.com>
  1 file changed, 4 deletions(-)
 
 diff --git a/build/pack.cc b/build/pack.cc
-index 49c9d0a58..b1cda6d75 100644
+index 9045de391..b89b8f273 100644
 --- a/build/pack.cc
 +++ b/build/pack.cc
-@@ -805,10 +805,6 @@ static rpmRC packageBinary(rpmSpec spec, Package pkg, const char *cookie, int ch
-	headerPutBin(pkg->header, RPMTAG_SOURCESIGMD5, spec->sourcePkgId,16);
+@@ -800,10 +800,6 @@ static rpmRC packageBinary(rpmSpec spec, Package pkg, const char *cookie, int ch
+ 	headerPutBin(pkg->header, RPMTAG_SOURCESIGMD5, spec->sourcePkgId,16);
      }
  
 -    if (cheating) {

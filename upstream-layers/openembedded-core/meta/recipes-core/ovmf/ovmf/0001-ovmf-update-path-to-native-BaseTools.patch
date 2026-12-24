@@ -1,4 +1,4 @@
-From 7a517d144ead6a50baab6eaf7d6d763620243440 Mon Sep 17 00:00:00 2001
+From a024827c18c4b0fe66cf300be74796716d8fe302 Mon Sep 17 00:00:00 2001
 From: Ricardo Neri <ricardo.neri-calderon@linux.intel.com>
 Date: Thu, 9 Jun 2016 02:23:01 -0700
 Subject: [PATCH] ovmf: update path to native BaseTools

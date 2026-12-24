@@ -17,15 +17,12 @@ PE = "2"
 SRC_URI = "https://archive.mesa3d.org/mesa-${PV}.tar.xz \
            file://0001-meson-misdetects-64bit-atomics-on-mips-clang.patch \
            file://0001-freedreno-don-t-encode-build-path-into-binaries.patch \
-           file://0001-src-intel-compiler-jay-jay_ir.h-do-not-used-typed-en.patch \
            file://0001-src-util-u_math.c-do-not-use-arm-fpu-instructions-if.patch \
-           file://0001-addrlib-avoid-builtin_cpu_supports-for-avx2-detecti.patch \
-           file://0001-gallivm-adapt-for-JITLink-in-LLVM-23.patch \
            file://0001-meson-check-TLSDESC-support-with-a-shared-library.patch \
            "
 
-SRC_URI[sha256sum] = "bce5f7fbebb934373b86c999a064d52fb5065878dc57f287f95346648ec832e9"
-PV = "26.2.4"
+SRC_URI[sha256sum] = "4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961"
+PV = "26.3.1"
 
 UPSTREAM_CHECK_GITTAGREGEX = "mesa-(?P<pver>\d+(\.\d+)+)"
 
@@ -99,7 +96,7 @@ INHIBIT_DEFAULT_RUST_DEPS = "${@bb.utils.contains('PACKAGECONFIG', 'opencl', '',
 PACKAGECONFIG[egl] = "-Degl=enabled, -Degl=disabled"
 
 # "gbm" requires "opengl"
-PACKAGECONFIG[gbm] = "-Dgbm=enabled,-Dgbm=disabled"
+PACKAGECONFIG[gbm] = "-Dgbm=enabled,-Dgbm=disabled, libdrm"
 
 # "gles" requires "opengl"
 PACKAGECONFIG[gles] = "-Dgles1=enabled -Dgles2=enabled, -Dgles1=disabled -Dgles2=disabled"
@@ -164,7 +161,10 @@ VULKAN_DRIVERS .= "${@bb.utils.contains('PACKAGECONFIG', 'panfrost libclc', ',pa
 VULKAN_DRIVERS .= "${@bb.utils.contains('PACKAGECONFIG', 'gallium-llvm', '${VULKAN_DRIVERS_SWRAST}', '', d)}"
 VULKAN_DRIVERS .= "${@bb.utils.contains('PACKAGECONFIG', 'virtio', '${VULKAN_DRIVERS_VIRTIO}', '', d)}"
 
-PACKAGECONFIG[vulkan] = "-Dvulkan-drivers=${@strip_comma('${VULKAN_DRIVERS}')}, -Dvulkan-drivers='',glslang-native vulkan-loader vulkan-headers libdrm"
+VULKAN_DEPS = "glslang-native vulkan-loader vulkan-headers libdrm"
+VULKAN_DEPS += "${@bb.utils.contains('PACKAGECONFIG', 'virtio', 'venus-protocol', '', d)}"
+
+PACKAGECONFIG[vulkan] = "-Dvulkan-drivers=${@strip_comma('${VULKAN_DRIVERS}')}, -Dvulkan-drivers='',${VULKAN_DEPS}"
 PACKAGECONFIG[vulkan-beta] = "-Dvulkan-beta=true,-Dvulkan-beta=false"
 
 # mesa development and testing tools support, per driver
@@ -236,6 +236,9 @@ PACKAGECONFIG[video-codecs] = "-Dvideo-codecs=${VIDEO_CODECS}, -Dvideo-codecs=''
 
 PACKAGECONFIG[teflon] = "-Dteflon=true, -Dteflon=false"
 
+# ExecuTorch backend for NPU drivers, provided by meta-python-ai.
+PACKAGECONFIG[torx] = "-Dtorx=true, -Dtorx=false, executorch"
+
 # llvmpipe is slow if compiled with -fomit-frame-pointer (e.g. -O2)
 FULL_OPTIMIZATION:append = " -fno-omit-frame-pointer"
 
@@ -255,6 +258,7 @@ RPROVIDES:libgles2-mesa += "libgles3-mesa"
 RPROVIDES:libgles2-mesa-dev += "libgles3-mesa-dev"
 
 RDEPENDS:libopencl-mesa += "${@bb.utils.contains('PACKAGECONFIG', 'opencl', 'mesa-libclc', '', d)}"
+RDEPENDS:python3-torx += "${@bb.utils.contains('PACKAGECONFIG', 'torx', 'libtorx python3-ctypes', '', d)}"
 
 PACKAGES =+ "libegl-mesa libegl-mesa-dev \
              libgallium \
@@ -266,6 +270,7 @@ PACKAGES =+ "libegl-mesa libegl-mesa-dev \
              libgles2-mesa libgles2-mesa-dev \
              libopencl-mesa \
              libteflon \
+             libtorx python3-torx \
              mesa-megadriver mesa-vulkan-drivers \
              mesa-tools \
             "
@@ -284,7 +289,7 @@ python __anonymous() {
         fullp = mlprefix + p + "-mesa" + suffix
         d.appendVar("RRECOMMENDS:" + fullp, " ${MLPREFIX}mesa-megadriver" + suffix)
 
-    d.setVar("DEBIAN_NOAUTONAME:%slibopencl-mesa%s" % (mlprefix, suffix), "1")
+    d.setVar("DEBIAN_NOAUTONAME:%slibopencl-mesa%s" % (mlprefix, suffix), True)
 
     if 'glvnd' in pkgconfig:
         for p in ("libegl", "libglx"):
@@ -299,7 +304,7 @@ python __anonymous() {
                 continue
             fullp = mlprefix + p[1] + "-mesa" + suffix
             pkgs = " " + " ".join(mlprefix + x + suffix for x in p[1:])
-            d.setVar("DEBIAN_NOAUTONAME:" + fullp, "1")
+            d.setVar("DEBIAN_NOAUTONAME:" + fullp, True)
             d.appendVar("RREPLACES:" + fullp, pkgs)
             d.appendVar("RPROVIDES:" + fullp, pkgs)
             d.appendVar("RCONFLICTS:" + fullp, pkgs)
@@ -307,7 +312,7 @@ python __anonymous() {
             # For -dev, the first element is both the Debian and original name
             fullp = mlprefix + p[1] + "-mesa-dev" + suffix
             pkgs = " " + mlprefix + p[1] + "-dev" + suffix
-            d.setVar("DEBIAN_NOAUTONAME:" + fullp, "1")
+            d.setVar("DEBIAN_NOAUTONAME:" + fullp, True)
             d.appendVar("RREPLACES:" + fullp, pkgs)
             d.appendVar("RPROVIDES:" + fullp, pkgs)
             d.appendVar("RCONFLICTS:" + fullp, pkgs)
@@ -359,15 +364,20 @@ FILES:libglapi-dev = "${libdir}/libglapi.*"
 FILES:libgles1-mesa-dev = "${libdir}/libGLESv1*.* ${includedir}/GLES ${libdir}/pkgconfig/glesv1*.pc"
 FILES:libgles2-mesa-dev = "${libdir}/libGLESv2.* ${includedir}/GLES2 ${includedir}/GLES3 ${libdir}/pkgconfig/glesv2.pc"
 FILES:libteflon = "${libdir}/libteflon.so"
+FILES:libtorx = "${libdir}/libtorx.so"
+FILES:python3-torx = "${PYTHON_SITEPACKAGES_DIR}/torx"
 # catch all to get all the tools and data
 FILES:${PN}-tools = "${bindir} ${datadir}"
-ALLOW_EMPTY:${PN}-tools = "1"
+ALLOW_EMPTY:${PN}-tools = True
 
 # All DRI drivers are symlinks to libdril_dri.so
 INSANE_SKIP:${MLPREFIX}mesa-megadriver += "dev-so"
 
 # OpenCL ICDs package also ship correspondig .so files, there is no -dev package
 INSANE_SKIP:libopencl-mesa += "dev-so"
+
+# Rusticl is written in Rust, see cargo_common.bbclass about the 32-bit time API
+INSANE_SKIP:append = "${@bb.utils.contains('PACKAGECONFIG', 'opencl', ' 32bit-time', '', d)}"
 
 # Fix upgrade path from mesa to mesa-megadriver
 RREPLACES:mesa-megadriver = "mesa"

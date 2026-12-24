@@ -1,4 +1,4 @@
-From c41b9b46ab9ada1c3a3e0d63ef1a0535a3c92457 Mon Sep 17 00:00:00 2001
+From ee1792913173bbd7e45d51233d7524575056433f Mon Sep 17 00:00:00 2001
 From: Ross Burton <ross.burton@intel.com>
 Date: Fri, 11 Mar 2016 15:35:55 +0000
 Subject: [PATCH] glib-2.0: relocate the GIO module directory for native builds
@@ -21,10 +21,10 @@ Signed-off-by: Peter Marko <peter.marko@siemens.com>
  1 file changed, 18 insertions(+)
 
 diff --git a/gio/giomodule.c b/gio/giomodule.c
-index 7311775..abc2c79 100644
+index 4d09fe5..0b693d6 100644
 --- a/gio/giomodule.c
 +++ b/gio/giomodule.c
-@@ -1312,6 +1312,24 @@ get_gio_module_dir (void)
+@@ -1313,6 +1313,24 @@ get_gio_module_dir (void)
        module_dir = get_gio_module_dir_darwin ();
  #else
        module_dir = g_strdup (GIO_MODULE_DIR);

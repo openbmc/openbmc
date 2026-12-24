@@ -15,16 +15,19 @@ QB_OPT_APPEND:append = " -semihosting-config enable=on"
 
 # picolibc comes with a set of linker scripts, set the file
 # according to the architecture being built.
-PICOLIBC_LINKERSCRIPT:qemuarm64 = "aarch64.ld"
-PICOLIBC_LINKERSCRIPT:qemuarm = "arm.ld"
-PICOLIBC_LINKERSCRIPT:qemuriscv32 = "riscv.ld"
-PICOLIBC_LINKERSCRIPT:qemuriscv64 = "riscv.ld"
+PICOLIBC_LINKERSCRIPT:qemuarm64 = "${S}/hello-world/aarch64.ld"
+PICOLIBC_LINKERSCRIPT:qemuriscv32 = "${S}/hello-world/riscv.ld"
+PICOLIBC_LINKERSCRIPT:qemuriscv64 = "${S}/hello-world/riscv.ld"
+# Upstream's arm.ld is laid out for Cortex-M boards, not the QEMU "virt"
+# board used by qemuarm, so use our own memory layout instead.
+SRC_URI += "file://qemuarm-virt.ld"
+PICOLIBC_LINKERSCRIPT:qemuarm = "${UNPACKDIR}/qemuarm-virt.ld"
 
 # Simple compile function that manually exemplifies usage; as noted,
 # use a custom linker script, the GCC specs provided by picolibc
 # and semihost to be able to test via QEMU's monitor
 do_compile(){
-    ${CC} ${CFLAGS} ${LDFLAGS} --verbose -T${S}/hello-world/${PICOLIBC_LINKERSCRIPT} -specs=picolibc.specs --oslib=semihost -o ${BAREMETAL_BINNAME}.elf ${S}/hello-world/hello-world.c
+    ${CC} ${CFLAGS} ${LDFLAGS} --verbose -T${PICOLIBC_LINKERSCRIPT} -specs=picolibc.specs --oslib=semihost -o ${BAREMETAL_BINNAME}.elf ${S}/hello-world/hello-world.c
     ${OBJCOPY} -O binary ${BAREMETAL_BINNAME}.elf ${BAREMETAL_BINNAME}.bin
 }
 

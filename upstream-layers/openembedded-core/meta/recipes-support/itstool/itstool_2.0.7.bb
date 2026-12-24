@@ -14,7 +14,7 @@ inherit autotools python3native
 
 DEPENDS = "python3-lxml-native"
 
-SRC_URI = "http://files.itstool.org/${BPN}/${BPN}-${PV}.tar.bz2 \
+SRC_URI = "https://files.itstool.org/${BPN}/${BPN}-${PV}.tar.bz2 \
            file://0001-Fix-insufficiently-quoted-regular-expressions.patch \
            file://0002-Switch-from-libxml2-to-lxml.patch \
            file://0003-Fix-element-check.patch \

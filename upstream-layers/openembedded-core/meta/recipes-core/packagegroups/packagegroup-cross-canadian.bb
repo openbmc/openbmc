@@ -3,7 +3,7 @@ PN = "packagegroup-cross-canadian-${MACHINE}"
 
 inherit cross-canadian packagegroup
 
-PACKAGEGROUP_DISABLE_COMPLEMENTARY = "1"
+PACKAGEGROUP_DISABLE_COMPLEMENTARY = True
 
 # Use indirection to stop these being expanded prematurely
 BINUTILS = "binutils-cross-canadian-${TRANSLATED_TARGET_ARCH}"

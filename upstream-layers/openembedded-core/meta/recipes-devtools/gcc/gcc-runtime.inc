@@ -171,7 +171,7 @@ do_install:append:class-target () {
 	chown -R root:root ${D}
 }
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 DEPENDS = "virtual/cross-cc virtual/cross-c++ ${MLPREFIX}libgcc virtual/${MLPREFIX}libc"
 DEPENDS:class-nativesdk = "virtual/nativesdk-cross-cc virtual/nativesdk-cross-c++ ${MLPREFIX}libgcc virtual/${MLPREFIX}libc"
 PROVIDES = "virtual/${MLPREFIX}compilerlibs"
@@ -311,8 +311,8 @@ do_check[prefuncs] += "extend_recipe_sysroot"
 do_check[vardepsexclude] += "extend_recipe_sysroot"
 do_check[prefuncs] += "check_prepare"
 do_check[dirs] = "${WORKDIR}/dejagnu ${B}"
-do_check[nostamp] = "1"
-do_check[network] = "1"
+do_check[nostamp] = True
+do_check[network] = True
 do_check() {
     export DEJAGNU="${WORKDIR}/dejagnu/site.exp"
 

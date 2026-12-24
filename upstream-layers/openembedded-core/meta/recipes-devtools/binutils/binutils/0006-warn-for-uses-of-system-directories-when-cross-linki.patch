@@ -271,10 +271,10 @@ index 158abb6dd8f..7ac3c0d9340 100644
  };
  
  #define OPTION_COUNT ARRAY_SIZE (ld_options)
-@@ -1838,6 +1846,13 @@ parse_args (unsigned argc, char **argv)
- 
+@@ -1839,6 +1847,14 @@ parse_args (unsigned argc, char **argv)
  	case OPTION_PRINT_MAP_LOCALS:
  	  config.print_map_locals = true;
+ 	  break;
 +
 +	case OPTION_NO_POISON_SYSTEM_DIRECTORIES:
 +	  command_line.poison_system_directories = false;
@@ -282,8 +282,9 @@ index 158abb6dd8f..7ac3c0d9340 100644
 +
 +	case OPTION_ERROR_POISON_SYSTEM_DIRECTORIES:
 +	  command_line.error_poison_system_directories = true;
- 	  break;
++	  break;
  
  	case OPTION_DEPENDENCY_FILE:
+ 	  config.dependency_file = optarg;
 --
 2.49.0

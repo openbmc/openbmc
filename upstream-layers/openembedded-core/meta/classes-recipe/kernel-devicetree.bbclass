@@ -8,7 +8,7 @@
 python () {
     if not bb.data.inherits_class('nopackages', d):
         d.appendVar("PACKAGES", " ${KERNEL_PACKAGE_NAME}-devicetree")
-        if d.getVar('KERNEL_DEVICETREE_BUNDLE') == '1':
+        if bb.utils.to_boolean(d.getVar('KERNEL_DEVICETREE_BUNDLE'), False):
             d.appendVar("PACKAGES", " ${KERNEL_PACKAGE_NAME}-image-zimage-bundle")
 }
 
@@ -21,7 +21,7 @@ FILES:${KERNEL_PACKAGE_NAME}-devicetree = " \
 FILES:${KERNEL_PACKAGE_NAME}-image-zimage-bundle = "/${KERNEL_IMAGEDEST}/zImage-*.dtb.bin"
 
 # Generate kernel+devicetree bundle
-KERNEL_DEVICETREE_BUNDLE ?= "0"
+KERNEL_DEVICETREE_BUNDLE ?= False
 
 # dtc flags passed via DTC_FLAGS env variable
 KERNEL_DTC_FLAGS ?= ""
@@ -45,7 +45,7 @@ get_real_dtb_path_in_kernel () {
 }
 
 kernel_do_configure:append() {
-	if [ "${KERNEL_DEVICETREE_BUNDLE}" = "1" ]; then
+	if [ "${@bb.utils.to_boolean(d.getVar('KERNEL_DEVICETREE_BUNDLE'), False)}" = "True" ]; then
 		if echo ${KERNEL_IMAGETYPE_FOR_MAKE} | grep -q 'zImage'; then
 			case "${ARCH}" in
 				"arm")
@@ -73,7 +73,7 @@ kernel_do_compile:append() {
 
 	for dtbf in ${KERNEL_DEVICETREE}; do
 		dtb=`normalize_dtb "$dtbf"`
-		oe_runmake $dtb CC="${KERNEL_CC} $cc_extra " LD="${KERNEL_LD}" OBJCOPY="${KERNEL_OBJCOPY}" STRIP="${KERNEL_STRIP}" ${KERNEL_EXTRA_ARGS}
+		oe_runmake $dtb ${KERNEL_TOOLCHAIN_ARGS} ${KERNEL_EXTRA_ARGS}
 	done
 }
 
@@ -82,7 +82,7 @@ kernel_do_install:append() {
 	for dtbf in ${KERNEL_DEVICETREE}; do
 		dtb=`normalize_dtb "$dtbf"`
 		dtb_path=`get_real_dtb_path_in_kernel "$dtb"`
-		if "${@'false' if oe.types.boolean(d.getVar('KERNEL_DTBVENDORED')) else 'true'}"; then
+		if "${@'false' if d.getBool('KERNEL_DTBVENDORED') else 'true'}"; then
 			dtb_ext=${dtb##*.}
 			dtb_base_name=`basename $dtb .$dtb_ext`
 			dtb=$dtb_base_name.$dtb_ext
@@ -97,7 +97,7 @@ kernel_do_deploy:append() {
 		dtb_ext=${dtb##*.}
 		dtb_base_name=`basename $dtb .$dtb_ext`
 		install -d $deployDir
-		if "${@'false' if oe.types.boolean(d.getVar('KERNEL_DTBVENDORED')) else 'true'}"; then
+		if "${@'false' if d.getBool('KERNEL_DTBVENDORED') else 'true'}"; then
 			dtb=$dtb_base_name.$dtb_ext
 		fi
 		install -m 0644 ${D}/${KERNEL_DTBDEST}/$dtb $deployDir/$dtb_base_name.$dtb_ext
@@ -108,7 +108,7 @@ kernel_do_deploy:append() {
 			ln -sf $dtb_base_name.$dtb_ext $deployDir/$dtb_base_name-${KERNEL_DTB_LINK_NAME}.$dtb_ext
 		fi
 		for type in ${KERNEL_IMAGETYPE_FOR_MAKE}; do
-			if [ "$type" = "zImage" ] && [ "${KERNEL_DEVICETREE_BUNDLE}" = "1" ]; then
+			if [ "$type" = "zImage" ] && [ "${@bb.utils.to_boolean(d.getVar('KERNEL_DEVICETREE_BUNDLE'), False)}" = "True" ]; then
 				cat ${D}/${KERNEL_IMAGEDEST}/$type \
 					$deployDir/$dtb_base_name.$dtb_ext \
 					> $deployDir/$type-$dtb_base_name.$dtb_ext${KERNEL_DTB_BIN_EXT}

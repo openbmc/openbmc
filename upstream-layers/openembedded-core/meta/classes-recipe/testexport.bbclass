@@ -9,7 +9,7 @@
 # - First build an image. i.e. core-image-sato
 # - Add IMAGE_CLASSES += "testexport" in local.conf
 # - Then bitbake core-image-sato -c testexport. That will generate the directory structure
-#   to execute the runtime tests using runexported.py.
+#   to execute the runtime tests using scripts/oe-test.
 #
 # For more information on TEST_SUITES check testimage class.
 
@@ -26,14 +26,14 @@ TEST_SERVER_IP ?= ""
 
 require conf/testexport.conf
 
-TEST_EXPORT_SDK_ENABLED ?= "0"
+TEST_EXPORT_SDK_ENABLED ?= False
 
 TEST_EXPORT_DEPENDS = ""
-TEST_EXPORT_DEPENDS += "${@bb.utils.contains('TEST_EXPORT_SDK_ENABLED', '1', 'testexport-tarball:do_populate_sdk', '', d)}"
+TEST_EXPORT_DEPENDS += "${@'testexport-tarball:do_populate_sdk' if bb.utils.to_boolean(d.getVar('TEST_EXPORT_SDK_ENABLED'), False) else ''}"
 TEST_EXPORT_LOCK = "${TMPDIR}/testimage.lock"
 
 addtask testexport
-do_testexport[nostamp] = "1"
+do_testexport[nostamp] = True
 do_testexport[depends] += "${TEST_EXPORT_DEPENDS} ${TESTIMAGEDEPENDS}"
 do_testexport[lockfiles] += "${TEST_EXPORT_LOCK}"
 
@@ -85,7 +85,7 @@ def copy_needed_files(d, tc):
     from oeqa.core.utils.test import getSuiteCasesFiles
 
     export_path = d.getVar('TEST_EXPORT_DIR')
-    bitbake_path = d.getVar('BITBAKEPATH')
+    bitbake_path = d.getVar('BITBAKEDIR')
     corebase_path = d.getVar('COREBASE')
     bblayers = d.getVar('BBLAYERS').split()
 
@@ -93,10 +93,10 @@ def copy_needed_files(d, tc):
     oe.path.remove(export_path)
     bb.utils.mkdirhier(os.path.join(export_path, 'lib', 'oeqa'))
 
-    # The source of files to copy are relative to 'BITBAKEPATH' and 'COREBASE'
+    # The source of files to copy are relative to 'BITBAKEDIR' and 'COREBASE'
     # directory. The destination is relative to 'TEST_EXPORT_DIR'.
     # bitbake and core files/dirs first.
-    bitbake_files_to_copy = [os.path.join('..', 'lib')]
+    bitbake_files_to_copy = ['lib']
     for f in bitbake_files_to_copy:
         src = os.path.join(bitbake_path, f)
         dst = os.path.join(export_path, 'bitbake', f.split('/', 1)[-1])
@@ -164,7 +164,7 @@ def copy_needed_files(d, tc):
         testexport_create_tarball(d, "testexport_packages_%s.tar.gz" % d.getVar("MACHINE"), export_pkg_dir)
 
     # Copy SDK
-    if d.getVar("TEST_EXPORT_SDK_ENABLED") == "1":
+    if bb.utils.to_boolean(d.getVar("TEST_EXPORT_SDK_ENABLED"), False):
         sdk_deploy = d.getVar("SDK_DEPLOY")
         tarball_name = "%s.sh" % d.getVar("TEST_EXPORT_SDK_NAME")
         tarball_path = os.path.join(sdk_deploy, tarball_name)

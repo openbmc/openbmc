@@ -25,17 +25,21 @@ do_configure () {
 	:
 }
 
-NO32LIBS ??= "1"
-NO32LIBS:class-nativesdk = "1"
+NO32LIBS ??= True
+NO32LIBS:class-nativesdk = True
 
 PSEUDO_EXTRA_OPTS ?= "--enable-force-async --without-passwd-fallback --enable-epoll --enable-xattr"
 
 # Compile for the local machine arch...
 do_compile () {
 	if [ "${SITEINFO_BITS}" = "64" ]; then
-	  ${S}/configure ${PSEUDO_EXTRA_OPTS} --prefix=${prefix} --libdir=${prefix}/lib/pseudo/lib${SITEINFO_BITS} --with-sqlite-lib=${baselib} --with-sqlite=${STAGING_DIR_TARGET}${exec_prefix} --cflags="${CFLAGS}" --bits=${SITEINFO_BITS} --without-rpath
+	  ${S}/configure ${PSEUDO_EXTRA_OPTS} --prefix=${prefix} --libdir=${prefix}/lib/pseudo/lib${SITEINFO_BITS} \
+	    --with-sqlite-lib=${baselib} --with-sqlite=${STAGING_DIR_TARGET}${exec_prefix} --cflags="${CFLAGS}" \
+	    --bits=${SITEINFO_BITS} --without-rpath --target=${TARGET_SYS}
 	else
-	  ${S}/configure ${PSEUDO_EXTRA_OPTS} --prefix=${prefix} --libdir=${prefix}/lib/pseudo/lib --with-sqlite-lib=${baselib} --with-sqlite=${STAGING_DIR_TARGET}${exec_prefix} --cflags="${CFLAGS}" --bits=${SITEINFO_BITS} --without-rpath
+	  ${S}/configure ${PSEUDO_EXTRA_OPTS} --prefix=${prefix} --libdir=${prefix}/lib/pseudo/lib \
+	    --with-sqlite-lib=${baselib} --with-sqlite=${STAGING_DIR_TARGET}${exec_prefix} --cflags="${CFLAGS}" \
+	    --bits=${SITEINFO_BITS} --without-rpath --target=${TARGET_SYS}
 	fi
 	oe_runmake ${MAKEOPTS}
 }
@@ -45,10 +49,10 @@ maybe_make32() {
 	# We probably don't need to build 32-bit binaries.
 	make32=false
 	if [ "${SITEINFO_BITS}" = "64" ]; then
-		case "${NO32LIBS}" in
-		0)	make32=true
+		case "${@bb.utils.to_boolean(d.getVar('NO32LIBS') or None)}" in
+		False)	make32=true
 			;;
-		1)	make32=false
+		True)	make32=false
 			;;
 		*)	# If unset, build 32-bit if we think we can.
 			if [ -e "/usr/include/gnu/stubs-32.h" ]; then
@@ -65,7 +69,7 @@ maybe_make32() {
 		fi
 	else
 		bbnote "Building/installing only 64-bit libpseudo.so for ${PN}."
-		bbnote "If you need to run 32-bit executables, ensure that NO32LIBS is set to 0."
+		bbnote "If you need to run 32-bit executables, ensure that NO32LIBS is set to False."
 	fi
 }
 maybe_make32[vardepsexclude] = "SITEINFO_BITS"

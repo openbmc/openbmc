@@ -36,7 +36,7 @@ class KernelModuleTest(OERuntimeTestCase):
     @OEHasPackage(['gcc'])
     def test_kernel_module(self):
         cmds = [
-            'cd /usr/src/kernel && make scripts prepare',
+            'cd /usr/src/kernel && make modules_prepare',
             'cd /tmp && make',
             'cd /tmp && insmod hellomod.ko',
             'lsmod | grep hellomod',

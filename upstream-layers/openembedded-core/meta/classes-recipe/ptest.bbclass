@@ -18,17 +18,17 @@ EXTRA_OEMAKE:prepend:task-install-ptest-base = "${PTEST_PARALLEL_MAKEINST} "
 
 FILES:${PN}-ptest += "${PTEST_PATH}"
 SECTION:${PN}-ptest = "devel"
-ALLOW_EMPTY:${PN}-ptest = "1"
-PTEST_ENABLED = "${@bb.utils.contains('DISTRO_FEATURES', 'ptest', '1', '0', d)}"
-PTEST_ENABLED:class-native = ""
-PTEST_ENABLED:class-nativesdk = ""
-PTEST_ENABLED:class-cross-canadian = ""
+ALLOW_EMPTY:${PN}-ptest = True
+PTEST_ENABLED = "${@bb.utils.contains('DISTRO_FEATURES', 'ptest', 'True', 'False', d)}"
+PTEST_ENABLED:class-native = False
+PTEST_ENABLED:class-nativesdk = False
+PTEST_ENABLED:class-cross-canadian = False
 RDEPENDS:${PN}-ptest += "${PN}"
 RDEPENDS:${PN}-ptest:class-native = ""
 RDEPENDS:${PN}-ptest:class-nativesdk = ""
 RRECOMMENDS:${PN}-ptest += "ptest-runner"
 
-PACKAGES =+ "${@bb.utils.contains('PTEST_ENABLED', '1', '${PN}-ptest', '', d)}"
+PACKAGES =+ "${@'${PN}-ptest' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
 require conf/distro/include/ptest-packagelists.inc
 
@@ -92,7 +92,7 @@ PTEST_BINDIR_PKGD_PATH = "${PKGD}${PTEST_PATH}/bin"
 # aforementioned function will update the ALTERNATIVE_LINK_NAME flag. Append is
 # used here to make this function to run as late as possible.
 PACKAGE_PREPROCESS_FUNCS:append = "${@bb.utils.contains('PTEST_BINDIR', '1', \
-                                    bb.utils.contains('PTEST_ENABLED', '1', ' ptest_update_alternatives', '', d), '', d)}"
+                                    ' ptest_update_alternatives' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else '', '', d)}"
 
 python ptest_update_alternatives() {
     """
@@ -129,11 +129,11 @@ addtask install_ptest_base   after do_install   before do_package do_populate_sy
 
 python () {
     if not bb.data.inherits_class('native', d) and not bb.data.inherits_class('cross', d):
-        d.setVarFlag('do_install_ptest_base', 'fakeroot', '1')
+        d.setVarFlag('do_install_ptest_base', 'fakeroot', True)
         d.setVarFlag('do_install_ptest_base', 'umask', '022')
 
     # Remove all '*ptest_base' tasks when ptest is not enabled
-    if not(d.getVar('PTEST_ENABLED') == "1"):
+    if not bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False):
         for i in ['do_configure_ptest_base', 'do_compile_ptest_base', 'do_install_ptest_base']:
             bb.build.deltask(i, d)
 }
@@ -142,7 +142,7 @@ QARECIPETEST[missing-ptest] = "package_qa_check_missing_ptest"
 def package_qa_check_missing_ptest(pn, d):
     # This checks that ptest package is actually included
     # in standard oe-core ptest images - only for oe-core recipes
-    if not 'meta/recipes' in d.getVar('FILE') or not(d.getVar('PTEST_ENABLED') == "1"):
+    if not 'meta/recipes' in d.getVar('FILE') or not bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False):
         return
 
     enabled_ptests = " ".join([d.getVar('PTESTS_FAST'), d.getVar('PTESTS_SLOW'), d.getVar('PTESTS_PROBLEMS')]).split()

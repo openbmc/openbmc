@@ -168,12 +168,12 @@ python check_sanity_eventhandler() {
         sanity_data = bb.data.createCopy(e.data)
         oe.sanity.check_sanity(sanity_data)
         if e.generateevents:
-            sanity_data.setVar("SANITY_USE_EVENTS", "1")
+            sanity_data.setVar("SANITY_USE_EVENTS", True)
         bb.event.fire(bb.event.SanityCheckPassed(), e.data)
     elif bb.event.getName(e) == "NetworkTest":
         sanity_data = bb.data.createCopy(e.data)
         if e.generateevents:
-            sanity_data.setVar("SANITY_USE_EVENTS", "1")
+            sanity_data.setVar("SANITY_USE_EVENTS", True)
         bb.event.fire(bb.event.NetworkTestFailed() if oe.sanity.check_connectivity(sanity_data) else bb.event.NetworkTestPassed(), e.data)
 
     return

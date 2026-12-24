@@ -20,6 +20,6 @@ S = "${UNPACKDIR}/XML-SAX-Base-${PV}"
 
 inherit cpan ptest-perl
 
-RDEPENDS:${PN}-ptest += "perl-module-test perl-module-test-more"
+RDEPENDS:${PN}-ptest += "perl-module-base perl-module-test perl-module-test-more"
 
 BBCLASSEXTEND = "native nativesdk"

@@ -7,7 +7,7 @@ LOCALEBASEPN = "${MLPREFIX}glibc"
 
 # Do not inhibit default deps, do_package requires binutils/gcc for
 # objcopy/gcc-nm and glibc-locale depends on virtual/libc directly.
-INHIBIT_DEFAULT_DEPS = ""
+INHIBIT_DEFAULT_DEPS = False
 
 # Binary locales are generated at build time if ENABLE_BINARY_LOCALE_GENERATION
 # is set. The idea is to avoid running localedef on the target (at first boot)
@@ -15,8 +15,8 @@ INHIBIT_DEFAULT_DEPS = ""
 # killer which used to effectively break i18n on machines with < 128MB RAM.
 
 # default to disabled
-ENABLE_BINARY_LOCALE_GENERATION ?= "0"
-ENABLE_BINARY_LOCALE_GENERATION:pn-nativesdk-glibc-locale = "1"
+ENABLE_BINARY_LOCALE_GENERATION ?= False
+ENABLE_BINARY_LOCALE_GENERATION:pn-nativesdk-glibc-locale = True
 
 #enable locale generation on these arches
 # BINARY_LOCALE_ARCHES is a space separated list of regular expressions
@@ -24,7 +24,7 @@ BINARY_LOCALE_ARCHES ?= "arc arm.* aarch64 i[3-6]86 x86_64 powerpc mips mips64 r
 
 # set "1" to use cross-localedef for locale generation
 # set "0" for qemu emulation of native localedef for locale generation
-LOCALE_GENERATION_WITH_CROSS-LOCALEDEF = "1"
+LOCALE_GENERATION_WITH_CROSS-LOCALEDEF = True
 
 PROVIDES = "virtual/libc-locale"
 
@@ -35,22 +35,22 @@ PACKAGES_DYNAMIC = "^locale-base-.* \
                     ^${MLPREFIX}glibc-gconv$"
 
 # Create a glibc-binaries package
-ALLOW_EMPTY:${BPN}-binaries = "1"
+ALLOW_EMPTY:${BPN}-binaries = True
 PACKAGES += "${BPN}-binaries"
 RRECOMMENDS:${BPN}-binaries =  "${@" ".join([p for p in d.getVar('PACKAGES').split() if p.find("glibc-binary-") != -1])}"
 
 # Create a glibc-charmaps package
-ALLOW_EMPTY:${BPN}-charmaps = "1"
+ALLOW_EMPTY:${BPN}-charmaps = True
 PACKAGES += "${BPN}-charmaps"
 RRECOMMENDS:${BPN}-charmaps =  "${@" ".join([p for p in d.getVar('PACKAGES').split() if p.find("glibc-charmap-") != -1])}"
 
 # Create a glibc-gconvs package
-ALLOW_EMPTY:${BPN}-gconvs = "1"
+ALLOW_EMPTY:${BPN}-gconvs = True
 PACKAGES += "${BPN}-gconvs"
 RRECOMMENDS:${BPN}-gconvs =  "${@" ".join([p for p in d.getVar('PACKAGES').split() if p.find("glibc-gconv-") != -1])}"
 
 # Create a glibc-localedatas package
-ALLOW_EMPTY:${BPN}-localedatas = "1"
+ALLOW_EMPTY:${BPN}-localedatas = True
 PACKAGES += "${BPN}-localedatas"
 RRECOMMENDS:${BPN}-localedatas =  "${@" ".join([p for p in d.getVar('PACKAGES').split() if p.find("glibc-localedata-") != -1])}"
 

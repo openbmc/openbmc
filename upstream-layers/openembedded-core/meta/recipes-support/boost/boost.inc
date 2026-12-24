@@ -18,7 +18,6 @@ BOOST_LIBS = "\
 	atomic \
 	charconv \
 	chrono \
-	container \
 	context \
 	contract \
 	coroutine \
@@ -99,7 +98,7 @@ FILES:${PN}-staticdev = "${libdir}/libboost_*.a"
 # "boost" is a metapackage which pulls in all boost librabries
 PACKAGES += "${PN}"
 FILES:${PN} = ""
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 RRECOMMENDS:${PN} += "${BOOST_PACKAGES}"
 RRECOMMENDS:${PN}:class-native = ""
 
@@ -148,12 +147,14 @@ BJAM_TOOLS   = "--ignore-site-config \
 		"
 
 # use PARALLEL_MAKE to speed up the build
+# pch=off: precompiled headers break cross builds
 BOOST_PARALLEL_MAKE = "${@oe.utils.parallel_make_argument(d, '-j%d')}"
 BJAM_OPTS    = '${BOOST_PARALLEL_MAKE} -d+2 -q \
 		${BJAM_TOOLS} \
 		-sBOOST_BUILD_USER_CONFIG=${WORKDIR}/user-config.jam \
 		${PACKAGECONFIG_CONFARGS} \
 		--build-dir=${B} \
+		pch=off \
 		${BJAM_EXTRA}'
 
 # Native compilation of bzip2 isn't working
@@ -177,7 +178,7 @@ do_configure() {
 	# If we want Python then we need to tell Boost *exactly* where to find it
 	if ${@bb.utils.contains('BOOST_LIBS', 'python', 'true', 'false', d)}; then
 		if ${@bb.utils.contains('PACKAGECONFIG', 'numpy', 'true', 'false', d)}; then
-                        # Use the python-numpy-include feature patched in to boost-build-native
+                        # Use the python-numpy-include feature of b2
 			ENABLE_NUMPY="<python-numpy-include>${STAGING_LIBDIR}/${PYTHON_DIR}/site-packages/numpy/_core/include"
 		fi
 		echo "using python : ${PYTHON_BASEVERSION} : ${STAGING_DIR_NATIVE}${bindir}/python3-native/python3 : ${STAGING_DIR_HOST}${includedir}/${PYTHON_DIR}${PYTHON_ABI} : ${STAGING_DIR_HOST}${libdir}/${PYTHON_DIR} : ${ENABLE_NUMPY} ;" >> ${WORKDIR}/user-config.jam

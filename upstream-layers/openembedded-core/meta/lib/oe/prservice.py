@@ -32,7 +32,7 @@ def prserv_dump_db(d):
     opt_version = d.getVar('PRSERV_DUMPOPT_VERSION')
     opt_pkgarch = d.getVar('PRSERV_DUMPOPT_PKGARCH')
     opt_checksum = d.getVar('PRSERV_DUMPOPT_CHECKSUM')
-    opt_col = ("1" == d.getVar('PRSERV_DUMPOPT_COL'))
+    opt_col = bb.utils.to_boolean(d.getVar('PRSERV_DUMPOPT_COL'), False)
     d = conn.export(opt_version, opt_pkgarch, opt_checksum, opt_col)
     conn.close()
     return d

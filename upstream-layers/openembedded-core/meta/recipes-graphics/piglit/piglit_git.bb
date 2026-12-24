@@ -12,11 +12,10 @@ SRC_URI = "git://gitlab.freedesktop.org/mesa/piglit.git;protocol=https;branch=ma
            file://0001-CMakeLists.txt-do-not-obtain-wayland-scanner-path-fr.patch \
            file://0001-tests-no_error.py-modify-_command-and-not-command.patch \
            file://0001-tests-serializer-reproducible_mtime-should-be-an-int.patch \
-           file://0001-shader_runner-Keep-strchr-result-const.patch \
            "
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
-SRCREV = "f73c2b554e565d6ee3fa2a331c60236141a73768"
+SRCREV = "21277332cb4f49e21764e3ca661377b16a49bbd5"
 # (when PV goes above 1.0 remove the trailing r)
 PV = "1.0+gitr"
 
@@ -56,8 +55,8 @@ do_configure:prepend() {
 
 # Forcibly strip because Piglit is *huge*, and don't bother trying to split/strip the result.
 OECMAKE_TARGET_INSTALL = "install/strip"
-INHIBIT_PACKAGE_STRIP = "1"
-INHIBIT_PACKAGE_DEBUG_SPLIT = "1"
+INHIBIT_PACKAGE_STRIP = True
+INHIBIT_PACKAGE_DEBUG_SPLIT = True
 
 RDEPENDS:${PN} = "waffle waffle-bin python3 python3-mako python3-json \
 	python3-misc \
@@ -73,4 +72,4 @@ INSANE_SKIP:${PN} += "dev-so already-stripped"
 SYSROOT_DIRS:remove = "${libdir}"
 
 # Can't be built with ccache
-CCACHE_DISABLE = "1"
+CCACHE_DISABLE = True

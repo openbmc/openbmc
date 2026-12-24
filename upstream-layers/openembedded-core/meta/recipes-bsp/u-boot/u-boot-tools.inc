@@ -56,14 +56,18 @@ do_install () {
 	install -m 0755 tools/fit_check_sign ${D}${bindir}/uboot-fit_check_sign
 	ln -sf uboot-fit_check_sign ${D}${bindir}/fit_check_sign
 
+	# fdt_add_pubkey
+	install -m 0755 tools/fdt_add_pubkey ${D}${bindir}/uboot-fdt_add_pubkey
+	ln -sf uboot-fdt_add_pubkey ${D}${bindir}/fdt_add_pubkey
+
 	# mkeficapsule
 	install -m 0755 tools/mkeficapsule ${D}${bindir}/uboot-mkeficapsule
 	ln -sf uboot-mkeficapsule ${D}${bindir}/mkeficapsule
 }
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 FILES:${PN} = ""
-FILES:${PN}-mkimage = "${bindir}/uboot-mkimage ${bindir}/mkimage ${bindir}/uboot-dumpimage ${bindir}/dumpimage ${bindir}/uboot-fit_check_sign ${bindir}/fit_check_sign"
+FILES:${PN}-mkimage = "${bindir}/uboot-mkimage ${bindir}/mkimage ${bindir}/uboot-dumpimage ${bindir}/dumpimage ${bindir}/uboot-fit_check_sign ${bindir}/fit_check_sign ${bindir}/uboot-fdt_add_pubkey ${bindir}/fdt_add_pubkey"
 FILES:${PN}-mkenvimage = "${bindir}/uboot-mkenvimage ${bindir}/mkenvimage"
 FILES:${PN}-mkeficapsule = "${bindir}/uboot-mkeficapsule ${bindir}/mkeficapsule"
 

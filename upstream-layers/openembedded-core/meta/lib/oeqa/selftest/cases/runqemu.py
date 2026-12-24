@@ -7,7 +7,7 @@
 import os
 import re
 import time
-import oe.types
+import oe.qemu
 from oeqa.core.decorator import OETestTag
 from oeqa.core.decorator.data import skipIfNotArch, skipIfNotMachine
 from oeqa.selftest.case import OESelftestTestCase
@@ -22,7 +22,7 @@ class RunqemuTests(OESelftestTestCase):
     deploy_dir_image = ''
 
     def setUpLocal(self):
-        super(RunqemuTests, self).setUpLocal()
+        super().setUpLocal()
         self.recipe = 'core-image-minimal'
         self.machine = self.td['MACHINE']
         self.image_link_name = get_bb_var('IMAGE_LINK_NAME', self.recipe)
@@ -34,7 +34,7 @@ class RunqemuTests(OESelftestTestCase):
             self.fstypes += " wic.vmdk wic.qcow2 wic.vdi wic.zst"
 
         self.cmd_common = "runqemu nographic snapshot"
-        kvm = oe.types.qemu_use_kvm(get_bb_var('QEMU_USE_KVM'), self.td["TARGET_ARCH"])
+        kvm = oe.qemu.qemu_use_kvm(get_bb_var('QEMU_USE_KVM'), self.td["TARGET_ARCH"])
         if kvm:
             self.cmd_common += " kvm"
 
@@ -187,7 +187,7 @@ class QemuTest(OESelftestTestCase):
 
     @classmethod
     def setUpClass(cls):
-        super(QemuTest, cls).setUpClass()
+        super().setUpClass()
         cls.recipe = 'core-image-minimal'
         cls.image_fstypes = "tar.zst"
 

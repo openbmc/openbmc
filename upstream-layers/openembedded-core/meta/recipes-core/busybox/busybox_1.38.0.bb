@@ -60,6 +60,18 @@ SRC_URI = "https://busybox.net/downloads/busybox-${PV}.tar.bz2;name=tarball \
            file://CVE-2025-60876.patch \
            file://CVE-2024-58251.patch \
            file://CVE-2026-38754.patch \
+           file://CVE-2026-136411.patch \
+           file://0001-testsuite-provide-good-reference-.zip-file.patch \
+           file://unzip_good.zip;unpack=0 \
+           file://CVE-2026-88830.patch \
+           file://CVE-2026-88832.patch \
+           file://CVE-2026-88839.patch \
+           file://CVE-2026-108119-01.patch \
+           file://CVE-2026-108119-02.patch \
+           file://CVE-2026-88831.patch \
+           file://CVE-2026-88840.patch \
+           file://CVE-2026-124742.patch \
+           file://CVE-2026-88834.patch \
            "
 SRC_URI:append:libc-musl = " file://musl.cfg"
 SRC_URI:append:x86-64 = " file://sha_accel.cfg"

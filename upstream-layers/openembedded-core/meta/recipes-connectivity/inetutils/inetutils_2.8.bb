@@ -18,6 +18,7 @@ SRC_URI = "${GNU_MIRROR}/inetutils/inetutils-${PV}.tar.gz \
            file://rsh.xinetd.inetutils \
            file://telnet.xinetd.inetutils \
            file://tftpd.xinetd.inetutils \
+           file://CVE-2026-95510.patch \
            "
 
 inherit autotools gettext update-alternatives texinfo
@@ -118,7 +119,7 @@ ${PN}-rsh ${PN}-rshd"
 # for them to avoid the confliction between the dbg package
 # of inetutils and netkit.
 PACKAGES =+ "${PN}-tftpd-dbg ${PN}-telnetd-dbg ${PN}-rshd-dbg"
-NOAUTOPACKAGEDEBUG = "1"
+NOAUTOPACKAGEDEBUG = True
 
 ALTERNATIVE_PRIORITY = "79"
 ALTERNATIVE:${PN} = "whois dnsdomainname"

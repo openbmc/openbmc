@@ -55,4 +55,4 @@ RPROVIDES:${PN} += "musl-glibc-compat"
 #
 COMPATIBLE_HOST = ".*-musl.*"
 
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True

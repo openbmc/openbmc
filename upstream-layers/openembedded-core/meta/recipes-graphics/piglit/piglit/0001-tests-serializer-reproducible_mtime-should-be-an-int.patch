@@ -1,8 +1,7 @@
-From 58a5bea55a5f7972462124e7a8f1b1971ad5483d Mon Sep 17 00:00:00 2001
+From 632210d1ee9bfe6fb784cbf449015361e94f1e63 Mon Sep 17 00:00:00 2001
 From: Ross Burton <ross.burton@arm.com>
 Date: Thu, 22 Oct 2026 14:09:08 +0100
 Subject: [PATCH] tests/serializer: reproducible_mtime should be an int
-X-ARM-No-Footer: NoDisclaimer
 
 The mtime argument is an integer not a string, so parse it with int().
 
@@ -28,6 +27,3 @@ index 5ee9a1578..f7fdadf43 100644
      with gzip.GzipFile(outfile, 'wb', mtime=reproducible_mtime) as f:
          tree.write(f, encoding='utf-8', xml_declaration=True)
  
--- 
-2.43.0
-

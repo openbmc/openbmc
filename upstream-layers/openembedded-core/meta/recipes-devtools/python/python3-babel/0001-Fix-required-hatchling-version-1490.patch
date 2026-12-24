@@ -1,0 +1,25 @@
+From b778b94e19ddda2d63717855e368ccf3127c6b5d Mon Sep 17 00:00:00 2001
+From: Nils Philippsen <nils@redhat.com>
+Date: Wed, 25 Nov 2026 16:04:23 +0100
+Subject: [PATCH] Fix required hatchling version (#1490)
+
+Previously, the hatchling build system would effectively be pinned to version 1.27.0 (technically, any 1.27.x would be allowed, but there was only ever .0).
+
+Upstream-Status: Backport [https://github.com/python-babel/babel/commit/b778b94e19ddda2d63717855e368ccf3127c6b5d]
+Signed-off-by: Nils Philippsen <nils@tiptoe.de>
+Signed-off-by: Tim Orling <tim.orling@konsulko.com>
+---
+ pyproject.toml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/pyproject.toml b/pyproject.toml
+index d873f86c0..a5453c6d1 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,5 +1,5 @@
+ [build-system]
+-requires = ["hatchling~=1.27.0"]  # Bump when no longer Python 3.9
++requires = ["hatchling~=1.27"]  # Bump when no longer Python 3.9
+ build-backend = "hatchling.build"
+ 
+ [project]

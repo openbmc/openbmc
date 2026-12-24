@@ -17,11 +17,10 @@ BASEURI ?= "${LLVM_HTTP}/llvm-project/releases/download/llvmorg-${PV}${VER_SUFFI
 UPSTREAM_CHECK_URI = "${LLVM_HTTP}/llvm-project/releases/"
 UPSTREAM_CHECK_REGEX = "releases/tag/llvmorg-?(?P<pver>\d+(\.\d+)+)"
 SOURCEDIR ?= "llvm-project-${PV}${VER_SUFFIX}.src"
-SRC_URI[sha256sum] = "fb50b1eac93ddeb3aa8dab4cfe324dff74f4a9c2bdee6160c9e36188f8d06a6e"
+SRC_URI[sha256sum] = "3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433"
 
 SRC_URI = "\
     ${BASEURI} \
-    file://0001-compiler-rt-Simplify-cross-compilation.-Don-t-use-na.patch \
     file://0002-llvm-allow-env-override-of-exe-and-libdir-path.patch \
     file://0003-clang-driver-Check-sysroot-for-ldso-path.patch \
     file://0005-clang-Prepend-trailing-to-sysroot.patch \
@@ -54,8 +53,7 @@ SRC_URI = "\
     file://0032-llvm-libgcc-Fix-symlink-path-for-libcc-when-LLVM_ENA.patch \
     file://0033-Consolidate-and-fix-sysroot-based-compiler-rt-search.patch \
     file://0034-clang-tools-extra-Add-separate-CLANG_TOOLS_EXTRA_INC.patch \
-    file://0035-PEI-Call-insertZeroCallUsedRegs-after-materializing-.patch \
-    file://0036-clang-Honor-the-printing-policy-for-declaration-temp.patch \
+    file://0035-clang-Honor-the-printing-policy-for-declaration-temp.patch \
 "
 # Fallback to no-PIE if not set
 GCCPIE ??= ""

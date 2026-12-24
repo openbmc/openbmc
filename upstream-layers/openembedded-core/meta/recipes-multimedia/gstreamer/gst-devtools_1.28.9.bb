@@ -26,7 +26,7 @@ def gettext_oemeson(d):
     if d.getVar('USE_NLS') == 'no':
         return '-Dnls=disabled'
     # Remove the NLS bits if USE_NLS is no or INHIBIT_DEFAULT_DEPS is set
-    if d.getVar('INHIBIT_DEFAULT_DEPS') and not oe.utils.inherits(d, 'cross-canadian'):
+    if d.getBool('INHIBIT_DEFAULT_DEPS') and not oe.utils.inherits(d, 'cross-canadian'):
         return '-Dnls=disabled'
     return '-Dnls=enabled'
 

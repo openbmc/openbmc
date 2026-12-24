@@ -7,7 +7,7 @@ import glob
 import os
 import unittest
 import re
-from checklayer import get_signatures, LayerType, check_command, compare_signatures, get_git_toplevel
+from checklayer import get_signatures, check_command, compare_signatures, get_git_toplevel
 from checklayer.case import OECheckLayerTestCase
 
 class CommonCheckLayer(OECheckLayerTestCase):
@@ -27,7 +27,7 @@ class CommonCheckLayer(OECheckLayerTestCase):
         5. The README contains at least one email address
         If the README references another README file, steps 3, 4, and 5 are skipped.
         """
-        if self.tc.layer['type'] == LayerType.CORE:
+        if self.tc.layer["layername"] == "oe-core":
             raise unittest.SkipTest("Core layer's README is top level")
 
         # The top-level README file may have a suffix (like README.rst or README.txt).
@@ -38,7 +38,7 @@ class CommonCheckLayer(OECheckLayerTestCase):
         # There might be more than one file matching the file pattern above
         # (for example, README.rst and README-COPYING.rst). The one with the shortest
         # name is considered the "main" one.
-        readme_file = sorted(readme_files)[0]
+        readme_file = min(readme_files, key=len)
         data = ''
         with open(readme_file, 'r') as f:
             data = f.read()
@@ -50,11 +50,14 @@ class CommonCheckLayer(OECheckLayerTestCase):
             print("Layer README references another README; skipping further README checks.")
             return
 
-        self.assertIn('maintainer', data.lower(), msg="No maintainer info found in README.")
-        self.assertIn('patch', data.lower(), msg="No patching information found in README.")
+        if 'maintainer' not in data.lower():
+            self.fail("No maintainer info found in %s." % readme_file)
+        if 'patch' not in data.lower():
+            self.fail("No patching info found in %s." % readme_file)
         # Check that there is an email address in the README
         email_regex = re.compile(r"[^@]+@[^@]+")
-        self.assertTrue(email_regex.search(data), msg="No email address found in README.")
+        if not email_regex.search(data):
+            self.fail("No email address found in %s." % readme_file)
 
     def find_file_by_name(self, globs):
         """
@@ -79,7 +82,7 @@ class CommonCheckLayer(OECheckLayerTestCase):
         Test that the layer has a SECURITY.md (or similar) file, either in the
         layer itself or at the top of the containing git repository.
         """
-        if self.tc.layer["type"] == LayerType.CORE:
+        if self.tc.layer["layername"] == "oe-core":
             raise unittest.SkipTest("Core layer's SECURITY is top level")
 
         filename = self.find_file_by_name(("SECURITY", "SECURITY.*"))
@@ -135,18 +138,21 @@ class CommonCheckLayer(OECheckLayerTestCase):
                 msg="Found following patches with malformed or missing upstream status:\n%s" % '\n'.join([str(patch) for patch in patches]))
 
     def test_signatures(self):
-        if self.tc.layer['type'] == LayerType.SOFTWARE and \
-           not self.tc.test_software_layer_signatures:
-            raise unittest.SkipTest("Not testing for signature changes in a software layer %s." \
-                     % self.tc.layer['name'])
-
         if self.world_sigs is None:
             raise RuntimeError(self.world_error)
         msg = compare_signatures(self.td['sigs'], self.world_sigs)
         if msg is not None:
             self.fail('Adding layer %s changed signatures.\n%s' % (self.tc.layer['name'], msg))
 
+    def test_layername(self):
+        self.assertTrue(self.tc.layer['has_layername'], "Layer %s does not set LAYERNAME in conf/layer.conf." \
+             % self.tc.layer['name'])
+
     def test_layerseries_compat(self):
-        for collection_name, collection_data in self.tc.layer['collections'].items():
-            self.assertTrue(collection_data['compat'], "Collection %s from layer %s does not set compatible oe-core versions via LAYERSERIES_COMPAT_collection." \
-                 % (collection_name, self.tc.layer['name']))
+        self.assertTrue(self.tc.layer['compat'], "Layer %s (%s) does not set compatible oe-core versions via LAYERSERIES_COMPAT." \
+             % (self.tc.layer['layername'], self.tc.layer['name']))
+
+    def test_not_bsp_and_distro(self):
+        if (self.tc.layer["is_bsp"] and self.tc.layer["is_distro"]) \
+                and not self.tc.layer["layername"] == "oe-core":
+            self.fail("Layer %s is both a BSP and a DISTRO layer, this is not valid." % self.tc.layer["name"])

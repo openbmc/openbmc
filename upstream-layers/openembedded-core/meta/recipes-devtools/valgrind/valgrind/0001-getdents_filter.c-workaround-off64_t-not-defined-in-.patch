@@ -1,4 +1,4 @@
-From 286f86a330efc0d38bb60cc47e9163cc2783f310 Mon Sep 17 00:00:00 2001
+From a3ea22a107b1c756f2f52663824516f981053413 Mon Sep 17 00:00:00 2001
 From: Alyssa Ross <hi@alyssa.is>
 Date: Sun, 2 Nov 2025 16:43:47 +0100
 Subject: [PATCH] Avoid Glibc-specific ino64_t/off64_t

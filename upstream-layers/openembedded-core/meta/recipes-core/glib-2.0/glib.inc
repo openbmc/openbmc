@@ -39,8 +39,8 @@ S = "${UNPACKDIR}/${GNOMEBN}-${PV}"
 GIDOCGEN_MESON_OPTION = "documentation"
 
 PACKAGECONFIG ??= "libmount \
-                   ${@bb.utils.contains('GI_DATA_ENABLED', 'True', 'introspection', '', d)} \
-                   ${@bb.utils.contains('PTEST_ENABLED', '1', 'tests', '', d)}"
+                   ${@'introspection' if d.getBool('GI_DATA_ENABLED') else ''} \
+                   ${@'tests' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 PACKAGECONFIG:class-native = ""
 
 PACKAGECONFIG[libmount] = "-Dlibmount=enabled,-Dlibmount=disabled,util-linux"
@@ -189,7 +189,7 @@ RDEPENDS:${PN}-ptest += "\
             ${PN}-utils \
             python3-core \
             python3-modules \
-            ${@bb.utils.contains('GI_DATA_ENABLED', 'True', 'python3-dbusmock', '', d)} \
+            ${@'python3-dbusmock' if d.getBool('GI_DATA_ENABLED') else ''} \
             ${PN}-codegen \
             locale-base-de-de \
             locale-base-es-es \
@@ -235,12 +235,16 @@ SRC_URI += "file://run-ptest \
            file://0010-Do-not-hardcode-python-path-into-various-tools.patch \
            file://skip-timeout.patch \
            file://skip-monotonic-time-similar.patch \
+           file://0001-tests-gdbus-server-auth-Create-the-long-path-inside-.patch \
+           file://0001-girepository-Only-prepend-library-path-for-g-ir-scann.patch \
+           file://0001-Wsign-conversion-warning-on-arm64-OpenBSD-in-GString-tests.patch \
+           file://0001-tests-Allow-1us-rounding-difference-in-ready-time-ch.patch \
            "
 SRC_URI:append:class-native = " file://relocate-modules.patch \
                                 file://0001-meson.build-do-not-enable-pidfd-features-on-native-g.patch \
                               "
 
-SRC_URI[archive.sha256sum] = "17d15cac2af80a33271127408e0abc2748eb297c595c2a26409e81e14e7d1b8f"
+SRC_URI[archive.sha256sum] = "edf473b4f5ee70a31d2410622ee605dc4a2c8c46dbc0ec53c9abbaf3960232fd"
 
 # Find any meson cross files in FILESPATH that are relevant for the current
 # build (using siteinfo) and add them to EXTRA_OEMESON.

@@ -6,6 +6,7 @@
 
 import os
 import errno
+import re
 import shlex
 import subprocess
 import oe.path
@@ -918,13 +919,24 @@ def patch_path(url, fetch, unpackdir, expand=True):
 
     urldata = fetch.ud[url]
     if "apply" in urldata.parm:
-        apply = oe.types.boolean(urldata.parm["apply"])
+        apply = bb.utils.to_boolean(urldata.parm["apply"])
         if not apply:
             return
     elif ext not in (".diff", ".patch"):
         return
 
     return local
+
+UPSTREAM_STATUS_RE = re.compile(r"^Upstream-Status: (Pending|Submitted|Denied|Inappropriate|Backport|Inactive-Upstream)( .+)?$", re.MULTILINE)
+
+def get_upstream_status(patch_file):
+    """Return (status, detail) from the Upstream-Status of a patch, or None"""
+
+    with open(patch_file, encoding='utf-8', errors='ignore') as f:
+        for line in f:
+            match = UPSTREAM_STATUS_RE.match(line)
+            if match:
+                return match.group(1), (match.group(2) or "").strip()
 
 def src_patches(d, all=False, expand=True):
     unpackdir = d.getVar('UNPACKDIR')

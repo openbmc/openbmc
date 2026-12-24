@@ -45,9 +45,6 @@ def removesuffix(s, suffix):
         return s[:-len(suffix)]
     return s
 
-UBOOT_ENTRYPOINT ?= "0x20008000"
-UBOOT_LOADADDRESS ?= "${UBOOT_ENTRYPOINT}"
-
 # When naming the files we install/deploy, the package version and revision
 # are part of the filename.  Create a single variable to represent this and
 # allow it to be customized if desired.
@@ -72,6 +69,14 @@ UBOOT_ELF_SUFFIX ?= "elf"
 UBOOT_ELF_IMAGE ?= "u-boot-${MACHINE}-${UBOOT_VERSION}.${UBOOT_ELF_SUFFIX}"
 UBOOT_ELF_BINARY ?= "u-boot.${UBOOT_ELF_SUFFIX}"
 UBOOT_ELF_SYMLINK ?= "u-boot-${MACHINE}.${UBOOT_ELF_SUFFIX}"
+
+# Output the ELF converted into SREC generated. Some platforms can use the ELF
+# converted into SREC file and directly load it (SCIF loader).
+UBOOT_ELF_SREC ?= ""
+UBOOT_ELF_SREC_SUFFIX ?= "srec"
+UBOOT_ELF_SREC_IMAGE ?= "u-boot-elf-${MACHINE}-${UBOOT_VERSION}.${UBOOT_ELF_SREC_SUFFIX}"
+UBOOT_ELF_SREC_BINARY ?= "u-boot-elf.${UBOOT_ELF_SREC_SUFFIX}"
+UBOOT_ELF_SREC_SYMLINK ?= "u-boot-elf-${MACHINE}.${UBOOT_ELF_SREC_SUFFIX}"
 
 # Some versions of u-boot build an SPL (Second Program Loader) image that
 # should be packaged along with the u-boot binary as well as placed in the
@@ -101,10 +106,10 @@ UBOOT_ENV_SYMLINK ?= "${UBOOT_ENV}-${MACHINE}.${UBOOT_ENV_SUFFIX}"
 # Enable the build of the U-Boot initial env binary image. The binary size is
 # required (i.e. the U-Boot partition environment size). Since the environment
 # layout with multiple copies is different, set UBOOT_INITIAL_ENV_BINARY_REDUND
-# to "1" if the U-Boot environment redundancy is enabled.
-UBOOT_INITIAL_ENV_BINARY ?= "0"
+# to True if the U-Boot environment redundancy is enabled.
+UBOOT_INITIAL_ENV_BINARY ?= False
 UBOOT_INITIAL_ENV_BINARY_SIZE ?= ""
-UBOOT_INITIAL_ENV_BINARY_REDUND ?= "0"
+UBOOT_INITIAL_ENV_BINARY_REDUND ?= False
 
 # U-Boot EXTLINUX variables. U-Boot searches for /boot/extlinux/extlinux.conf
 # to find EXTLINUX conf file.
@@ -112,30 +117,14 @@ UBOOT_EXTLINUX_INSTALL_DIR ?= "/boot/extlinux"
 UBOOT_EXTLINUX_CONF_NAME ?= "extlinux.conf"
 UBOOT_EXTLINUX_SYMLINK ?= "${UBOOT_EXTLINUX_CONF_NAME}-${MACHINE}-${UBOOT_VERSION}"
 
-# Options for the device tree compiler passed to mkimage '-D' feature:
-UBOOT_MKIMAGE_DTCOPTS ??= ""
-SPL_MKIMAGE_DTCOPTS ??= ""
-
-# mkimage command
-UBOOT_MKIMAGE ?= "uboot-mkimage"
-UBOOT_MKIMAGE_SIGN ?= "${UBOOT_MKIMAGE}"
-
-# Signature activation
-UBOOT_SIGN_ENABLE ?= "0"
-
-# Arguments passed to mkimage for signing
-UBOOT_MKIMAGE_SIGN_ARGS ?= ""
-SPL_MKIMAGE_SIGN_ARGS ?= ""
+require conf/uboot.conf
 
 # Options to deploy the u-boot device tree
 UBOOT_DTB ?= ""
 UBOOT_DTB_BINARY ??= ""
 
-# uboot-fit_check_sign command
-UBOOT_FIT_CHECK_SIGN ?= "uboot-fit_check_sign"
-
 python () {
-    if bb.utils.to_boolean(d.getVar('UBOOT_INITIAL_ENV_BINARY')) and d.getVar('UBOOT_INITIAL_ENV_BINARY_SIZE') == "":
+    if d.getBool('UBOOT_INITIAL_ENV_BINARY') and d.getVar('UBOOT_INITIAL_ENV_BINARY_SIZE') == "":
         bb.fatal("UBOOT_INITIAL_ENV_BINARY requires setting the U-Boot partition environment size with the UBOOT_INITIAL_ENV_BINARY_SIZE variable")
 
     ubootmachine = d.getVar("UBOOT_MACHINE")
@@ -255,7 +244,7 @@ python () {
                 d.setVar('KCONFIG_CONFIG_ROOTDIR', os.path.join("${B}", builddir))
             else:
                 # Disable menuconfig for multiple configs
-                d.setVar('KCONFIG_CONFIG_ENABLE_MENUCONFIG', "false")
+                d.setVar('KCONFIG_CONFIG_ENABLE_MENUCONFIG', False)
 }
 
 uboot_config_get_indexed_value () {

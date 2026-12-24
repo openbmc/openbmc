@@ -56,8 +56,8 @@ LDFLAGS += " -L${B}/rsvg"
 BUILD_LDFLAGS += " -ldl"
 
 PACKAGECONFIG ??= "gdkpixbuf gdkpixbuf-loader \
-                   ${@bb.utils.contains('PTEST_ENABLED', '1', 'apitest', '', d)} \
-                   ${@bb.utils.contains('GI_DATA_ENABLED', 'True', 'vala', '', d)}"
+                   ${@'apitest' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''} \
+                   ${@'vala' if d.getBool('GI_DATA_ENABLED') else ''}"
 
 PACKAGECONFIG[avif] = "-Davif=enabled,-Davif=disabled,dav1d"
 PACKAGECONFIG[gdkpixbuf] = "-Dpixbuf=enabled,-Dpixbuf=disabled,gdk-pixbuf"
@@ -87,7 +87,7 @@ do_install_ptest:append() {
 	# the api tests look for the required files in rsvg folder, so simulate it
 	# with a symlink that points to the current folder
 	ln -s . ${D}${PTEST_PATH}/rsvg
-	ln -s ptest ${D}${PTEST_PATH}/../rsvg
+	ln -snf ptest ${D}${PTEST_PATH}/../rsvg
 }
 
 PACKAGES =+ "librsvg-gtk rsvg"

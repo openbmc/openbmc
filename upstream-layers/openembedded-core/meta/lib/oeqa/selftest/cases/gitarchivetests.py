@@ -134,3 +134,17 @@ class GitArchiveTests(OESelftestTestCase):
         with self.assertRaises(GitError):
             tags = ga.get_tags(git_obj, self.log, pattern="yocto-*", url=url)
         delete_fake_repository(path)
+
+    def test_parse_ls_remote_tags_skips_unparsable_lines(self):
+        """Lines which are not <sha> <tag ref> must be skipped with a warning,
+        not crash.
+        """
+        output = "\n".join([
+            "0123456789abcdef0123456789abcdef01234567\trefs/tags/tag1",
+            "warning: something unexpected",
+            "0123456789abcdef0123456789abcdef01234568\trefs/heads/master",
+            "0123456789abcdef0123456789abcdef01234569\trefs/tags/tag2",
+        ])
+
+        tags = ga.parse_ls_remote_tags(output, self.log)
+        self.assertEqual(tags, ["tag1", "tag2"])

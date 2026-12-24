@@ -2,7 +2,7 @@ SUMMARY = "pseudo env test"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COREBASE}/meta/COPYING.MIT;md5=3da9cfbcb788c80a0384361b4de20420"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 python do_compile() {
     import pseudo_pyc_test1
@@ -35,7 +35,7 @@ addtask tinfoil_shell after do_tinfoil_dep
 do_tinfoil_shell_fakeroot() {
     write_tinfoil_shell_marker shell-fakeroot
 }
-do_tinfoil_shell_fakeroot[fakeroot] = "1"
+do_tinfoil_shell_fakeroot[fakeroot] = True
 do_tinfoil_shell_fakeroot[depends] += "virtual/fakeroot-native:do_populate_sysroot"
 addtask tinfoil_shell_fakeroot after do_tinfoil_dep
 
@@ -55,6 +55,6 @@ addtask tinfoil_python after do_tinfoil_dep
 python do_tinfoil_python_fakeroot() {
     write_tinfoil_marker(d, 'python-fakeroot')
 }
-do_tinfoil_python_fakeroot[fakeroot] = "1"
+do_tinfoil_python_fakeroot[fakeroot] = True
 do_tinfoil_python_fakeroot[depends] += "virtual/fakeroot-native:do_populate_sysroot"
 addtask tinfoil_python_fakeroot after do_tinfoil_dep

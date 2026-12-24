@@ -1,0 +1,44 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Owen O'Hehir <oo.hehir@gmail.com>
+Date: Wed, 9 Dec 2026 16:08:43 +0000
+Subject: [PATCH] Do not build with -Werror
+
+Upstream adds -Werror to the C & C++ flags, so any new warning fails the
+build. OE builds with many compiler versions, C libraries & target
+architectures, & has already hit four such failures: a GCC 16 macro
+redefinition, a maybe-uninitialized stride, a size_t conversion on
+32-bit targets & the ioctl request type on musl. Keep the warnings, but
+not as errors.
+
+Upstream-Status: Inappropriate [oe-core specific]
+
+Signed-off-by: Owen O'Hehir <oo.hehir@gmail.com>
+---
+ CMakeLists.txt | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index b43b1ad..f332b98 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -38,7 +38,7 @@ if (NOT CLANG_TIDY STREQUAL "CLANG_TIDY-NOTFOUND")
+ endif()
+ 
+ string(APPEND CMAKE_CXX_FLAGS
+-    " -Wall -Werror -Wextra"
++    " -Wall -Wextra"
+     " -Wshadow -Wconversion"
+     " -Wdouble-promotion -Wnon-virtual-dtor -Wdelete-non-virtual-dtor"
+     " -Wcast-qual -Wmissing-format-attribute"
+@@ -46,7 +46,7 @@ string(APPEND CMAKE_CXX_FLAGS
+ )
+ 
+ string(APPEND CMAKE_C_FLAGS
+-    " -Wall -Werror -Wextra"
++    " -Wall -Wextra"
+     " -Wshadow -Wconversion"
+     " -Wstrict-prototypes"
+     " -fPIC"
+-- 
+2.43.0
+

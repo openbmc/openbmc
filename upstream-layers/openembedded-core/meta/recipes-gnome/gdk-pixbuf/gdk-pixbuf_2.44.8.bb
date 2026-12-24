@@ -32,7 +32,7 @@ GIDOCGEN_MESON_OPTION = "documentation"
 LIBV = "2.10.0"
 
 PACKAGECONFIG ??= "png jpeg gif others \
-                   ${@bb.utils.contains('PTEST_ENABLED', '1', 'tests', '', d)}"
+                   ${@'tests' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
 PACKAGECONFIG[png] = "-Dpng=enabled,-Dpng=disabled,libpng"
 PACKAGECONFIG[jpeg] = "-Djpeg=enabled,-Djpeg=disabled,jpeg"

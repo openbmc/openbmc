@@ -1,7 +1,7 @@
 SUMMARY = "Generates a combined SBoM for all world recipes"
 LICENSE = "MIT"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
@@ -17,7 +17,7 @@ do_prepare_recipe_sysroot[deptask] = ""
 
 WORLD_SBOM_EXCLUDE ?= ""
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 SPDX_RECIPE_SBOM_NAME = "world-recipe-sbom"
 
 python calculate_extra_depends() {

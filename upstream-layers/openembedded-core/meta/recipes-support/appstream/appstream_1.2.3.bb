@@ -37,7 +37,7 @@ PACKAGECONFIG[wayland] = "-Ddisplay-detection=wayland,-Ddisplay-detection=none,w
 
 FILES:${PN} += "${datadir}"
 
-EXTRA_OEMESON += "${@bb.utils.contains('GI_DATA_ENABLED', 'True', '-Dvapi=true', '-Dvapi=false', d)} -Dman=false"
+EXTRA_OEMESON += "${@'-Dvapi=true' if d.getBool('GI_DATA_ENABLED') else '-Dvapi=false'} -Dman=false"
 
 BBCLASSEXTEND = "native"
 

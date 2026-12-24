@@ -47,7 +47,7 @@ ERROR_QA ?= "\
 
 # Add usrmerge QA check based on distro feature
 ERROR_QA:append = " ${@bb.utils.filter('DISTRO_FEATURES', 'usrmerge', d)}"
-WARN_QA:append:layer-core = " missing-metadata missing-maintainer"
+WARN_QA:append:layer-oe-core = " missing-metadata missing-maintainer"
 
 FAKEROOT_QA = "host-user-contaminated"
 FAKEROOT_QA[doc] = "QA tests which need to run under fakeroot. If any \
@@ -430,6 +430,7 @@ def package_qa_check_buildpaths(path, name, d, elf):
     explicitly ignored.
     """
     import stat
+    import re
     # Ignore symlinks/devs/fifos
     mode = os.lstat(path).st_mode
     if stat.S_ISLNK(mode) or stat.S_ISBLK(mode) or stat.S_ISFIFO(mode) or stat.S_ISCHR(mode) or stat.S_ISSOCK(mode):
@@ -443,8 +444,10 @@ def package_qa_check_buildpaths(path, name, d, elf):
         if tmpdir in file_content:
             path = package_qa_clean_path(path, d, name)
             oe.qa.handle_error("buildpaths", "File %s in package %s contains reference to TMPDIR" % (path, name), d)
-            buildpaths_skip.append(tmpdir.decode())
-        if homedir and homedir in file_content and not any(path.startswith(homedir.decode()) for path in buildpaths_skip):
+            # If TMPDIR is inside $HOME and this warning fired, so will the one below. Skip that.
+            if tmpdir.startswith(homedir):
+                homedir = b''
+        if homedir and homedir.decode() not in buildpaths_skip and re.search(re.escape(homedir) + b'\\b', file_content):
             path = package_qa_clean_path(path, d, name)
             oe.qa.handle_error("buildpaths", "File %s in package %s contains a reference to the build host HOME directory. If upstream hardcodes a directory path that matches your home, you can set OEQA_BUILDPATHS_SKIP = \"%s\" in the recipe." % (path, name, homedir.decode()), d)
 
@@ -1004,6 +1007,130 @@ def package_qa_check_unlisted_pkg_lics(package, d):
         oe.qa.handle_error("obsolete-license",
                                "LICENSE:%s includes obsolete licenses %s" % (package, ' '.join(obsolete)), d)
 
+def perl_rdeps_provider_index(d):
+    """
+    Map each perl(Module::Name) found in the FILERPROVIDES of pkgdata to the
+    first (sorted) package providing it. Only used to suggest a fix, so it is
+    built lazily and cached for the rest of the task.
+    """
+    index = d.getVar("__perl_rdeps_provider_index", False)
+    if index is not None:
+        return index
+
+    index = {}
+    rundir = os.path.join(d.getVar("PKGDATA_DIR"), "runtime")
+    for name in sorted(os.listdir(rundir)):
+        fn = os.path.join(rundir, name)
+        # ptest packages provide test fixture modules, not real ones
+        if name.endswith((".packaged", "-ptest")) or not os.path.isfile(fn):
+            continue
+        with open(fn, "r") as f:
+            for line in f:
+                if line.startswith("FILERPROVIDES:") and "perl(" in line:
+                    for dep in bb.utils.explode_deps(line.split(": ", 1)[1]):
+                        index.setdefault(dep, name)
+    d.setVar("__perl_rdeps_provider_index", index)
+    return index
+
+# This check was written with the help of an AI tool (Claude Code).
+QAPKGTEST[perl-rdeps] = "package_qa_check_perl_rdeps"
+def package_qa_check_perl_rdeps(pkg, d):
+    """
+    Check that the perl(Module::Name) requirements of the Perl files in a
+    package are provided by the package itself or its (transitive) RDEPENDS,
+    using FILERPROVIDES and FILES_INFO in pkgdata. perl.req cannot tell
+    optional requirements apart, so reports can be false positives.
+    """
+    import json
+    import oe.package
+    import oe.packagedata
+
+    # Not runtime code: debug data, sources, and examples shipped as docs
+    if pkg.endswith(("-dbg", "-src", "-doc")):
+        return
+
+    perl_files = []
+    for path in pkgfiles[pkg]:
+        if os.path.islink(path):
+            continue
+        if path.endswith((".pm", ".pl", ".t")):
+            perl_files.append(path)
+        elif os.access(path, os.X_OK):
+            try:
+                with open(path, "rb") as f:
+                    line = f.readline(128)
+            except OSError:
+                continue
+            if line.startswith(b"#!") and b"perl" in line:
+                perl_files.append(path)
+    if not perl_files:
+        return
+
+    required = oe.package.perl_requires(d, perl_files)
+
+    # Walk the runtime dependency graph until every requirement is provided,
+    # either as a perl() FILERPROVIDES or, for files without a matching
+    # "package" statement, as a shipped Foo/Bar.pm
+    def module_path(dep):
+        return "/" + dep[5:-1].replace("::", "/") + ".pm"
+
+    # Cache parsed pkgdata across the packages of the recipe
+    cache = d.getVar("__perl_rdeps_pkgdata", False)
+    if cache is None:
+        cache = {}
+        d.setVar("__perl_rdeps_pkgdata", cache)
+
+    rprovides_dir = os.path.join(d.getVar("PKGDATA_DIR"), "runtime-rprovides")
+
+    def providers(rdep):
+        try:
+            return set(os.listdir(os.path.join(rprovides_dir, rdep))) | {rdep}
+        except OSError:
+            return {rdep}
+
+    def pkg_info(name):
+        if name not in cache:
+            data = oe.packagedata.read_subpkgdata(name, d)
+            provides = set()
+            for key, value in data.items():
+                if key.startswith("FILERPROVIDES:"):
+                    provides.update(bb.utils.explode_deps(value))
+                elif key.startswith("FILES_INFO:"):
+                    # Every "/Foo/Bar.pm" suffix of each shipped .pm file
+                    for f in json.loads(value):
+                        if f.endswith(".pm"):
+                            parts = f.split("/")
+                            provides.update("/" + "/".join(parts[i:]) for i in range(1, len(parts)))
+            cache[name] = (provides, bb.utils.explode_deps(data.get("RDEPENDS:" + name) or ""))
+        return cache[name]
+
+    seen = set()
+    todo = [pkg]
+    missing = set(required)
+    while todo and missing:
+        for name in providers(todo.pop()) - seen:
+            seen.add(name)
+            provides, rdepends = pkg_info(name)
+            missing = set(dep for dep in missing if dep not in provides and module_path(dep) not in provides)
+            todo.extend(rdepends)
+    if not missing:
+        return
+
+    # Only report requirements with a known provider, which are actionable.
+    # The rest are mostly test fixtures defined inline or optional modules.
+    index = perl_rdeps_provider_index(d)
+    unknown = sorted(dep for dep in missing if dep not in index)
+    if unknown:
+        bb.note("%s uses Perl modules with no provider in pkgdata: %s" % (pkg, " ".join(unknown)))
+    known = sorted(dep for dep in missing if dep in index)
+    if not known:
+        return
+
+    suggested = dict.fromkeys(index[dep] for dep in known)
+    msg = "%s uses Perl modules not provided by its RDEPENDS: %s\nConsider: RDEPENDS:%s += \"%s\"" % \
+        (pkg, " ".join(known), pkg, " ".join(suggested))
+    oe.qa.handle_error("perl-rdeps", msg, d)
+
 QAPKGTEST[empty-dirs] = "package_qa_check_empty_dirs"
 def package_qa_check_empty_dirs(pkg, d):
     """
@@ -1159,7 +1286,7 @@ python do_package_qa () {
     taskdepdata = d.getVar("BB_TASKDEPDATA", False)
     taskdeps = set()
     for dep in taskdepdata:
-        taskdeps.add(taskdepdata[dep][0])
+        taskdeps.add(taskdepdata[dep].pn)
 
     for package in packages:
         skip = set((d.getVar('INSANE_SKIP') or "").split() +
@@ -1208,6 +1335,10 @@ python() {
     pkgs = (d.getVar('PACKAGES') or '').split()
     for pkg in pkgs:
         d.appendVarFlag("do_package_qa", "vardeps", " INSANE_SKIP:{}".format(pkg))
+    # perl-rdeps runs perl.req; do_package may have come from sstate so the
+    # recipe sysroot is not guaranteed to have it already
+    if pkgs and "perl-rdeps" in ((d.getVar("WARN_QA") or "") + " " + (d.getVar("ERROR_QA") or "")).split():
+        d.appendVarFlag("do_package_qa", "depends", " perl-generators-native:do_populate_sysroot")
     funcs = d.getVarFlags("QAPATHTEST")
     funcs.update(d.getVarFlags("QAPKGTEST"))
     funcs.update(d.getVarFlags("QARECIPETEST"))
@@ -1593,7 +1724,7 @@ python () {
                 issues.append(var)
 
         if bb.utils.contains('ERROR_QA', 'host-user-contaminated', True, False, d) or bb.utils.contains('WARN_QA', 'host-user-contaminated', True, False, d):
-            d.setVarFlag('do_package_qa', 'fakeroot', '1')
+            d.setVarFlag('do_package_qa', 'fakeroot', True)
             d.appendVarFlag('do_package_qa', 'depends', ' virtual/fakeroot-native:do_populate_sysroot')
     else:
         d.setVarFlag('do_package_qa', 'rdeptask', '')

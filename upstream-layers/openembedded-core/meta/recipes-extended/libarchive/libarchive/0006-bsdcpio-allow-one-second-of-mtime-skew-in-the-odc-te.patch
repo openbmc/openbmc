@@ -1,0 +1,48 @@
+From dd64c2f9d2421bca6061ade4f7887245f27655ab Mon Sep 17 00:00:00 2001
+From: azhovan <azhovan@outlook.com>
+Date: Thu, 19 Nov 2026 17:21:26 +0100
+Subject: [PATCH] bsdcpio: allow one second of mtime skew in the odc test
+
+On Yocto qemuarm64, the file, symlink and directory in test_option_c
+can have mtimes later than the sampled time(NULL). The odc archive
+contains their on-disk mtimes, but all three upper-bound checks fail.
+
+Use the same one-second upper bound as test_format_newc.
+
+Upstream-Status: Backport [https://github.com/libarchive/libarchive/commit/dd64c2f9d2421bca6061ade4f7887245f27655ab]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ cpio/test/test_option_c.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/cpio/test/test_option_c.c b/cpio/test/test_option_c.c
+index 2414a4658b..537fa5cc58 100644
+--- a/cpio/test/test_option_c.c
++++ b/cpio/test/test_option_c.c
+@@ -120,7 +120,7 @@ DEFINE_TEST(test_option_c)
+ 	    (unsigned int)dev);
+ 	assertEqualMem(e + 42, "000000", 6); /* rdev */
+ 	t = from_octal(e + 48, 11); /* mtime */
+-	assert(t <= now); /* File wasn't created in future. */
++	assert(t <= now + 1);
+ 	assert(t >= now - 2); /* File was created w/in last 2 secs. */
+ 	assertEqualMem(e + 59, "000005", 6); /* Name size */
+ 	assertEqualMem(e + 65, "00000000012", 11); /* File size */
+@@ -146,7 +146,7 @@ DEFINE_TEST(test_option_c)
+ 		    from_octal(e + 6, 6));
+ 		assertEqualMem(e + 42, "000000", 6); /* rdev */
+ 		t = from_octal(e + 48, 11); /* mtime */
+-		assert(t <= now); /* File wasn't created in future. */
++		assert(t <= now + 1);
+ 		assert(t >= now - 2); /* File was created w/in last 2 secs. */
+ 		assertEqualMem(e + 59, "000010", 6); /* Name size */
+ 		assertEqualMem(e + 65, "00000000004", 11); /* File size */
+@@ -182,7 +182,7 @@ DEFINE_TEST(test_option_c)
+ #endif
+ 
+ 	t = from_octal(e + 48, 11); /* mtime */
+-	assert(t <= now); /* File wasn't created in future. */
++	assert(t <= now + 1);
+ 	assert(t >= now - 2); /* File was created w/in last 2 secs. */
+ 	assertEqualMem(e + 59, "000004", 6); /* Name size */
+ 	assertEqualMem(e + 65, "00000000000", 11); /* File size */

@@ -4,10 +4,19 @@
 # SPDX-License-Identifier: MIT
 #
 
+require conf/image-uefi.conf
+
 SYSTEMD_BOOT_CFG ?= "${S}/loader.conf"
 SYSTEMD_BOOT_ENTRIES_DIR ?= "${S}/entries"
 SYSTEMD_BOOT_ENTRIES ?= ""
 SYSTEMD_BOOT_TIMEOUT ?= "10"
+
+# Optional: write Type #1 entries that reference a UKI instead of a kernel.
+# SYSTEMD_BOOT_UKI is the UKI's path on the ESP, e.g. "/EFI/Linux/${UKI_FILENAME}".
+SYSTEMD_BOOT_UKI ?= ""
+SYSTEMD_BOOT_UKI_TITLE ?= "${DISTRO_NAME}"
+SYSTEMD_BOOT_UKI_VERSION ?= ""
+SYSTEMD_BOOT_UKI_SORT_KEY ?= ""
 
 # Uses MACHINE specific KERNEL_IMAGETYPE
 PACKAGE_ARCH = "${MACHINE_ARCH}"
@@ -47,6 +56,7 @@ python build_efi_cfg() {
     if not os.path.exists(entries_dir):
         os.makedirs(entries_dir)
 
+    uki = d.getVar('SYSTEMD_BOOT_UKI')
     for label in labels.split():
         localdata = d.createCopy()
 
@@ -56,6 +66,19 @@ python build_efi_cfg() {
             entrycfg = open(entryfile, "w")
         except OSError:
             bb.fatal('Unable to open %s' % entryfile)
+
+        if uki:
+            entrycfg.write('title %s\n' % d.getVar('SYSTEMD_BOOT_UKI_TITLE'))
+            sort_key = d.getVar('SYSTEMD_BOOT_UKI_SORT_KEY')
+            if sort_key:
+                entrycfg.write('sort-key %s\n' % sort_key)
+            version = d.getVar('SYSTEMD_BOOT_UKI_VERSION')
+            if version:
+                entrycfg.write('version %s\n' % version)
+            entrycfg.write('architecture %s\n' % d.getVar('EFI_ARCH'))
+            entrycfg.write('uki %s\n' % uki)
+            entrycfg.close()
+            continue
 
         entrycfg.write('title %s\n' % label)
 

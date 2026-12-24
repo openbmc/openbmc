@@ -9,7 +9,7 @@ DEFAULT_IMAGE_LINGUAS = "en-us en-gb"
 DEFAULT_IMAGE_LINGUAS:libc-glibc = "c en-us en-gb"
 IMAGE_LINGUAS ?= "${DEFAULT_IMAGE_LINGUAS}"
 
-ENABLE_BINARY_LOCALE_GENERATION ?= "1"
+ENABLE_BINARY_LOCALE_GENERATION ?= True
 LOCALE_UTF8_IS_DEFAULT ?= "1"
 LOCALE_UTF8_IS_DEFAULT:class-nativesdk = "0"
 
@@ -27,7 +27,7 @@ DISTRO_FEATURES_OPTED_OUT:append:loongarch64 = " seccomp"
 
 DISTRO_FEATURES_DEFAULTS ?= " \
     acl alsa bluetooth debuginfod ext2 ipv4 ipv6 \
-    wifi xattr nfs zeroconf pci 3g nfc x11 vfat seccomp pulseaudio \
+    wifi xattr nfs zeroconf pci 3g nfc x11 vfat seccomp pipewire \
     gobject-introspection-data ldconfig opengl ptest multiarch wayland vulkan \
     "
 IMAGE_FEATURES ?= ""
@@ -40,9 +40,9 @@ COMMERCIAL_VIDEO_PLUGINS ?= ""
 COMMON_LICENSE_DIR ??= "${COREBASE}/meta/files/common-licenses"
 LICENSE_PATH ??= ""
 
-BB_GENERATE_MIRROR_TARBALLS ??= "0"
+BB_GENERATE_MIRROR_TARBALLS ??= False
 
-NO32LIBS ??= "1"
+NO32LIBS ??= True
 
 # Default to emitting logfiles if a build fails.
 BBINCLUDELOGS ??= "yes"

@@ -8,7 +8,7 @@ inherit relocatable
 
 # Cross packages are built indirectly via dependency,
 # no need for them to be a direct target of 'world'
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 CLASSOVERRIDE = "class-cross"
 PACKAGES = ""
@@ -23,7 +23,7 @@ HOST_CC_ARCH = "${BUILD_CC_ARCH}"
 HOST_LD_ARCH = "${BUILD_LD_ARCH}"
 HOST_AS_ARCH = "${BUILD_AS_ARCH}"
 
-INHIBIT_SYSROOT_STRIP ??= ""
+INHIBIT_SYSROOT_STRIP ??= False
 
 export lt_cv_sys_lib_dlsearch_path_spec = "${libdir} ${base_libdir} /lib /lib64 /usr/lib /usr/lib64"
 
@@ -59,6 +59,7 @@ target_base_prefix := "${root_prefix}"
 target_prefix := "${prefix}"
 target_exec_prefix := "${exec_prefix}"
 target_base_libdir = "${target_base_prefix}/${baselib}"
+target_nonarch_base_libdir := "${nonarch_base_libdir}"
 target_libdir = "${target_exec_prefix}/${baselib}"
 target_includedir := "${includedir}"
 
@@ -130,8 +131,8 @@ python cross_add_do_populate_sysroot_deps () {
     taskdepdata = d.getVar("BB_TASKDEPDATA", False)
     pn = d.getVar("PN")
     deps = {
-        dep[0]:dep[6] for dep in taskdepdata.values() if
-            dep[1] == current_task and dep[0] != pn
+        dep.pn:dep.unihash for dep in taskdepdata.values() if
+            dep.taskname == current_task and dep.pn != pn
     }
 
     d.setVar("HASHEQUIV_EXTRA_SIGDATA", "\n".join("%s: %s" % (k, deps[k]) for k in sorted(deps.keys())))

@@ -1,2 +1,12 @@
 #!/bin/sh
-make -k runtest-TESTS
+
+cd "$(dirname "$0")" || exit 1
+
+for t in test-cmdline test-features; do
+    [ -x "./$t" ] || continue
+    if "./$t"; then
+        echo "PASS: $t"
+    else
+        echo "FAIL: $t"
+    fi
+done

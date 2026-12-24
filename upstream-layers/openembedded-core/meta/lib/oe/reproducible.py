@@ -122,6 +122,9 @@ def get_source_date_epoch_from_youngest_file(d, sourcedir):
     source_date_epoch = None
     newest_file = None
     for root, dirs, files in os.walk(sourcedir, topdown=True):
+        # Git metadata is mutable and is not part of the source payload.
+        if '.git' in dirs:
+            dirs.remove('.git')
         files = [f for f in files if not f[0] == '.']
 
         for fname in files:

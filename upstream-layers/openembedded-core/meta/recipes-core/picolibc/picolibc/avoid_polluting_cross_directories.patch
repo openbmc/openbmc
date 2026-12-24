@@ -28,111 +28,141 @@ first place.
 
 Signed-off-by: Alejandro Enedino Hernandez Samaniego <alejandro@enedino.org>
 ---
- meson.build | 31 +++++++++++++++++++++++++------
- 1 file changed, 25 insertions(+), 6 deletions(-)
+ meson.build | 41 +++++++++++++++++++++++++++++++++--------
+ 1 file changed, 33 insertions(+), 8 deletions(-)
 
 diff --git a/meson.build b/meson.build
-index 3323741c2..0df0768df 100644
+index 93daa5dae..86f15441b 100644
 --- a/meson.build
 +++ b/meson.build
-@@ -622,12 +622,13 @@ crt0_expr = '%{-crt0=*:crt0-%*%O; :crt0%O}'
- #
- picolibc_prefix_format = '-picolibc-prefix=*:@0@'
- picolibc_buildtype_format = '-picolibc-buildtype=*:@0@'
-+sysroot_format = '-sysroot=*:@0@'
- gen_format = '@0@'
- 
- #
- # How to glue the three options together
- #
--specs_option_format = '%{@0@; @1@; :@2@}'
-+specs_option_format = '%{@0@; @1@; @2@; :@3@}'
- 
- #
- # Build the -isystem value
-@@ -639,10 +640,13 @@ isystem_prefix = picolibc_prefix_format.format(prefix_include_dir)
- buildtype_include_dir = specs_prefix_format.format(get_option('includedir') / '%*')
- isystem_buildtype = picolibc_buildtype_format.format(buildtype_include_dir)
- 
-+sysroot_include_dir = '%*'
-+isystem_sysroot = sysroot_format.format(sysroot_include_dir)
-+
- gen_include_dir = specs_prefix_format.format(get_option('includedir'))
- isystem_gen = gen_format.format(gen_include_dir)
- 
--specs_isystem = '-isystem ' + specs_option_format.format(isystem_prefix, isystem_buildtype, isystem_gen)
-+specs_isystem = '-isystem ' + specs_option_format.format(isystem_prefix, isystem_buildtype, isystem_sysroot, isystem_gen)
- 
- gcc_dumpmachine = run_command(cc.cmd_array() + ['-dumpmachine'], check : true).stdout().split('\n')[0]
- 
-@@ -651,7 +655,10 @@ cxxconfig_isystem_prefix = isystem_prefix / cxxconfig_path_postfix
- cxxconfig_isystem_buildtype = isystem_buildtype / cxxconfig_path_postfix
- cxxconfig_isystem_gen = isystem_gen / cxxconfig_path_postfix
- 
--specs_isystem = specs_isystem + ' -isystem ' + specs_option_format.format(cxxconfig_isystem_prefix, cxxconfig_isystem_buildtype, cxxconfig_isystem_gen)
-+sysroot_cxx_dir = '%*'
-+cxx_sysroot = sysroot_format.format(sysroot_cxx_dir)
-+
-+specs_isystem = specs_isystem + ' -isystem ' + specs_option_format.format(cxxconfig_isystem_prefix, cxxconfig_isystem_buildtype, cxx_sysroot, cxxconfig_isystem_gen)
- 
- #
- # Build the non-multilib -L value
-@@ -663,10 +670,13 @@ lib_prefix = picolibc_prefix_format.format(prefix_lib_dir)
- buildtype_lib_dir = specs_prefix_format.format(get_option('libdir') / '%*')
- lib_buildtype = picolibc_buildtype_format.format(buildtype_lib_dir)
- 
-+sysroot_lib_dir = '%*'
-+lib_sysroot = sysroot_format.format(sysroot_lib_dir)
-+
- gen_lib_dir = specs_prefix_format.format(get_option('libdir'))
- lib_gen = gen_format.format(gen_lib_dir)
- 
--specs_libpath = '-L' + specs_option_format.format(lib_prefix, lib_buildtype, lib_gen)
-+specs_libpath = '-L' + specs_option_format.format(lib_prefix, lib_buildtype, lib_sysroot, lib_gen)
- 
- #
- # Build the non-multilib *startfile options
-@@ -678,6 +688,9 @@ crt0_prefix = picolibc_prefix_format.format(prefix_crt0_path)
- buildtype_crt0_path = specs_prefix_format.format(get_option('libdir') / '%*' / crt0_expr)
- crt0_buildtype = picolibc_buildtype_format.format(buildtype_crt0_path)
- 
-+sysroot_crt0_path = '%*' + '/' + get_option('libdir') + '/' + '%*' + '/' + crt0_expr
-+crt0_sysroot = picolibc_buildtype_format.format(sysroot_crt0_path)
-+
- gen_crt0_path = specs_prefix_format.format(get_option('libdir') / crt0_expr)
- crt0_gen = gen_format.format(gen_crt0_path)
- 
-@@ -695,10 +708,13 @@ if enable_multilib
-   buildtype_multilib_dir = specs_prefix_format.format(get_option('libdir') / '%*/%M')
-   multilib_buildtype = picolibc_buildtype_format.format(buildtype_multilib_dir)
- 
-+  sysroot_multilib_dir = '%*' + '/' + get_option('libdir') + '/' + '%*/%M'
-+  multilib_sysroot = sysroot_format.format(sysroot_multilib_dir)
-+  
-   gen_multilib_dir = specs_prefix_format.format(get_option('libdir') / '%M')
-   multilib_gen = gen_format.format(gen_multilib_dir)
- 
--  specs_multilibpath = '-L' + specs_option_format.format(multilib_prefix, multilib_buildtype, multilib_gen)
-+  specs_multilibpath = '-L' + specs_option_format.format(multilib_prefix, multilib_buildtype, multilib_sysroot, multilib_gen)
+@@ -2057,12 +2057,13 @@ else
+   #
+   picolibc_prefix_format = '-picolibc-prefix=*:@0@'
+   picolibc_buildtype_format = '-picolibc-buildtype=*:@0@'
++  sysroot_format = '-sysroot=*:@0@'
+   gen_format = '@0@'
  
    #
-   # Prepend the multilib -L option to the non-multilib option
-@@ -714,6 +730,9 @@ if enable_multilib
-   buildtype_multilib_crt0_path = specs_prefix_format.format(get_option('libdir') / '%*/%M' / crt0_expr)
-   crt0_buildtype = picolibc_buildtype_format.format(buildtype_multilib_crt0_path)
+   # How to glue the three options together
+   #
+-  specs_option_format = '%{@0@; @1@; :@2@}'
++  specs_option_format = '%{@0@; @1@; @2@; :@3@}'
  
-+  sysroot_multilib_crt0_path = '%*' + prefix + '/' + get_option('libdir') + '/' + '/%M' + '/' + crt0_expr
-+  crt0_sysroot = sysroot_format.format(sysroot_multilib_crt0_path)
-+  
-   gen_multilib_crt0_path = specs_prefix_format.format(get_option('libdir') / '%M' / crt0_expr)
-   crt0_gen = gen_format.format(gen_multilib_crt0_path)
- endif
-@@ -723,7 +742,7 @@ endif
- # above. As there's only one value, it's either the
- # multilib path or the non-multilib path
- #
--specs_startfile = specs_option_format.format(crt0_prefix, crt0_buildtype, crt0_gen)
-+specs_startfile = specs_option_format.format(crt0_prefix, crt0_buildtype, crt0_sysroot, crt0_gen)
+   #
+   # Build the -isystem value
+@@ -2074,10 +2075,13 @@ else
+   buildtype_include_dir = specs_prefix_format.format(get_option('includedir') / '%*')
+   isystem_buildtype = picolibc_buildtype_format.format(buildtype_include_dir)
+ 
++  sysroot_include_dir = '%*'
++  isystem_sysroot = sysroot_format.format(sysroot_include_dir)
++
+   gen_include_dir = specs_prefix_format.format(get_option('includedir'))
+   isystem_gen = gen_format.format(gen_include_dir)
+ 
+-  specs_isystem = '-isystem ' + specs_option_format.format(isystem_prefix, isystem_buildtype, isystem_gen)
++  specs_isystem = '-isystem ' + specs_option_format.format(isystem_prefix, isystem_buildtype, isystem_sysroot, isystem_gen)
+ 
+   gcc_dumpmachine = run_command(cc.cmd_array() + ['-dumpmachine'], check : true).stdout().split('\n')[0]
+ 
+@@ -2086,7 +2090,10 @@ else
+   cxxconfig_isystem_buildtype = isystem_buildtype / cxxconfig_path_postfix
+   cxxconfig_isystem_gen = isystem_gen / cxxconfig_path_postfix
+ 
+-  specs_isystem = specs_isystem + ' -isystem ' + specs_option_format.format(cxxconfig_isystem_prefix, cxxconfig_isystem_buildtype, cxxconfig_isystem_gen)
++  sysroot_cxx_dir = '%*'
++  cxx_sysroot = sysroot_format.format(sysroot_cxx_dir)
++
++  specs_isystem = specs_isystem + ' -isystem ' + specs_option_format.format(cxxconfig_isystem_prefix, cxxconfig_isystem_buildtype, cxx_sysroot, cxxconfig_isystem_gen)
+ 
+   #
+   # Build the non-multilib -L value
+@@ -2098,10 +2105,13 @@ else
+   buildtype_lib_dir = specs_prefix_format.format(get_option('libdir') / '%*')
+   lib_buildtype = picolibc_buildtype_format.format(buildtype_lib_dir)
+ 
++  sysroot_lib_dir = '%*'
++  lib_sysroot = sysroot_format.format(sysroot_lib_dir)
++
+   gen_lib_dir = specs_prefix_format.format(get_option('libdir'))
+   lib_gen = gen_format.format(gen_lib_dir)
+ 
+-  specs_libpath = '-L' + specs_option_format.format(lib_prefix, lib_buildtype, lib_gen)
++  specs_libpath = '-L' + specs_option_format.format(lib_prefix, lib_buildtype, lib_sysroot, lib_gen)
+ 
+   #
+   # Build the non-multilib libgcc -L value
+@@ -2119,10 +2129,13 @@ else
+   buildtype_libgcc_dir = specs_prefix_format.format(libgcc_dir / '%*')
+   libgcc_buildtype = picolibc_buildtype_format.format(buildtype_libgcc_dir)
+ 
++  sysroot_libgcc_dir = '%*'
++  libgcc_sysroot = sysroot_format.format(sysroot_libgcc_dir)
++
+   gen_libgcc_dir = specs_prefix_format.format(libgcc_dir)
+   libgcc_gen = gen_format.format(gen_libgcc_dir)
+ 
+-  specs_libgccpath = '-L' + specs_option_format.format(libgcc_prefix, libgcc_buildtype, libgcc_gen)
++  specs_libgccpath = '-L' + specs_option_format.format(libgcc_prefix, libgcc_buildtype, libgcc_sysroot, libgcc_gen)
+ 
+   #
+   # Build the non-multilib *startfile options
+@@ -2134,6 +2147,9 @@ else
+   buildtype_crt0_path = specs_prefix_format.format(get_option('libdir') / '%*' / crt0_expr)
+   crt0_buildtype = picolibc_buildtype_format.format(buildtype_crt0_path)
+ 
++  sysroot_crt0_path = '%*' + '/' + get_option('libdir') + '/' + '%*' + '/' + crt0_expr
++  crt0_sysroot = picolibc_buildtype_format.format(sysroot_crt0_path)
++
+   gen_crt0_path = specs_prefix_format.format(get_option('libdir') / crt0_expr)
+   crt0_gen = gen_format.format(gen_crt0_path)
+ 
+@@ -2151,10 +2167,13 @@ else
+     buildtype_multilib_dir = specs_prefix_format.format(get_option('libdir') / '%*/%M')
+     multilib_buildtype = picolibc_buildtype_format.format(buildtype_multilib_dir)
+ 
++    sysroot_multilib_dir = '%*' + '/' + get_option('libdir') + '/' + '%*/%M'
++    multilib_sysroot = sysroot_format.format(sysroot_multilib_dir)
++
+     gen_multilib_dir = specs_prefix_format.format(get_option('libdir') / '%M')
+     multilib_gen = gen_format.format(gen_multilib_dir)
+ 
+-    specs_multilibpath = '-L' + specs_option_format.format(multilib_prefix, multilib_buildtype, multilib_gen)
++    specs_multilibpath = '-L' + specs_option_format.format(multilib_prefix, multilib_buildtype, multilib_sysroot, multilib_gen)
+ 
+     #
+     # Build the multilib libgcc -L value
+@@ -2165,10 +2184,13 @@ else
+     buildtype_multilibgcc_dir = specs_prefix_format.format(libgcc_dir / '%*/%M')
+     multilibgcc_buildtype = picolibc_buildtype_format.format(buildtype_multilibgcc_dir)
+ 
++    sysroot_multilibgcc_dir = '%*'
++    multilibgcc_sysroot = sysroot_format.format(sysroot_multilibgcc_dir)
++
+     gen_multilibgcc_dir = specs_prefix_format.format(libgcc_dir / '%M')
+     multilibgcc_gen = gen_format.format(gen_multilibgcc_dir)
+ 
+-    specs_multilibgccpath = '-L' + specs_option_format.format(multilibgcc_prefix, multilibgcc_buildtype, multilibgcc_gen)
++    specs_multilibgccpath = '-L' + specs_option_format.format(multilibgcc_prefix, multilibgcc_buildtype, multilibgcc_sysroot, multilibgcc_gen)
+ 
+     #
+     # Prepend the multilib -L option to the non-multilib option
+@@ -2185,6 +2207,9 @@ else
+     buildtype_multilib_crt0_path = specs_prefix_format.format(get_option('libdir') / '%*/%M' / crt0_expr)
+     crt0_buildtype = picolibc_buildtype_format.format(buildtype_multilib_crt0_path)
+ 
++    sysroot_multilib_crt0_path = '%*' + prefix + '/' + get_option('libdir') + '/' + '/%M' + '/' + crt0_expr
++    crt0_sysroot = sysroot_format.format(sysroot_multilib_crt0_path)
++
+     gen_multilib_crt0_path = specs_prefix_format.format(get_option('libdir') / '%M' / crt0_expr)
+     crt0_gen = gen_format.format(gen_multilib_crt0_path)
+   endif
+@@ -2194,7 +2219,7 @@ else
+   # above. As there's only one value, it's either the
+   # multilib path or the non-multilib path
+   #
+-  specs_startfile = specs_option_format.format(crt0_prefix, crt0_buildtype, crt0_gen)
++  specs_startfile = specs_option_format.format(crt0_prefix, crt0_buildtype, crt0_sysroot, crt0_gen)
+ 
  endif
  
- specs_data = configuration_data()

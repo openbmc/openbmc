@@ -1,4 +1,3 @@
-From 33988376d79f9eca5f54000cdcc558c8dc3d89ba Mon Sep 17 00:00:00 2001
 From: Khem Raj <raj.khem@gmail.com>
 Date: Sat, 3 Feb 2024 16:47:10 -0800
 Subject: [PATCH] clang/llvm: Add OE specific ABI triple for N32 ABI
@@ -11,14 +10,14 @@ Signed-off-by: Khem Raj <raj.khem@gmail.com>
  clang/lib/Driver/ToolChains/Gnu.cpp           | 1 +
  clang/lib/Driver/ToolChains/Linux.cpp         | 4 ++--
  llvm/include/llvm/TargetParser/TripleName.def | 2 +-
- llvm/lib/TargetParser/Triple.cpp              | 2 ++
- 4 files changed, 6 insertions(+), 3 deletions(-)
+ llvm/lib/TargetParser/Triple.cpp              | 6 +++++-
+ 4 files changed, 9 insertions(+), 4 deletions(-)
 
 diff --git a/clang/lib/Driver/ToolChains/Gnu.cpp b/clang/lib/Driver/ToolChains/Gnu.cpp
-index 6a2b362..05d1c44 100644
+index 2b948663640e..51d5820a69f3 100644
 --- a/clang/lib/Driver/ToolChains/Gnu.cpp
 +++ b/clang/lib/Driver/ToolChains/Gnu.cpp
-@@ -2416,6 +2416,7 @@ void Generic_GCC::GCCInstallationDetector::AddDefaultGCCPrefixes(
+@@ -2429,6 +2429,7 @@ void Generic_GCC::GCCInstallationDetector::AddDefaultGCCPrefixes(
  
    static const char *const MIPSN32LibDirs[] = {"/lib32"};
    static const char *const MIPSN32Triples[] = {"mips64-linux-gnuabin32",
@@ -27,7 +26,7 @@ index 6a2b362..05d1c44 100644
    static const char *const MIPSN32ELLibDirs[] = {"/lib32"};
    static const char *const MIPSN32ELTriples[] = {
 diff --git a/clang/lib/Driver/ToolChains/Linux.cpp b/clang/lib/Driver/ToolChains/Linux.cpp
-index 5f8b7fd..ac7bd3a 100644
+index 5f8b7fd334d9..ac7bd3a2ae48 100644
 --- a/clang/lib/Driver/ToolChains/Linux.cpp
 +++ b/clang/lib/Driver/ToolChains/Linux.cpp
 @@ -139,7 +139,7 @@ std::string Linux::getMultiarchTriple(const Driver &D,
@@ -49,7 +48,7 @@ index 5f8b7fd..ac7bd3a 100644
        return MT;
      if (D.getVFS().exists(concat(SysRoot, "/lib/mips64el-linux-gnu")))
 diff --git a/llvm/include/llvm/TargetParser/TripleName.def b/llvm/include/llvm/TargetParser/TripleName.def
-index bbc03b3..081d8ff 100644
+index bbc03b318801..081d8ffc0cd3 100644
 --- a/llvm/include/llvm/TargetParser/TripleName.def
 +++ b/llvm/include/llvm/TargetParser/TripleName.def
 @@ -102,7 +102,7 @@ TRIPLE_OS(H2, "h2")
@@ -62,10 +61,10 @@ index bbc03b3..081d8ff 100644
  TRIPLE_ENV(GNUEABIHFT64, "gnueabihft64")
  TRIPLE_ENV(GNUEABIHF, "gnueabihf")
 diff --git a/llvm/lib/TargetParser/Triple.cpp b/llvm/lib/TargetParser/Triple.cpp
-index 883e654..aa2bb35 100644
+index 5be1cff2c42a..be796285b41b 100644
 --- a/llvm/lib/TargetParser/Triple.cpp
 +++ b/llvm/lib/TargetParser/Triple.cpp
-@@ -755,6 +755,7 @@ static Triple::OSType parseOS(StringRef OSName) {
+@@ -758,6 +758,7 @@ static Triple::OSType parseOS(StringRef OSName) {
  
  static Triple::EnvironmentType parseEnvironment(StringRef EnvironmentName) {
    return StringSwitch<Triple::EnvironmentType>(EnvironmentName)
@@ -73,7 +72,7 @@ index 883e654..aa2bb35 100644
  #define TRIPLE_ENV(Enum, Name) .StartsWith(Name, Triple::Enum)
  #include "llvm/TargetParser/TripleName.def"
        .Default(Triple::UnknownEnvironment);
-@@ -1106,6 +1107,7 @@ Triple::Triple(std::string &&Str) : Data(std::move(Str)) {
+@@ -1111,6 +1112,7 @@ Triple::Triple(std::string &&Str) : Data(std::move(Str)) {
        Environment =
            StringSwitch<Triple::EnvironmentType>(Components[0])
                .StartsWith("mipsn32", Triple::GNUABIN32)
@@ -81,3 +80,14 @@ index 883e654..aa2bb35 100644
                .StartsWith("mips64", Triple::GNUABI64)
                .StartsWith("mipsisa64", Triple::GNUABI64)
                .StartsWith("mipsisa32", Triple::GNU)
+@@ -1507,7 +1509,9 @@ StringRef Triple::getEnvironmentVersionString() const {
+     return "";
+ 
+   StringRef EnvironmentTypeName = getEnvironmentTypeName(getEnvironment());
+-  EnvironmentName.consume_front(EnvironmentTypeName);
++  if (!EnvironmentName.consume_front(EnvironmentTypeName) &&
++      getEnvironment() == Triple::GNUABIN32)
++    EnvironmentName.consume_front("gnuabin32");
+ 
+   if (EnvironmentName.contains("-")) {
+     // -obj is the suffix

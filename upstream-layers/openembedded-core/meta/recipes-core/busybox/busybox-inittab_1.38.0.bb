@@ -6,7 +6,7 @@ SRC_URI = "file://inittab"
 
 S = "${UNPACKDIR}"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 do_compile() {
 	:
@@ -22,7 +22,11 @@ do_install() {
         speed=$(echo $s | cut -d\; -f 1)
         device=$(echo $s | cut -d\; -f 2)
 
-        echo "$device::respawn:${sbindir}/ttyrun $device ${base_sbindir}/getty -L $speed $device" >> ${D}${sysconfdir}/inittab
+        # Leave the terminal field empty: busybox init opens that terminal
+        # itself before running the command, and fails without running
+        # ttyrun if the device doesn't exist, then retries forever.
+        # getty opens the device on its own.
+        echo "::respawn:${sbindir}/ttyrun $device ${base_sbindir}/getty -L $speed $device" >> ${D}${sysconfdir}/inittab
     done
 
 	if [ "${USE_VT}" = "1" ]; then

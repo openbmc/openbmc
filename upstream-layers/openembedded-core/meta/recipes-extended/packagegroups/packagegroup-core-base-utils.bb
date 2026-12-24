@@ -50,7 +50,6 @@ RDEPENDS:${PN} = "\
     shadow-base \
     tar \
     time \
-    unzip \
     util-linux \
     ${VIRTUAL-RUNTIME_vim} \
     wget \

@@ -9,4 +9,4 @@ require common-clang.inc
 
 BPN = "llvm-project-source"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

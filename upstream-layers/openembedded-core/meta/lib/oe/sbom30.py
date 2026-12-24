@@ -848,7 +848,7 @@ class ObjectSet(oe.spdx30.SHACLObjectSet):
             )
         )
 
-        if self.d.getVar("SPDX_INCLUDE_BITBAKE_PARENT_BUILD") == "1":
+        if bb.utils.to_boolean(self.d.getVar("SPDX_INCLUDE_BITBAKE_PARENT_BUILD")):
             bitbake_build = self.import_bitbake_build()
 
             self.new_relationship(
@@ -857,7 +857,7 @@ class ObjectSet(oe.spdx30.SHACLObjectSet):
                 [build],
             )
 
-        if self.d.getVar("SPDX_INCLUDE_BUILD_VARIABLES") == "1":
+        if bb.utils.to_boolean(self.d.getVar("SPDX_INCLUDE_BUILD_VARIABLES")):
             for varname in sorted(self.d.keys()):
                 if varname.startswith("__"):
                     continue
@@ -1043,6 +1043,13 @@ def load_jsonld(d, path, required=False):
     return objset
 
 
+def get_pkg_arch(d):
+    pkg_arch = d.getVar("SPDX_PKGARCH")
+    if pkg_arch is None:
+        pkg_arch = d.getVar("SSTATE_PKGARCH")
+    return pkg_arch
+
+
 def jsonld_arch_path(d, arch, subdir, name, deploydir=None):
     if deploydir is None:
         deploydir = Path(d.getVar("DEPLOY_DIR_SPDX"))
@@ -1095,7 +1102,7 @@ def write_jsonld_doc(d, objset, dest):
 
     dest.parent.mkdir(exist_ok=True, parents=True)
 
-    if d.getVar("SPDX_PRETTY") == "1":
+    if bb.utils.to_boolean(d.getVar("SPDX_PRETTY")):
         serializer = oe.spdx30.JSONLDSerializer(
             indent=2,
         )
@@ -1109,7 +1116,7 @@ def write_jsonld_doc(d, objset, dest):
 
 
 def make_jsonld_link(d, fn, subdir, name, deploydir):
-    pkg_arch = d.getVar("SSTATE_PKGARCH")
+    pkg_arch = get_pkg_arch(d)
 
     link_name = jsonld_arch_path(
         d,
@@ -1136,7 +1143,7 @@ def write_recipe_jsonld_doc(
     create_spdx_id_links=True,
     create_task_link=False,
 ):
-    pkg_arch = d.getVar("SSTATE_PKGARCH")
+    pkg_arch = get_pkg_arch(d)
 
     dest = jsonld_arch_path(d, pkg_arch, subdir, objset.doc.name, deploydir=deploydir)
 

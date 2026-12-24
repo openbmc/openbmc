@@ -1,10 +1,10 @@
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 # handle PN differences
 FILESEXTRAPATHS:prepend := "${THISDIR}/glibc:"
 
 # setup depends
-INHIBIT_DEFAULT_DEPS = ""
+INHIBIT_DEFAULT_DEPS = False
 
 python () {
     libc = d.getVar("PREFERRED_PROVIDER_virtual/libc")

@@ -128,7 +128,7 @@ do_rm_work_all () {
     :
 }
 do_rm_work_all[recrdeptask] = "do_rm_work"
-do_rm_work_all[noexec] = "1"
+do_rm_work_all[noexec] = True
 addtask rm_work_all before do_build
 
 do_populate_sdk[postfuncs] += "rm_work_populatesdk"
@@ -154,7 +154,7 @@ RM_WORK_BUILD_WITHOUT = "do_build_without_rm_work"
 do_build_without_rm_work () {
     :
 }
-do_build_without_rm_work[noexec] = "1"
+do_build_without_rm_work[noexec] = True
 
 # We have to add these tasks already now, because all tasks are
 # meant to be defined before the RecipeTaskPreProcess event triggers.

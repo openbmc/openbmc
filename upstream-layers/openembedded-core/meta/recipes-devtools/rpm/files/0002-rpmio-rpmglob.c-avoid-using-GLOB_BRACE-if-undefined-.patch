@@ -1,4 +1,4 @@
-From d8972ff7fa0a30e199144ba135223bf561874e01 Mon Sep 17 00:00:00 2001
+From 85c316e9e4919940ba4e5b9569c8e3b12bf52772 Mon Sep 17 00:00:00 2001
 From: Alexander Kanavin <alex@linutronix.de>
 Date: Tue, 16 Jan 2024 09:59:26 +0100
 Subject: [PATCH] rpmio/rpmglob.cc: avoid using GLOB_BRACE if undefined by C
@@ -20,10 +20,10 @@ Signed-off-by: Sumanth Gavini <sumanth.gavini@windriver.com>
  1 file changed, 6 insertions(+)
 
 diff --git a/rpmio/rpmglob.cc b/rpmio/rpmglob.cc
-index eb439cad8..1eef0b851 100644
+index 90426b7a9..d749dd8f8 100644
 --- a/rpmio/rpmglob.cc
 +++ b/rpmio/rpmglob.cc
-@@ -33,6 +33,12 @@
+@@ -31,6 +31,12 @@
  
  #include "debug.h"
  

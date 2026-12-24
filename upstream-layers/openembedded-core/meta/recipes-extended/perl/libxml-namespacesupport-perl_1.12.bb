@@ -22,5 +22,7 @@ inherit cpan ptest-perl
 
 RDEPENDS:${PN}-ptest += "perl-module-test-more"
 
+RDEPENDS:${PN} += "perl-module-constant"
+
 BBCLASSEXTEND = "native nativesdk"
 

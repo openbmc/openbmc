@@ -18,9 +18,9 @@ class LocalesTest(OESelftestTestCase):
         features.append('IMAGE_LINGUAS:append = " en-us fr-fr"')
         features.append('DISTRO_FEATURES_OPTED_OUT += "ptest"')
         if binary_enabled:
-            features.append('ENABLE_BINARY_LOCALE_GENERATION = "1"')
+            features.append('ENABLE_BINARY_LOCALE_GENERATION = True')
         else:
-            features.append('ENABLE_BINARY_LOCALE_GENERATION = "0"')
+            features.append('ENABLE_BINARY_LOCALE_GENERATION = False')
         self.write_config("\n".join(features))
 
         # Build a core-image-minimal

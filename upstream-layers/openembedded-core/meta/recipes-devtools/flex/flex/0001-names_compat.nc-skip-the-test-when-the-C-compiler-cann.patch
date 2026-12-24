@@ -1,0 +1,39 @@
+From f24fd4fe4e5fd9011b1aa9d7d2e6560d39487a07 Mon Sep 17 00:00:00 2001
+From: Venkatasainath Ravikanti <venkatasainath.ravikanti@windriver.com>
+Date: Mon, 30 Nov 2026 20:03:41 +0000
+Subject: [PATCH] names_compat.nc: skip the test when the C compiler cannot
+ compile
+
+The other compiler-dependent tests exit with status 77 (skipped) when
+they cannot compile a trivial file, for example when the test suite is
+run on a target that has no compiler installed. names_compat.nc runs the
+compiler unconditionally and reports a failure instead.
+
+Probe the compiler first and skip, in the same way as flexlexer_header.hdr.
+
+Upstream-Status: Pending
+Signed-off-by: Venkatasainath Ravikanti <venkatasainath.ravikanti@windriver.com>
+---
+ tests/names_compat.nc | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/tests/names_compat.nc b/tests/names_compat.nc
+index 0693548..6bdaf0f 100644
+--- a/tests/names_compat.nc
++++ b/tests/names_compat.nc
+@@ -27,6 +27,12 @@ esac
+ work=$(mktemp -d "${TMPDIR:-/tmp}/nc.XXXXXX") || exit 99
+ trap 'rm -rf "$work"' EXIT HUP INT QUIT TERM
+ 
++printf 'int main(void) { return 0; }\n' > "$work/trivial.c"
++if ! $CC_ARG -c -o "$work/trivial.o" "$work/trivial.c" >/dev/null 2>&1; then
++    echo "note: skipping $CC_ARG (cannot compile a trivial file)" >&2
++    exit 77
++fi
++
+ cat > "$work/own_type.l" <<'EOT'
+ %top{
+ struct yyguts_t;
+-- 
+2.54.0
+

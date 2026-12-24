@@ -41,7 +41,7 @@ FILES:${PN}-tests = "${libdir}/${BPN}/test"
 RDEPENDS:${PN}-tests = "\
     python3-core \
     python3-dbus \
-    ${@bb.utils.contains('GI_DATA_ENABLED', 'True', 'python3-pygobject', '', d)} \
+    ${@'python3-pygobject' if d.getBool('GI_DATA_ENABLED') else ''} \
 "
 
 RRECOMMENDS:${PN} += "kernel-module-tun mobile-broadband-provider-info"

@@ -1,0 +1,5 @@
+require cups.inc
+
+LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
+
+SRC_URI[sha256sum] = "7ec48cf2a818266a31f8c38cb4c986c689f7776605de83b352a55e7281bea70f"

@@ -11,7 +11,7 @@ LICENSE = "MIT"
 SECTION = "libs"
 LIC_FILES_CHKSUM = "file://COPYRIGHT;md5=0c2904cdc34777fb4067732bae145506"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 FILES_SOLIBSDEV = ""
 FILES:${PN} += "${libdir}/lib*${SOLIBSDEV}"
@@ -29,9 +29,3 @@ ARM_INSTRUCTION_SET:armv4 = "arm"
 B = "${WORKDIR}/build"
 
 do_configure[cleandirs] = "${B}"
-
-python () {
-    multilibs = d.getVar("MULTILIBS")
-    if multilibs:
-        raise bb.parse.SkipRecipe("musl is not compatible with multilibs")
-}

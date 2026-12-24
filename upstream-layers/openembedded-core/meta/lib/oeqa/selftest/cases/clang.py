@@ -37,7 +37,7 @@ class ClangFamilyBase(OESelftestTestCase):
 
     def setUp(self):
         super().setUp()
-        self.write_config('CLANG_ENABLE_TESTSUITE = "1"')
+        self.write_config('CLANG_ENABLE_TESTSUITE = True')
         self.target_arch = get_bb_var("TARGET_ARCH")
         self.tmpdir = get_bb_var("TMPDIR")
         arches = [a for a in self.ALL_ARCHS if a != self.target_arch]
@@ -45,7 +45,7 @@ class ClangFamilyBase(OESelftestTestCase):
 
     def build_core_image(self):
         features = [
-            'CLANG_ENABLE_TESTSUITE = "1"',
+            'CLANG_ENABLE_TESTSUITE = True',
             'IMAGE_FEATURES += "ssh-server-openssh"',
             'CORE_IMAGE_EXTRA_INSTALL += "{}"'.format(" ".join(self.DEFAULT_PACKAGES))
         ]
@@ -114,33 +114,6 @@ class LLVMSelfTestSystemEmulated(ClangFamilyBase):
         "CodeGen/AMDGPU/lds-run-twice-absolute-md\\.ll$",
         "CodeGen/AMDGPU/lds-run-twice\\.ll$",
         "CodeGen/Generic/fp128-math-libcalls\\.ll$",
-        "CodeGen/Thumb/2009-08-20-ISelBug\\.ll$",
-        "CodeGen/Thumb/2010-07-15-debugOrdering\\.ll$",
-        "CodeGen/Thumb/2014-06-10-thumb1-ldst-opt-bug\\.ll$",
-        "CodeGen/Thumb/PR17309\\.ll$",
-        "CodeGen/Thumb/dyn-stackalloc\\.ll$",
-        "CodeGen/Thumb/frame-access\\.ll$",
-        "CodeGen/Thumb/frame-chain\\.ll$",
-        "CodeGen/Thumb/ldm-merge-call\\.ll$",
-        "CodeGen/Thumb/ldm-merge-struct\\.ll$",
-        "CodeGen/Thumb/pop\\.ll$",
-        "CodeGen/Thumb/pr35836\\.ll$",
-        "CodeGen/Thumb/pr35836_2\\.ll$",
-        "CodeGen/Thumb/scmp\\.ll$",
-        "CodeGen/Thumb/smul_fix\\.ll$",
-        "CodeGen/Thumb/stack-guard-xo\\.ll$",
-        "CodeGen/Thumb/stm-deprecated\\.ll$",
-        "CodeGen/Thumb/stm-merge\\.ll$",
-        "CodeGen/Thumb/thumb-ldm\\.ll$",
-        "CodeGen/Thumb/ucmp\\.ll$",
-        "CodeGen/Thumb/vargs\\.ll$",
-        "CodeGen/Thumb2/2009-08-21-PostRAKill4\\.ll$",
-        "CodeGen/Thumb2/2009-09-01-PostRAProlog\\.ll$",
-        "CodeGen/Thumb2/constant-islands\\.ll$",
-        "CodeGen/Thumb2/ldr-str-imm12\\.ll$",
-        "CodeGen/Thumb2/pacbti-m-varargs-1\\.ll$",
-        "CodeGen/Thumb2/pacbti-m-varargs-2\\.ll$",
-        "CodeGen/Thumb2/thumb2-ldm\\.ll$",
         "ExecutionEngine/JITLink/Generic/llvm-jitlink-option-show-addrs\\.test$",
         "ExecutionEngine/JITLink/Generic/sectcreate\\.test$",
         "ExecutionEngine/JITLink/Generic/waiting-on-graph-capture-replay\\.test$",

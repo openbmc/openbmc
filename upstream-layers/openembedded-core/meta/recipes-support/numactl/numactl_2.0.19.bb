@@ -16,7 +16,6 @@ SRC_URI = "git://github.com/numactl/numactl;branch=master;protocol=https;tag=v${
            file://Fix-the-test-output-format.patch \
            file://Makefile \
            file://run-ptest \
-           file://0001-define-run-test-target.patch \
            "
 
 LDFLAGS:append:riscv64 = " -latomic"
@@ -29,7 +28,7 @@ do_install() {
 }
 
 do_compile_ptest() {
-    oe_runmake test
+    oe_runmake $(makefile-getvar ${B}/Makefile check_PROGRAMS)
 }
 
 do_install_ptest() {

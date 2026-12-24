@@ -50,11 +50,15 @@ def fix_path(dep_path):
 
 # Module to import was passed as an argument
 current_module =  str(sys.argv[1]).rstrip()
+
 if debug == True:
     log = open('temp/log_%s' % current_module.strip('.*'),'w')
     log.write('Module %s generated the following dependencies:\n' % current_module)
 try:
+    real_stdout = sys.stdout
+    sys.stdout = None
     m = importlib.import_module(current_module)
+
     # handle python packages which may not include all modules in the __init__
     if hasattr(m, '__file__') and os.path.basename(m.__file__) == "__init__.py":
         modulepath = os.path.dirname(m.__file__)
@@ -70,6 +74,8 @@ except ImportError as e:
     if debug == True:
         log.write('Module was not found\n')
     pass
+finally:
+    sys.stdout = real_stdout
 
 
 # Get current module dependencies, dif will contain a list of specific deps for this module
@@ -139,21 +145,6 @@ for item in dif:
         log.write(dep_path+'\n')
     # Prints out result, which is what will be used by create_manifest
     print (dep_path)
-
-
-    cpython_tag = sys.implementation.cache_tag
-    cached = ''
-    if debug == True:
-        log.write('\nGetting cached attribute for %s\n' % item)
-    cached = sys.modules['%s' % item].__spec__.cached
-    if cached is not None:
-        if debug == True:
-            log.write(cached + '\n')
-        cached = fix_path(cached)
-        cached = cached.replace(cpython_tag,'*')
-        if "_sysconfigdata" in cached:
-            cached = cached.replace(sysconfig._get_sysconfigdata_name(), "_sysconfigdata*")
-        print (cached)
 
 if debug == True:
     log.close()

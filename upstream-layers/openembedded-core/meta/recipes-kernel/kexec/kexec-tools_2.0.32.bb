@@ -62,7 +62,7 @@ do_install:append () {
 
 PACKAGES =+ "kexec kdump vmcore-dmesg"
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 RRECOMMENDS:${PN} = "kexec kdump vmcore-dmesg"
 
 FILES:kexec = "${sbindir}/kexec"

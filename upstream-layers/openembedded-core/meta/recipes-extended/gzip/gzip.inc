@@ -5,11 +5,14 @@ HOMEPAGE = "http://www.gnu.org/software/gzip/"
 SECTION = "console/utils"
 
 inherit autotools texinfo
-export DEFS = "NO_ASM"
+
+# The hand-coded assembler is only for x86/680x0/ia64, doesn't work on musl,
+# and causes TEXTREL warnings with glibc. Disable it.
+CACHED_CONFIGUREVARS = "gzip_cv_assembler=no"
+CACHED_CONFIGUREVARS:append:libc-musl = " gl_cv_func_fflush_stdin=yes"
 
 EXTRA_OEMAKE:class-target = "GREP=${base_bindir}/grep"
 EXTRA_OEMAKE:append:class-nativesdk = " GREP=grep"
-EXTRA_OECONF:append:libc-musl = " gl_cv_func_fflush_stdin=yes "
 
 do_install:append () {
 	if [ "${base_bindir}" != "${bindir}" ]; then

@@ -9,7 +9,6 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=241da1b9fe42e642cbb2c24d5e0c4d24"
 
 SRC_URI = "${GNU_MIRROR}/gdbm/gdbm-${PV}.tar.gz \
            file://run-ptest \
-           file://ptest.patch \
           "
 
 SRC_URI[sha256sum] = "6a24504a14de4a744103dcb936be976df6fbe88ccff26065e54c1c47946f4a5e"
@@ -35,7 +34,17 @@ do_install:append () {
 RDEPENDS:${PN}-ptest += "diffutils ${PN}-bin"
 
 do_compile_ptest() {
-    oe_runmake -C tests buildtests
+    # Regenerate the testsuite so it supports our --am-fmt option
+    rm -f ${S}/tests/testsuite
+    oe_runmake -C tests $(makefile-getvar ${B}/tests/Makefile check_PROGRAMS TESTSUITE)
+}
+
+do_install_ptest() {
+    install -d ${D}${PTEST_PATH}/tests
+    for t in $(makefile-getvar ${B}/tests/Makefile check_PROGRAMS); do
+        ${B}/libtool --mode=install install ${B}/tests/$t ${D}${PTEST_PATH}/tests
+    done
+    install ${S}/tests/testsuite ${D}${PTEST_PATH}/tests
 }
 
 PACKAGES =+ "${PN}-compat"

@@ -202,6 +202,6 @@ FILES:tzdata-core += " \
 
 CONFFILES:tzdata-core = "${sysconfdir}/localtime ${sysconfdir}/timezone"
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 RDEPENDS:${PN} = "${TZ_PACKAGES}"

@@ -8,10 +8,10 @@ inherit python3native meson-routines qemu
 
 DEPENDS:append = " meson-native ninja-native"
 
-EXEWRAPPER_ENABLED:class-native = "False"
-EXEWRAPPER_ENABLED:allarch = "False"
+EXEWRAPPER_ENABLED:class-native = False
+EXEWRAPPER_ENABLED:allarch = False
 EXEWRAPPER_ENABLED ?= "${@bb.utils.contains('MACHINE_FEATURES', 'qemu-usermode', 'True', 'False', d)}"
-DEPENDS:append = "${@' qemu-native' if d.getVar('EXEWRAPPER_ENABLED') == 'True' else ''}"
+DEPENDS:append = "${@' qemu-native' if d.getBool('EXEWRAPPER_ENABLED') else ''}"
 
 # As Meson enforces out-of-tree builds we can just use cleandirs
 B = "${WORKDIR}/build"
@@ -26,7 +26,7 @@ MESON_TARGET ?= ""
 # Since 0.60.0 you can specify custom tags to install
 MESON_INSTALL_TAGS ?= ""
 
-MESON_BUILDTYPE ?= "${@oe.utils.vartrue('DEBUG_BUILD', 'debug', 'plain', d)}"
+MESON_BUILDTYPE ?= "${@'debug' if d.getBool('DEBUG_BUILD') else 'plain'}"
 MESON_BUILDTYPE[vardeps] += "DEBUG_BUILD"
 
 MESONOPTS = " --buildtype ${MESON_BUILDTYPE} \
@@ -87,7 +87,7 @@ cups-config = 'cups-config'
 g-ir-scanner = '${STAGING_BINDIR}/g-ir-scanner-wrapper'
 g-ir-compiler = '${STAGING_BINDIR}/g-ir-compiler-wrapper'
 ${@rust_tool(d, "RUST_HOST_SYS")}
-${@"exe_wrapper = '${WORKDIR}/meson-qemuwrapper'" if d.getVar('EXEWRAPPER_ENABLED') == 'True' else ""}
+${@"exe_wrapper = '${WORKDIR}/meson-qemuwrapper'" if d.getBool('EXEWRAPPER_ENABLED') else ""}
 
 [built-in options]
 c_args = ${@meson_array('CFLAGS', d)}

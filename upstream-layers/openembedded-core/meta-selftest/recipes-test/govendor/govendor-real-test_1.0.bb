@@ -4,7 +4,7 @@ LIC_FILES_CHKSUM = "file://src/${GO_IMPORT}/LICENSE;md5=4e3933dd47afbf115e484d11
 
 # Only meant to be built directly by GoVendorTaskTests (bitbake('%s -c go_vendor')),
 # not as part of a general world build.
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 # Native variant lets GoVendorTaskTests.test_do_compile_succeeds exercise the
 # real go toolchain without requiring a full target Go cross-toolchain.

@@ -1,4 +1,4 @@
-From 38e38437e83ed961dc1fa6d5b534bbdaae5b535e Mon Sep 17 00:00:00 2001
+From b3d3eb15ce83cfc31442aca3e1bc0065416eca3d Mon Sep 17 00:00:00 2001
 From: Alexander Kanavin <alex.kanavin@gmail.com>
 Date: Thu, 9 Mar 2017 18:54:02 +0200
 Subject: [PATCH] Add a color setting for mips64_n32 binaries
@@ -11,14 +11,14 @@ Signed-off-by: Robert Yang <liezhi.yang@windriver.com>
 Signed-off-by: Sumanth Gavini <sumanth.gavini@windriver.com>
 ---
  build/rpmfc.cc | 4 ++++
- rpmrc.in      | 2 ++
+ rpmrc.in       | 2 ++
  2 files changed, 6 insertions(+)
 
 diff --git a/build/rpmfc.cc b/build/rpmfc.cc
-index 833e56fa8..d50a3407f 100644
+index 141c7a8bd..7e2b50306 100644
 --- a/build/rpmfc.cc
 +++ b/build/rpmfc.cc
-@@ -690,6 +690,7 @@ static int rpmfcHelper(rpmfc fc, int *fnx, int nfn, const char *proto,
+@@ -698,6 +698,7 @@ static int rpmfcHelper(rpmfc fc, int *fnx, int nfn, const char *proto,
  static const struct rpmfcTokens_s rpmfcTokens[] = {
    { "directory",		RPMFC_INCLUDE },
  
@@ -26,7 +26,7 @@ index 833e56fa8..d50a3407f 100644
    { "ELF 32-bit",		RPMFC_ELF32|RPMFC_INCLUDE },
    { "ELF 64-bit",		RPMFC_ELF64|RPMFC_INCLUDE },
  
-@@ -1191,6 +1192,9 @@ static uint32_t getElfColor(const char *fn)
+@@ -1199,6 +1200,9 @@ static uint32_t getElfColor(const char *fn)
  		color = 0;
  		break;
  	    }

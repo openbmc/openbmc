@@ -17,7 +17,7 @@ class ManifestTest(OESDKTestCase):
         if (
             isinstance(self.tc, OESDKExtTestContext)
             and self.td.get("SDK_EXT_TYPE") == "minimal"
-            and self.td.get("SDK_INCLUDE_TOOLCHAIN") == "0"
+            and not bb.utils.to_boolean(self.td.get("SDK_INCLUDE_TOOLCHAIN"), False)
         ):
             self.assertEqual(self.tc.target_pkg_manifest, {})
             self.assertEqual(self.tc.host_pkg_manifest, {})

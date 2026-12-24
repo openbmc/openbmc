@@ -16,14 +16,14 @@ class BitbakeLayers(OESelftestTestCase):
 
     @classmethod
     def setUpClass(cls):
-        super(BitbakeLayers, cls).setUpClass()
+        super().setUpClass()
         bitbake("python3-jsonschema-native")
         bitbake("-c addto_recipe_sysroot python3-jsonschema-native")
 
         # Fetch variables used in multiple test cases
-        bb_vars = get_bb_vars(['COREBASE', 'BITBAKEPATH'])
+        bb_vars = get_bb_vars(['COREBASE', 'BITBAKEDIR'])
         cls.corebase = bb_vars['COREBASE']
-        cls.bitbakepath = bb_vars['BITBAKEPATH']
+        cls.bitbakedir = bb_vars['BITBAKEDIR']
         cls.jsonschema_staging_bindir = get_bb_var('STAGING_BINDIR', 'python3-jsonschema-native')
 
     def test_bitbakelayers_layerindexshowdepends(self):
@@ -102,29 +102,18 @@ class BitbakeLayers(OESelftestTestCase):
         self.assertIn('ERROR:', result.output)
 
     def test_bitbakelayers_createlayer(self):
-        priority = 10
         layername = 'test-bitbakelayer-layercreate'
         layerpath = os.path.join(self.builddir, layername)
         self.assertFalse(os.path.exists(layerpath), '%s should not exist at this point in time' % layerpath)
-        result = runCmd('bitbake-layers create-layer --priority=%d %s' % (priority, layerpath))
+        result = runCmd('bitbake-layers create-layer %s' % layerpath)
         self.track_for_cleanup(layerpath)
         result = runCmd('bitbake-layers add-layer %s' % layerpath)
         self.add_command_to_tearDown('bitbake-layers remove-layer %s' % layerpath)
         result = runCmd('bitbake-layers show-layers')
-        find_in_contents = re.search(re.escape(layername) + r'\s+' + re.escape(layerpath) + r'\s+' + re.escape(str(priority)), result.output)
+        find_in_contents = re.search(re.escape(layername) + r'\s+' + re.escape(layerpath) + r'\s+1\s+oe-core', result.output)
         self.assertTrue(find_in_contents, "%s not found in layers\n%s" % (layername, result.output))
 
-        layervars = ['BBFILE_PRIORITY', 'BBFILE_PATTERN', 'LAYERDEPENDS', 'LAYERSERIES_COMPAT']
-        bb_vars = get_bb_vars(['BBFILE_COLLECTIONS'] + ['%s_%s' % (v, layername) for v in layervars])
-
-        for v in layervars:
-            varname = '%s_%s' % (v, layername)
-            self.assertIsNotNone(bb_vars[varname], "%s not found" % varname)
-
-        find_in_contents = re.search(r'(^|\s)' + re.escape(layername) + r'($|\s)', bb_vars['BBFILE_COLLECTIONS'])
-        self.assertTrue(find_in_contents, "%s not in BBFILE_COLLECTIONS" % layername)
-
-        self.assertEqual(bb_vars['BBFILE_PRIORITY_%s' % layername], str(priority), 'BBFILE_PRIORITY_%s != %d' % (layername, priority))
+        self.assertEqual(get_bb_var('LAYERDIR_%s' % layername), layerpath, 'LAYERDIR_%s not set to %s' % (layername, layerpath))
 
         result = runCmd('bitbake-layers save-build-conf {} {}'.format(layerpath, "buildconf-1"))
         for f in ('local.conf.sample', 'bblayers.conf.sample', 'conf-summary.txt', 'conf-notes.txt'):
@@ -145,7 +134,7 @@ class BitbakeLayers(OESelftestTestCase):
     def validate_json(self, json, jsonschema):
         python = os.path.join(self.jsonschema_staging_bindir, 'nativepython3')
         jsonvalidator = os.path.join(self.jsonschema_staging_bindir, 'jsonschema')
-        schemas_dir = os.path.join(self.bitbakepath, "..", "setup-schema")
+        schemas_dir = os.path.join(self.bitbakedir, "setup-schema")
         if not os.path.isabs(jsonschema):
             jsonschema = os.path.join(schemas_dir, jsonschema)
 
@@ -165,7 +154,7 @@ class BitbakeLayers(OESelftestTestCase):
     def test_validate_bitbake_setup_default_registry(self):
         jsonschema = "bitbake-setup.schema.json"
 
-        default_registry_path = os.path.join(self.bitbakepath, "..", "default-registry", "configurations")
+        default_registry_path = os.path.join(self.bitbakedir, "default-registry", "configurations")
 
         for root, _, files in os.walk(default_registry_path):
             for f in files:
@@ -274,6 +263,20 @@ class BitbakeLayers(OESelftestTestCase):
         self.assertEqual(first_desc_2, '', "Describe not cleared: '{}'".format(first_desc_2))
         self.assertEqual(second_rev_2, second_rev_1, "Revision should not be updated: '{}'".format(second_rev_2))
         self.assertEqual(second_desc_2, second_desc_1, "Describe should not be updated: '{}'".format(second_desc_2))
+
+    def test_meta_skeleton_test_is_detected(self):
+        """
+        Temporarily add meta-skeleton to our layers and check that
+        the single test_skeleton_test in there is properly detected by oe-selftest.
+        The goal is to verify that all a layer has to do to add additional tests
+        to oe-selftest is create the expected directory layout and add a new
+        class inheriting OESelftestTestCase and a function.
+        """
+        meta_skeleton_path = os.path.join(get_bb_var("COREBASE"), "meta-skeleton")
+        runCmd('bitbake-layers add-layer %s' % meta_skeleton_path)
+        result = runCmd('oe-selftest --list-tests')
+        runCmd('bitbake-layers remove-layer meta-skeleton')
+        self.assertIn("skeleton_test.SkeletonTest.test_skeleton_test", result.output)
 
 class BitbakeConfigBuild(OESelftestTestCase):
     def test_enable_disable_fragments(self):

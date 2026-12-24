@@ -18,7 +18,7 @@ from oeqa.selftest.case import OESelftestTestCase
 class BBLock(OESelftestTestCase):
     @classmethod
     def setUpClass(cls):
-        super(BBLock, cls).setUpClass()
+        super().setUpClass()
         cls.lockfile = cls.builddir + "/conf/bblock.conf"
 
     def unlock_recipes(self, recipes=None, tasks=None):
@@ -163,7 +163,7 @@ class BBLock(OESelftestTestCase):
                         task = line.split()[0]
                         if "setscene" in task:
                             continue
-                        if d.getVarFlag(task, "nostamp"):
+                        if d.getBoolFlag(task, "nostamp"):
                             continue
                         tasks.append(task)
 

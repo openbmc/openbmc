@@ -1,4 +1,4 @@
-From 3603cf181b69ab1e0077dcd8a124e669dcb9dd9c Mon Sep 17 00:00:00 2001
+From 03a773ffbee6ff8438b3cb3bc242bb535020a611 Mon Sep 17 00:00:00 2001
 From: Alexander Kanavin <alex.kanavin@gmail.com>
 Date: Tue, 17 Jan 2017 14:07:17 +0200
 Subject: [PATCH] When cross-installing, execute package scriptlets without
@@ -34,10 +34,10 @@ Signed-off-by: Sumanth Gavini <sumanth.gavini@windriver.com>
  1 file changed, 7 insertions(+), 2 deletions(-)
 
 diff --git a/lib/rpmscript.cc b/lib/rpmscript.cc
-index b75a62085..7d667b7f5 100644
+index 4ff6700a8..0124ac756 100644
 --- a/lib/rpmscript.cc
 +++ b/lib/rpmscript.cc
-@@ -456,8 +456,7 @@ exit:
+@@ -473,8 +473,7 @@ exit:
  	Fclose(out);	/* XXX dup'd STDOUT_FILENO */
  
      if (fn) {
@@ -47,7 +47,7 @@ index b75a62085..7d667b7f5 100644
  	free(fn);
      }
      free(mline);
-@@ -491,7 +490,13 @@ rpmRC rpmScriptRun(rpmScript script, int arg1, int arg2, FD_t scriptFd,
+@@ -508,7 +507,13 @@ rpmRC rpmScriptRun(rpmScript script, int arg1, int arg2, FD_t scriptFd,
  
      if (rc != RPMRC_FAIL) {
  	if (script_type & RPMSCRIPTLET_EXEC) {

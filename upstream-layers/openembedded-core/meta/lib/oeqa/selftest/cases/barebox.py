@@ -29,7 +29,7 @@ class BareboxTest(OESelftestTestCase):
         self.write_config("""
 QB_DEFAULT_KERNEL = "barebox-dt-2nd.img"
 PREFERRED_PROVIDER_virtual/bootloader = "barebox"
-QEMU_USE_KVM = "False"
+QEMU_USE_KVM = False
 """)
 
         bitbake("virtual/bootloader core-image-minimal")

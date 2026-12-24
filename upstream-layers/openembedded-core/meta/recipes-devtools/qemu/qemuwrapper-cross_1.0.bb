@@ -34,6 +34,6 @@ EOF
 
 SYSROOT_DIRS += "${bindir_crossscripts}"
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 BBCLASSEXTEND = "nativesdk"

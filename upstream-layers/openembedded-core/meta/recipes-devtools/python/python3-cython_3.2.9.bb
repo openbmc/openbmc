@@ -23,7 +23,7 @@ do_install:append() {
     mv ${D}${bindir}/cygdb ${D}${bindir}/cygdb3
 }
 
-RDEPENDS:${PN}:class-target += "\
+RDEPENDS:${PN} += "\
     python3-misc \
     python3-netserver \
     python3-pkgutil \
@@ -31,16 +31,6 @@ RDEPENDS:${PN}:class-target += "\
     python3-setuptools \
     python3-shell \
     python3-xml \
-"
-
-RDEPENDS:${PN}:class-nativesdk += "\
-    nativesdk-python3-misc \
-    nativesdk-python3-netserver \
-    nativesdk-python3-pkgutil \
-    nativesdk-python3-pyparsing \
-    nativesdk-python3-setuptools \
-    nativesdk-python3-shell \
-    nativesdk-python3-xml \
 "
 
 BBCLASSEXTEND = "native nativesdk"

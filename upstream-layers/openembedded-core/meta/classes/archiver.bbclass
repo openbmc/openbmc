@@ -11,12 +11,12 @@
 #  - configured source: ARCHIVER_MODE[src] = "configured"
 #  - source mirror: ARCHIVER_MODE[src] = "mirror"
 #  - The patches between do_unpack and do_patch:
-#     ARCHIVER_MODE[diff] = "1"
+#     ARCHIVER_MODE[diff] = True
 #    And you can set the one that you'd like to exclude from the diff:
 #     ARCHIVER_MODE[diff-exclude] ?= ".pc autom4te.cache patches"
 #  - The environment data, similar to 'bitbake -e recipe':
-#     ARCHIVER_MODE[dumpdata] = "1"
-#  - The recipe (.bb and .inc): ARCHIVER_MODE[recipe] = "1"
+#     ARCHIVER_MODE[dumpdata] = True
+#  - The recipe (.bb and .inc): ARCHIVER_MODE[recipe] = True
 #  - Filter the license, the recipe whose license in
 #    COPYLEFT_LICENSE_INCLUDE will be included, and in
 #    COPYLEFT_LICENSE_EXCLUDE will be excluded.
@@ -47,10 +47,10 @@ COPYLEFT_RECIPE_TYPES ?= 'target native nativesdk cross crosssdk cross-canadian'
 inherit copyleft_filter
 
 ARCHIVER_MODE[src] ?= "patched"
-ARCHIVER_MODE[diff] ?= "0"
+ARCHIVER_MODE[diff] ?= False
 ARCHIVER_MODE[diff-exclude] ?= ".pc autom4te.cache patches"
-ARCHIVER_MODE[dumpdata] ?= "0"
-ARCHIVER_MODE[recipe] ?= "0"
+ARCHIVER_MODE[dumpdata] ?= False
+ARCHIVER_MODE[recipe] ?= False
 ARCHIVER_MODE[mirror] ?= "split"
 ARCHIVER_MODE[compression] ?= "xz"
 
@@ -111,18 +111,18 @@ python () {
         d.setVar('ARCHIVER_ARCH', "allarch")
 
     def hasTask(task):
-        return bool(d.getVarFlag(task, "task", False)) and not bool(d.getVarFlag(task, "noexec", False))
+        return d.getBoolFlag(task, "task", False) and not d.getBoolFlag(task, "noexec", False)
 
     ar_src = d.getVarFlag('ARCHIVER_MODE', 'src')
-    ar_dumpdata = d.getVarFlag('ARCHIVER_MODE', 'dumpdata')
-    ar_recipe = d.getVarFlag('ARCHIVER_MODE', 'recipe')
+    ar_dumpdata = d.getBoolFlag('ARCHIVER_MODE', 'dumpdata')
+    ar_recipe = d.getBoolFlag('ARCHIVER_MODE', 'recipe')
 
     if ar_src == "original":
         d.appendVarFlag('do_deploy_archives', 'depends', ' %s:do_ar_original' % pn)
         # 'patched' and 'configured' invoke do_unpack_and_patch because
         # do_ar_patched resp. do_ar_configured depend on it, but for 'original'
         # we have to add it explicitly.
-        if d.getVarFlag('ARCHIVER_MODE', 'diff') == '1':
+        if d.getBoolFlag('ARCHIVER_MODE', 'diff'):
             d.appendVarFlag('do_deploy_archives', 'depends', ' %s:do_unpack_and_patch' % pn)
     elif ar_src == "patched":
         d.appendVarFlag('do_deploy_archives', 'depends', ' %s:do_ar_patched' % pn)
@@ -144,10 +144,10 @@ python () {
     elif ar_src:
         bb.fatal("Invalid ARCHIVER_MODE[src]: %s" % ar_src)
 
-    if ar_dumpdata == "1":
+    if ar_dumpdata:
         d.appendVarFlag('do_deploy_archives', 'depends', ' %s:do_dumpdata' % pn)
 
-    if ar_recipe == "1":
+    if ar_recipe:
         d.appendVarFlag('do_deploy_archives', 'depends', ' %s:do_ar_recipe' % pn)
 }
 
@@ -166,8 +166,8 @@ do_ar_prepare() {
 }
 
 # Take all the sources for a recipe and put them in WORKDIR/archiver-work/.
-# Files in SRC_URI are copied directly, anything that's a directory
-# (e.g. git repositories) is "unpacked" and then put into a tarball.
+# Files in SRC_URI are copied directly, anything else (e.g. git repositories,
+# which may have no clone in DL_DIR) is "unpacked" and then put into a tarball.
 python do_ar_original() {
 
     import shutil, tempfile
@@ -207,9 +207,13 @@ python do_ar_original() {
         local = fetch.localpath(url).rstrip("/");
         if os.path.isfile(local):
             shutil.copy(local, ar_outdir)
-        elif os.path.isdir(local):
+        else:
+            # Unpack whatever the fetcher has, even when localpath() does not
+            # exist: a shallow git fetch may have no clone, only the tarball.
             tmpdir = tempfile.mkdtemp(dir=d.getVar('ARCHIVER_WORKDIR'))
             fetch.unpack(tmpdir, (url,))
+            if not os.listdir(tmpdir):
+                bb.fatal("Cannot archive original source %s: nothing was unpacked" % url)
             # To handle recipes with more than one source, we add the "name"
             # URL parameter as suffix. We treat it as an error when
             # there's more than one URL without a name, or a name gets reused.
@@ -324,7 +328,7 @@ python do_ar_mirror() {
     dl_dir = d.getVar('DL_DIR')
     mirror_exclusions = (d.getVar('ARCHIVER_MIRROR_EXCLUDE') or '').split()
     mirror_mode = d.getVarFlag('ARCHIVER_MODE', 'mirror')
-    have_mirror_tarballs = oe.types.boolean(d.getVar('BB_GENERATE_MIRROR_TARBALLS'))
+    have_mirror_tarballs = d.getBool('BB_GENERATE_MIRROR_TARBALLS')
 
     if mirror_mode == 'combined':
         destdir = d.getVar('ARCHIVER_COMBINED_MIRRORDIR')
@@ -334,7 +338,7 @@ python do_ar_mirror() {
         bb.fatal('Invalid ARCHIVER_MODE[mirror]: %s' % (mirror_mode))
 
     if not have_mirror_tarballs:
-        bb.fatal('Using `ARCHIVER_MODE[src] = "mirror"` depends on setting `BB_GENERATE_MIRROR_TARBALLS = "1"`')
+        bb.fatal('Using `ARCHIVER_MODE[src] = "mirror"` depends on setting `BB_GENERATE_MIRROR_TARBALLS = True`')
 
     def is_excluded(url):
         for prefix in mirror_exclusions:
@@ -422,7 +426,7 @@ def create_tarball(d, srcdir, suffix, ar_outdir):
     bb.note('Creating %s' % tarname)
     dirname = os.path.dirname(srcdir)
     basename = os.path.basename(srcdir)
-    tar_cmd = ["tar", "--exclude=temp", "--exclude=patches", "--exclude=.pc", '-cf', tarname, basename, '-I', compression_cmd]
+    tar_cmd = ["tar", "--exclude=temp", "--exclude=patches", "--exclude=.pc", '--sort=name', '-cf', tarname, basename, '-I', compression_cmd]
     subprocess.check_call(tar_cmd, cwd=dirname)
 
 # creating .diff.gz between source.orig and source
@@ -432,6 +436,8 @@ def create_diff_gz(d, src_orig, src, ar_outdir):
 
     if not os.path.isdir(src) or not os.path.isdir(src_orig):
         return
+
+    bb.note('Creating diff gz...')
 
     # The diff --exclude can't exclude the file with path, so we copy
     # the patched source, and remove the files that we'd like to
@@ -464,7 +470,7 @@ def is_work_shared(d):
 python do_unpack_and_patch() {
     if d.getVarFlag('ARCHIVER_MODE', 'src') not in \
             [ 'patched', 'configured'] and \
-            d.getVarFlag('ARCHIVER_MODE', 'diff') != '1':
+            not d.getBoolFlag('ARCHIVER_MODE', 'diff'):
         return
     ar_outdir = d.getVar('ARCHIVER_OUTDIR')
     ar_workdir = d.getVar('ARCHIVER_WORKDIR')
@@ -486,10 +492,12 @@ python do_unpack_and_patch() {
         bb.build.exec_func('do_unpack', d)
 
     # Save the original source for creating the patches
-    if d.getVarFlag('ARCHIVER_MODE', 'diff') == '1':
+    if d.getBoolFlag('ARCHIVER_MODE', 'diff'):
         src = d.getVar('S').rstrip('/')
         src_orig = '%s.orig' % src
-        oe.path.copytree(src, src_orig)
+        # A recipe without sources may have no S
+        if os.path.isdir(src):
+            oe.path.copytree(src, src_orig)
 
     if bb.data.inherits_class('dos2unix', d):
         bb.build.exec_func('do_convert_crlf_to_lf', d)
@@ -499,8 +507,7 @@ python do_unpack_and_patch() {
         bb.build.exec_func('do_patch', d)
 
     # Create the patches
-    if d.getVarFlag('ARCHIVER_MODE', 'diff') == '1':
-        bb.note('Creating diff gz...')
+    if d.getBoolFlag('ARCHIVER_MODE', 'diff'):
         create_diff_gz(d, src_orig, src, ar_outdir)
         bb.utils.remove(src_orig, recurse=True)
 }
@@ -576,7 +583,7 @@ python do_dumpdata () {
         bb.data.emit_env(f, d, True)
         # emit the metadata which isn't valid shell
         for e in d.keys():
-            if d.getVarFlag(e, "python", False):
+            if d.getBoolFlag(e, "func", False) and d.getBoolFlag(e, "python", False):
                 f.write("\npython %s () {\n%s}\n" % (e, d.getVar(e, False)))
 }
 

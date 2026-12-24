@@ -14,7 +14,7 @@ for t in Test-*.py test_*.py; do
     ret=$?
     case $ret in
         0)  echo "PASS: $t" ;;
-        77) echo "SKIP: $t" ;;
+        77) echo "SKIP: $t"; sed 's/^/    /' "$t.log" ;;
         *)  echo "FAIL: $t" ;;
     esac
     rm -f "$t.log"

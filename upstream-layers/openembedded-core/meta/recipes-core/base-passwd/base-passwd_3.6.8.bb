@@ -128,7 +128,7 @@ fi
 
 addtask do_package after do_populate_sysroot
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 PACKAGES =+ "${PN}-update"
 FILES:${PN}-update = "${sbindir}/* ${datadir}/${PN}"

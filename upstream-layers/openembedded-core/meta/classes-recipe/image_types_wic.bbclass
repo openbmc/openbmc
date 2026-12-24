@@ -42,7 +42,7 @@ WICVARS ?= "\
 	TARGET_SYS \
 "
 
-inherit_defer ${@bb.utils.contains('INITRAMFS_IMAGE_BUNDLE', '1', 'kernel-artifact-names', '', d)}
+inherit_defer ${@'kernel-artifact-names' if d.getBool('INITRAMFS_IMAGE_BUNDLE') else ''}
 
 WKS_FILE ??= "${IMAGE_BASENAME}.${MACHINE}.wks"
 WKS_FILES ?= "${WKS_FILE} ${IMAGE_BASENAME}.wks"
@@ -192,11 +192,11 @@ python () {
                 bb.build.addtask('do_write_wks_template', 'do_image_wic', 'do_image', d)
         bb.build.addtask('do_image_wic', 'do_image_complete', None, d)
 
-        # If the INITRAMFS_IMAGE is set and the INITRAMFS_IMAGE_BUNDLE is set to 1, the initramfs
+        # If the INITRAMFS_IMAGE is set and the INITRAMFS_IMAGE_BUNDLE is set to True, the initramfs
         # image is expected to be built as part of the kernel. Otherwise, the standalone image
         # must be requestd to be in the deployed artifacts for the wic image to be built.
         initramfs_image = d.getVar('INITRAMFS_IMAGE')
-        if initramfs_image and not bb.utils.to_boolean(d.getVar('INITRAMFS_IMAGE_BUNDLE')):
+        if initramfs_image and not d.getBool('INITRAMFS_IMAGE_BUNDLE'):
             initramfs_multiconfig = d.getVar('INITRAMFS_MULTICONFIG')
             if initramfs_multiconfig:
                 d.appendVarFlag('do_image_wic', 'mcdepends', ' mc:%s:%s:%s:do_image_complete' %
@@ -222,7 +222,7 @@ python do_rootfs_wicenv () {
         for var in wicvars.split():
             value = d.getVar(var)
             if value:
-                envf.write('%s="%s"\n' % (var, value.strip()))
+                envf.write('%s="%s"\n' % (var, str(value).strip()))
     envf.close()
 }
 addtask do_flush_pseudodb after do_rootfs before do_image do_image_qa

@@ -13,8 +13,9 @@ DEPENDS = "util-linux-libuuid"
 
 inherit pkgconfig autotools
 
-PACKAGECONFIG ??= "lz4 zlib"
+PACKAGECONFIG ??= "lz4 lzma zlib"
 PACKAGECONFIG[lz4] = "--enable-lz4,--disable-lz4,lz4"
+PACKAGECONFIG[lzma] = "--enable-lzma,--disable-lzma,xz"
 PACKAGECONFIG[zlib] = "--with-zlib,--without-zlib,zlib"
 
 # Would otherwise query the system the build is running on

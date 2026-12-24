@@ -11,7 +11,7 @@ SRC_URI = "file://config file://machconfig"
 S = "${UNPACKDIR}"
 
 PACKAGE_ARCH = "${MACHINE_ARCH}"
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 do_install() {
 	# Install file only if it has contents

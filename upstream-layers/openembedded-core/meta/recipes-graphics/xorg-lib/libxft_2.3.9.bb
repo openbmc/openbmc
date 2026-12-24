@@ -29,6 +29,6 @@ XORG_PN = "libXft"
 BBCLASSEXTEND = "native nativesdk"
 
 python populate_packages:prepend () {
-    if d.getVar('DEBIAN_NAMES'):
+    if bb.utils.to_boolean(d.getVar('DEBIAN_NAMES'), False):
         d.setVar('PKG:${PN}', '${MLPREFIX}libxft2')
 }

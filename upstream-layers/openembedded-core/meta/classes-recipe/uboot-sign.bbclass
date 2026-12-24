@@ -11,9 +11,8 @@
 # certificate in a directory and to define the following variable:
 #
 #   UBOOT_SIGN_KEYDIR = "/keys/directory"
-#   UBOOT_SIGN_KEYNAME = "dev" # keys name in keydir (eg. "dev.crt", "dev.key")
-#   UBOOT_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
-#   UBOOT_SIGN_ENABLE = "1"
+#   UBOOT_SIGN_KEYNAME = "dev" # key name in keydir (eg. "dev.crt")
+#   UBOOT_SIGN_ENABLE = True
 #
 # As verified boot depends on fitImage generation, following is also required:
 #
@@ -28,20 +27,20 @@ inherit uboot-config
 require conf/image-fitimage.conf
 
 # Enable use of a U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE ?= "0"
+UBOOT_FITIMAGE_ENABLE ?= False
 
-# Signature activation - this requires UBOOT_FITIMAGE_ENABLE = "1"
-SPL_SIGN_ENABLE ?= "0"
+# Signature activation - this requires UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE ?= False
 
 # Sign the FIT configuration in the SPL signing flow. Configuration
 # signatures bind the selected images and boot metadata together.
-SPL_SIGN_CONF ?= "1"
+SPL_SIGN_CONF ?= True
 
 # Legacy compatibility knob for per-image signatures in the SPL FIT path.
 # Individual image signatures do not protect the configuration metadata
 # which selects and parameterizes the boot images.
 # INSECURE, use at your own risk
-SPL_SIGN_INDIVIDUAL ?= "0"
+SPL_SIGN_INDIVIDUAL ?= False
 
 # Default value for deployment filenames.
 UBOOT_DTB_IMAGE ?= "u-boot-${MACHINE}-${PV}-${PR}.dtb"
@@ -75,17 +74,22 @@ SPL_WITH_DTB_BINARY ?= ""
 # U-Boot fitImage description
 UBOOT_FIT_DESC ?= "U-Boot fitImage for ${DISTRO_NAME}/${PV}/${MACHINE}"
 
+# Additional mkimage options for the U-Boot fitImage, passed both when
+# creating and when signing it, so that an option such as "-E", which places
+# the image data after the FIT structure, is kept by mkimage -F
+UBOOT_FIT_MKIMAGE_EXTRA_OPTS ?= ""
+
 # U-Boot fitImage Hash Algo
 UBOOT_FIT_HASH_ALG ?= "sha256"
 
 # U-Boot fitImage Signature Algo
-UBOOT_FIT_SIGN_ALG ?= "rsa2048"
+UBOOT_FIT_SIGN_ALG ?= "rsa3072"
 
 # Generate keys for signing U-Boot fitImage
-UBOOT_FIT_GENERATE_KEYS ?= "0"
+UBOOT_FIT_GENERATE_KEYS ?= False
 
 # Size of private keys in number of bits
-UBOOT_FIT_SIGN_NUMBITS ?= "2048"
+UBOOT_FIT_SIGN_NUMBITS ?= "3072"
 
 # args to openssl genrsa (Default is just the public exponent)
 UBOOT_FIT_KEY_GENRSA_ARGS ?= "-F4"
@@ -104,17 +108,39 @@ UBOOT_FIT_ADDRESS_CELLS ?= "1"
 # ARM Trusted Firmware(ATF) is a reference implementation of secure world
 # software for Arm A-Profile architectures, (Armv8-A and Armv7-A), including
 # an Exception Level 3 (EL3) Secure Monitor.
-UBOOT_FIT_ARM_TRUSTED_FIRMWARE ?= "0"
+UBOOT_FIT_ARM_TRUSTED_FIRMWARE ?= False
 UBOOT_FIT_ARM_TRUSTED_FIRMWARE_IMAGE ?= "bl31.bin"
 
 # A Trusted Execution Environment(TEE) is an environment for executing code,
 # in which those executing the code can have high levels of trust in the asset
 # management of that surrounding environment.
-UBOOT_FIT_TEE ?= "0"
+UBOOT_FIT_TEE ?= False
 UBOOT_FIT_TEE_IMAGE ?= "tee-raw.bin"
 
 # User specific settings
 UBOOT_FIT_USER_SETTINGS ?= ""
+
+# Additional images for the U-Boot fitImage, as a space separated list of
+# image node names, like FIT_LOADABLES for the kernel FIT image. Each one is
+# described by varflags named after its node, e.g.:
+#
+#   UBOOT_FIT_LOADABLES = "fw"
+#   UBOOT_FIT_LOADABLE_FILENAME[fw] = "fw.bin"
+#   UBOOT_FIT_LOADABLE_LOADADDRESS[fw] = "0x80400000"
+#   UBOOT_FIT_LOADABLE_ENTRYPOINT[fw] = "0x80400000"
+#   UBOOT_FIT_LOADABLE_TYPE[fw] = "firmware"
+#   UBOOT_FIT_LOADABLE_ARCH[fw] = "arm64"
+#   UBOOT_FIT_LOADABLE_OS[fw] = "elf"
+#   UBOOT_FIT_LOADABLE_COMPRESSION[fw] = "none"
+#   UBOOT_FIT_LOADABLE_DESCRIPTION[fw] = "Firmware image"
+#
+# FILENAME and LOADADDRESS are required. FILENAME is absolute or relative to
+# the U-Boot build directory, as the images are packed from there rather than
+# from DEPLOY_DIR_IMAGE. ENTRYPOINT and OS are left out if not set, TYPE
+# defaults to "firmware", ARCH to ${UBOOT_ARCH}, COMPRESSION to "none" and
+# DESCRIPTION to "<name> loadable". The nodes get the same hash and signature
+# nodes as the class's own.
+UBOOT_FIT_LOADABLES ?= ""
 
 # U-Boot fitImage configuration description
 UBOOT_FIT_CONF_DESC ?= "Boot with signed U-Boot FIT"
@@ -127,16 +153,33 @@ UBOOT_FIT_CONF_FIRMWARE ?= ""
 # It is a comma-separated list of strings.
 UBOOT_FIT_CONF_USER_LOADABLES ?= ''
 
+# Images from UBOOT_FIT_LOADABLES loaded by the configuration, after its own,
+# as a space separated list of node names
+UBOOT_FIT_CONF_LOADABLES ?= ""
+
+# Additional configurations for the U-Boot fitImage, written after the
+# default one, as a space separated list of configuration node names. Each
+# one is described by varflags named after its node:
+#   UBOOT_FIT_CONFIGURATION_LOADABLES[name]  images it loads, as a space
+#                                            separated list of image node
+#                                            names (required)
+#   UBOOT_FIT_CONFIGURATION_FIRMWARE[name]   image to boot first, if any
+#   UBOOT_FIT_CONFIGURATION_DESCRIPTION[name]
+#                                            description, the node name if
+#                                            not set
+# They are signed like the default configuration.
+UBOOT_FIT_CONFIGURATIONS ?= ""
+
 UBOOT_FIT_UBOOT_LOADADDRESS ?= "${UBOOT_LOADADDRESS}"
 UBOOT_FIT_UBOOT_ENTRYPOINT ?= "${UBOOT_ENTRYPOINT}"
 
 
-DEPENDS:append = " ${@'kernel-signing-keys-native' if d.getVar('FIT_GENERATE_KEYS') == '1' else ''}"
+DEPENDS:append = " ${@'kernel-signing-keys-native' if bb.utils.to_boolean(d.getVar('FIT_GENERATE_KEYS'), False) else ''}"
 
 python() {
     # We need u-boot-tools-native if we're creating a U-Boot fitImage
-    sign = d.getVar('UBOOT_SIGN_ENABLE') == '1'
-    if d.getVar('UBOOT_FITIMAGE_ENABLE') == '1' or sign:
+    sign = d.getBool('UBOOT_SIGN_ENABLE')
+    if bb.utils.to_boolean(d.getVar('UBOOT_FITIMAGE_ENABLE'), False) or sign:
         d.appendVar('DEPENDS', " u-boot-tools-native dtc-native")
 }
 
@@ -152,68 +195,34 @@ concat_dtb() {
 		# where the resulting signed fitImage contains both signed
 		# images and signed configurations. This is redundant. In
 		# order to prevent mix-and-match attack, it is sufficient
-		# to sign configurations. The FIT_SIGN_INDIVIDUAL = "1"
+		# to sign configurations. The FIT_SIGN_INDIVIDUAL = True
 		# support is kept to avoid breakage of existing layers, but
-		# it is highly recommended to avoid FIT_SIGN_INDIVIDUAL = "1",
-		# i.e. set FIT_SIGN_INDIVIDUAL = "0" .
-		if [ "${FIT_SIGN_INDIVIDUAL}" = "1" ] ; then
-			# Sign dummy image images in order to
-			# add the image signing keys to our dtb
-			${UBOOT_MKIMAGE_SIGN} \
-				${@'-D "${UBOOT_MKIMAGE_DTCOPTS}"' if len('${UBOOT_MKIMAGE_DTCOPTS}') else ''} \
-				-f auto \
+		# it is highly recommended to avoid FIT_SIGN_INDIVIDUAL = True,
+		# i.e. set FIT_SIGN_INDIVIDUAL = False .
+		# Add the public keys of the kernel FIT signing keys to the
+		# U-Boot DTB. Only the certificates (<keyname>.crt) are needed.
+		if [ "${@d.getBool('FIT_SIGN_INDIVIDUAL')}" = "True" ] ; then
+			${UBOOT_FDT_ADD_PUBKEY} \
+				-a "${FIT_HASH_ALG},${FIT_SIGN_ALG}" \
 				-k "${UBOOT_SIGN_KEYDIR}" \
-				-o "${FIT_HASH_ALG},${FIT_SIGN_ALG}" \
-				-g "${UBOOT_SIGN_IMG_KEYNAME}" \
-				-K "${UBOOT_DTB_BINARY}" \
-				-d /dev/null \
-				-r ${B}/unused.itb \
-				${UBOOT_MKIMAGE_SIGN_ARGS}
+				-n "${UBOOT_SIGN_IMG_KEYNAME}" \
+				-r image \
+				"${UBOOT_DTB_BINARY}"
 		fi
 
-		# Sign dummy image configurations in order to
-		# add the configuration signing keys to our dtb
-		${UBOOT_MKIMAGE_SIGN} \
-			${@'-D "${UBOOT_MKIMAGE_DTCOPTS}"' if len('${UBOOT_MKIMAGE_DTCOPTS}') else ''} \
-			-f auto-conf \
+		${UBOOT_FDT_ADD_PUBKEY} \
+			-a "${FIT_HASH_ALG},${FIT_SIGN_ALG}" \
 			-k "${UBOOT_SIGN_KEYDIR}" \
-			-o "${FIT_HASH_ALG},${FIT_SIGN_ALG}" \
-			-g "${UBOOT_SIGN_KEYNAME}" \
-			-K "${UBOOT_DTB_BINARY}" \
-			-d /dev/null \
-			-r ${B}/unused.itb \
-			${UBOOT_MKIMAGE_SIGN_ARGS}
+			-n "${UBOOT_SIGN_KEYNAME}" \
+			-r conf \
+			"${UBOOT_DTB_BINARY}"
 
-		# Verify the dummy fitImage signature against u-boot.dtb
-		# augmented using public key material.
-		#
-		# This only works for FIT_SIGN_INDIVIDUAL = "0", because
-		# mkimage -f auto-conf does not support -F to extend the
-		# existing unused.itb , and instead rewrites unused.itb
-		# from scratch.
-		#
-		# Using two separate unused.itb for mkimage -f auto and
-		# mkimage -f auto-conf invocation above would not help, as
-		# the signature verification process below checks whether
-		# all keys inserted into u-boot.dtb /signature node pass
-		# the verification. Separate unused.itb would each miss one
-		# of the signatures.
-		#
-		# The FIT_SIGN_INDIVIDUAL = "1" support is kept to avoid
-		# breakage of existing layers, but it is highly recommended
-		# to not use FIT_SIGN_INDIVIDUAL = "1", i.e. set
-		# FIT_SIGN_INDIVIDUAL = "0" .
-		if [ "${FIT_SIGN_INDIVIDUAL}" != "1" ] ; then
-			${UBOOT_FIT_CHECK_SIGN} \
-				-k "${UBOOT_DTB_BINARY}" \
-				-f ${B}/unused.itb
-		fi
 		cp ${UBOOT_DTB_BINARY} ${UBOOT_DTB_SIGNED}
 	fi
 
 	# If we're not using a signed u-boot fit, concatenate SPL w/o DTB & U-Boot DTB
 	# with public key (otherwise U-Boot will be packaged by uboot_fitimage_assemble)
-	if [ "${SPL_SIGN_ENABLE}" != "1" ] ; then
+	if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_ENABLE'), False)}" != "True" ] ; then
 		if [ ! -e "${UBOOT_DTB_BINARY}" ]; then
 			bbwarn "Failure while adding public key to u-boot binary. Verified boot won't be available."
 			return
@@ -318,11 +327,11 @@ deploy_spl_dtb() {
 }
 
 do_uboot_generate_rsa_keys() {
-	if [ "${SPL_SIGN_ENABLE}" = "0" ] && [ "${UBOOT_FIT_GENERATE_KEYS}" = "1" ]; then
-		bbwarn "UBOOT_FIT_GENERATE_KEYS is set to 1 eventhough SPL_SIGN_ENABLE is set to 0. The keys will not be generated as they won't be used."
+	if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_ENABLE'), False)}" = "False" ] && [ "${@bb.utils.to_boolean(d.getVar('UBOOT_FIT_GENERATE_KEYS'), False)}" = "True" ]; then
+		bbwarn "UBOOT_FIT_GENERATE_KEYS is set to True eventhough SPL_SIGN_ENABLE is set to False. The keys will not be generated as they won't be used."
 	fi
 
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ "${UBOOT_FIT_GENERATE_KEYS}" = "1" ]; then
+	if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_ENABLE'), False)}" = "True" ] && [ "${@bb.utils.to_boolean(d.getVar('UBOOT_FIT_GENERATE_KEYS'), False)}" = "True" ]; then
 
 		# Generate keys only if they don't already exist
 		if [ ! -f "${SPL_SIGN_KEYDIR}/${SPL_SIGN_KEYNAME}".key ] || \
@@ -347,6 +356,27 @@ do_uboot_generate_rsa_keys() {
 
 addtask uboot_generate_rsa_keys before do_uboot_assemble_fitimage after do_compile
 
+# Write the hash and signature nodes of the image node being written, as
+# SPL_SIGN_CONF and SPL_SIGN_INDIVIDUAL ask for them
+uboot_fitimage_image_signing() {
+	if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_ENABLE'), False)}" = "True" ] && [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_CONF'), False)}" = "True" ] ; then
+		cat << EOF >> ${UBOOT_ITS}
+            hash-1 {
+                algo = "${UBOOT_FIT_HASH_ALG}";
+            };
+EOF
+	fi
+
+	if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_ENABLE'), False)}" = "True" ] && [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_INDIVIDUAL'), False)}" = "True" ] ; then
+		cat << EOF >> ${UBOOT_ITS}
+            signature {
+                algo = "${UBOOT_FIT_HASH_ALG},${UBOOT_FIT_SIGN_ALG}";
+                key-name-hint = "${SPL_SIGN_KEYNAME}";
+            };
+EOF
+	fi
+}
+
 # Create a ITS file for the atf
 uboot_fitimage_atf() {
 	cat << EOF >> ${UBOOT_ITS}
@@ -360,22 +390,7 @@ uboot_fitimage_atf() {
             entry = <${UBOOT_FIT_ARM_TRUSTED_FIRMWARE_ENTRYPOINT}>;
             compression = "none";
 EOF
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ "${SPL_SIGN_CONF}" = "1" ] ; then
-		cat << EOF >> ${UBOOT_ITS}
-            hash-1 {
-                algo = "${UBOOT_FIT_HASH_ALG}";
-            };
-EOF
-	fi
-
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ "${SPL_SIGN_INDIVIDUAL}" = "1" ] ; then
-		cat << EOF >> ${UBOOT_ITS}
-            signature {
-                algo = "${UBOOT_FIT_HASH_ALG},${UBOOT_FIT_SIGN_ALG}";
-                key-name-hint = "${SPL_SIGN_KEYNAME}";
-            };
-EOF
-	fi
+	uboot_fitimage_image_signing
 
 	cat << EOF >> ${UBOOT_ITS}
         };
@@ -395,19 +410,95 @@ uboot_fitimage_tee() {
             entry = <${UBOOT_FIT_TEE_ENTRYPOINT}>;
             compression = "none";
 EOF
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ "${SPL_SIGN_CONF}" = "1" ] ; then
-		cat << EOF >> ${UBOOT_ITS}
-            hash-1 {
-                algo = "${UBOOT_FIT_HASH_ALG}";
-            };
+	uboot_fitimage_image_signing
+
+	cat << EOF >> ${UBOOT_ITS}
+        };
 EOF
+}
+
+# Create a ITS image node for an image from UBOOT_FIT_LOADABLES, given its
+# name, file, load address, entry point, type, arch, os, compression and
+# description
+uboot_fitimage_loadable() {
+	if [ -z "$2" ] || [ -z "$3" ] ; then
+		bbfatal "UBOOT_FIT_LOADABLES: $1 needs UBOOT_FIT_LOADABLE_FILENAME[$1] and UBOOT_FIT_LOADABLE_LOADADDRESS[$1]"
 	fi
 
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ "${SPL_SIGN_INDIVIDUAL}" = "1" ] ; then
+	cat << EOF >> ${UBOOT_ITS}
+        $1 {
+            description = "$9";
+            data = /incbin/("$2");
+            type = "$5";
+            arch = "$6";
+EOF
+	if [ -n "$7" ] ; then
+		echo "            os = \"$7\";" >> ${UBOOT_ITS}
+	fi
+	echo "            load = <$3>;" >> ${UBOOT_ITS}
+	if [ -n "$4" ] ; then
+		echo "            entry = <$4>;" >> ${UBOOT_ITS}
+	fi
+	echo "            compression = \"$8\";" >> ${UBOOT_ITS}
+
+	uboot_fitimage_image_signing
+
+	cat << EOF >> ${UBOOT_ITS}
+        };
+EOF
+}
+
+# The uboot_fitimage_loadable calls for UBOOT_FIT_LOADABLES. The varflags are
+# read as the task runs, so that a prefunc can still set them.
+def uboot_fitimage_loadables(d):
+    import shlex
+    cmds = []
+    for name in (d.getVar('UBOOT_FIT_LOADABLES') or '').split():
+        def flag(var, default=''):
+            return d.getVarFlag(var, name) or default
+        args = [name,
+                flag('UBOOT_FIT_LOADABLE_FILENAME'),
+                flag('UBOOT_FIT_LOADABLE_LOADADDRESS'),
+                flag('UBOOT_FIT_LOADABLE_ENTRYPOINT'),
+                flag('UBOOT_FIT_LOADABLE_TYPE', 'firmware'),
+                flag('UBOOT_FIT_LOADABLE_ARCH', d.getVar('UBOOT_ARCH')),
+                flag('UBOOT_FIT_LOADABLE_OS'),
+                flag('UBOOT_FIT_LOADABLE_COMPRESSION', 'none'),
+                flag('UBOOT_FIT_LOADABLE_DESCRIPTION', '%s loadable' % name)]
+        cmds.append('uboot_fitimage_loadable ' + ' '.join(shlex.quote(a) for a in args))
+    return '\n'.join(cmds)
+
+# Create a ITS configuration node, given its name, description, firmware,
+# loadables and fdt image, signed as SPL_SIGN_CONF asks for it
+uboot_fitimage_configuration() {
+	conf_firmware=""
+	conf_fdt=""
+	conf_sign_images="\"loadables\""
+
+	if [ -n "$3" ] ; then
+		conf_firmware="firmware = \"$3\";"
+		conf_sign_images="\"firmware\", ${conf_sign_images}"
+	fi
+
+	if [ -n "$5" ] ; then
+		conf_fdt="fdt = \"$5\";"
+		conf_sign_images="${conf_sign_images}, \"fdt\""
+	fi
+
+	cat << EOF >> ${UBOOT_ITS}
+        $1 {
+            description = "$2";
+            ${conf_firmware}
+            loadables = $4;
+            ${conf_fdt}
+EOF
+
+	if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_ENABLE'), False)}" = "True" ] && [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_CONF'), False)}" = "True" ] ; then
 		cat << EOF >> ${UBOOT_ITS}
             signature {
                 algo = "${UBOOT_FIT_HASH_ALG},${UBOOT_FIT_SIGN_ALG}";
                 key-name-hint = "${SPL_SIGN_KEYNAME}";
+                sign-images = ${conf_sign_images};
             };
 EOF
 	fi
@@ -417,11 +508,67 @@ EOF
 EOF
 }
 
+# Create a ITS configuration node for a configuration from
+# UBOOT_FIT_CONFIGURATIONS, given its name, description, firmware and
+# loadables
+uboot_fitimage_user_configuration() {
+	images="uboot fdt ${UBOOT_FIT_LOADABLES}"
+	if [ "${@bb.utils.to_boolean(d.getVar('UBOOT_FIT_TEE'), False)}" = "True" ] ; then
+		images="$images tee"
+	fi
+	if [ "${@bb.utils.to_boolean(d.getVar('UBOOT_FIT_ARM_TRUSTED_FIRMWARE'), False)}" = "True" ] ; then
+		images="$images atf"
+	fi
+
+	if [ -z "$4" ] ; then
+		bbfatal "UBOOT_FIT_CONFIGURATIONS: $1 needs UBOOT_FIT_CONFIGURATION_LOADABLES[$1]"
+	fi
+
+	loadables=""
+	for image in $3 $4 ; do
+		case " $images " in
+		*" $image "*)
+			;;
+		*)
+			bbfatal "UBOOT_FIT_CONFIGURATIONS: $1 has no $image image to load"
+			;;
+		esac
+	done
+	for image in $4 ; do
+		loadables="${loadables}${loadables:+, }\"$image\""
+	done
+
+	uboot_fitimage_configuration "$1" "$2" "$3" "$loadables" ""
+}
+
+# The uboot_fitimage_user_configuration calls for UBOOT_FIT_CONFIGURATIONS
+def uboot_fitimage_user_configurations(d):
+    import shlex
+    cmds = []
+    for name in (d.getVar('UBOOT_FIT_CONFIGURATIONS') or '').split():
+        args = [name,
+                d.getVarFlag('UBOOT_FIT_CONFIGURATION_DESCRIPTION', name) or name,
+                d.getVarFlag('UBOOT_FIT_CONFIGURATION_FIRMWARE', name) or '',
+                ' '.join((d.getVarFlag('UBOOT_FIT_CONFIGURATION_LOADABLES', name) or '').split())]
+        cmds.append('uboot_fitimage_user_configuration ' + ' '.join(shlex.quote(a) for a in args))
+    return '\n'.join(cmds)
+
+# The calls to uboot_fitimage_loadable and
+# uboot_fitimage_user_configuration only appear once the lists are
+# expanded, and the varflags are read through a name
+uboot_fitimage_assemble[vardeps] += "uboot_fitimage_loadable \
+    uboot_fitimage_user_configuration \
+    UBOOT_FIT_LOADABLE_FILENAME UBOOT_FIT_LOADABLE_LOADADDRESS \
+    UBOOT_FIT_LOADABLE_ENTRYPOINT UBOOT_FIT_LOADABLE_TYPE \
+    UBOOT_FIT_LOADABLE_ARCH UBOOT_FIT_LOADABLE_OS \
+    UBOOT_FIT_LOADABLE_COMPRESSION UBOOT_FIT_LOADABLE_DESCRIPTION \
+    UBOOT_FIT_CONFIGURATION_LOADABLES UBOOT_FIT_CONFIGURATION_FIRMWARE \
+    UBOOT_FIT_CONFIGURATION_DESCRIPTION"
+
 # Create a ITS file for the U-boot FIT, for use when
 # we want to sign it so that the SPL can verify it
 uboot_fitimage_assemble() {
 	conf_loadables="\"uboot\""
-	conf_firmware=""
 	rm -f ${UBOOT_ITS} ${UBOOT_FITIMAGE_BINARY}
 
 	# First we create the ITS script
@@ -444,22 +591,7 @@ uboot_fitimage_assemble() {
             entry = <${UBOOT_FIT_UBOOT_ENTRYPOINT}>;
 EOF
 
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ "${SPL_SIGN_CONF}" = "1" ] ; then
-		cat << EOF >> ${UBOOT_ITS}
-            hash-1 {
-                algo = "${UBOOT_FIT_HASH_ALG}";
-            };
-EOF
-	fi
-
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ "${SPL_SIGN_INDIVIDUAL}" = "1" ] ; then
-		cat << EOF >> ${UBOOT_ITS}
-            signature {
-                algo = "${UBOOT_FIT_HASH_ALG},${UBOOT_FIT_SIGN_ALG}";
-                key-name-hint = "${SPL_SIGN_KEYNAME}";
-            };
-EOF
-	fi
+	uboot_fitimage_image_signing
 
 	cat << EOF >> ${UBOOT_ITS}
         };
@@ -471,27 +603,12 @@ EOF
             compression = "none";
 EOF
 
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ "${SPL_SIGN_CONF}" = "1" ] ; then
-		cat << EOF >> ${UBOOT_ITS}
-            hash-1 {
-                algo = "${UBOOT_FIT_HASH_ALG}";
-            };
-EOF
-	fi
-
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ "${SPL_SIGN_INDIVIDUAL}" = "1" ] ; then
-		cat << EOF >> ${UBOOT_ITS}
-            signature {
-                algo = "${UBOOT_FIT_HASH_ALG},${UBOOT_FIT_SIGN_ALG}";
-                key-name-hint = "${SPL_SIGN_KEYNAME}";
-            };
-EOF
-	fi
+	uboot_fitimage_image_signing
 
 	cat << EOF >> ${UBOOT_ITS}
         };
 EOF
-	if [ "${UBOOT_FIT_TEE}" = "1" ] ; then
+	if [ "${@bb.utils.to_boolean(d.getVar('UBOOT_FIT_TEE'), False)}" = "True" ] ; then
 		# Listed behind U-Boot: an SPL handing off to the ARM Trusted
 		# Firmware only describes the images it loaded to the next stage
 		# once it has loaded the one it appends the device tree to.
@@ -499,7 +616,7 @@ EOF
 		uboot_fitimage_tee
 	fi
 
-	if [ "${UBOOT_FIT_ARM_TRUSTED_FIRMWARE}" = "1" ] ; then
+	if [ "${@bb.utils.to_boolean(d.getVar('UBOOT_FIT_ARM_TRUSTED_FIRMWARE'), False)}" = "True" ] ; then
 		conf_loadables="\"atf\", ${conf_loadables}"
 		uboot_fitimage_atf
 	fi
@@ -508,49 +625,36 @@ EOF
 		printf "%b" "${UBOOT_FIT_USER_SETTINGS}" >> ${UBOOT_ITS}
 	fi
 
+	${@uboot_fitimage_loadables(d)}
+
 	if [ -n "${UBOOT_FIT_CONF_USER_LOADABLES}" ] ; then
 		conf_loadables="${conf_loadables}${UBOOT_FIT_CONF_USER_LOADABLES}"
 	fi
 
-	conf_sign_images=""
-	conf_sign_images_sep=""
-
-	if [ -n "${UBOOT_FIT_CONF_FIRMWARE}" ] ; then
-		conf_firmware="firmware = \"${UBOOT_FIT_CONF_FIRMWARE}\";"
-		conf_sign_images="${conf_sign_images}${conf_sign_images_sep}\"firmware\""
-		conf_sign_images_sep=", "
-	fi
-
-	if [ -n "${conf_loadables}" ] ; then
-		conf_sign_images="${conf_sign_images}${conf_sign_images_sep}\"loadables\""
-		conf_sign_images_sep=", "
-	fi
-	conf_sign_images="${conf_sign_images}${conf_sign_images_sep}\"fdt\""
+	for image in ${UBOOT_FIT_CONF_LOADABLES} ; do
+		case " ${UBOOT_FIT_LOADABLES} " in
+		*" $image "*)
+			conf_loadables="${conf_loadables}, \"$image\""
+			;;
+		*)
+			bbfatal "UBOOT_FIT_CONF_LOADABLES: $image is not in UBOOT_FIT_LOADABLES"
+			;;
+		esac
+	done
 
 	cat << EOF >> ${UBOOT_ITS}
     };
 
     configurations {
         default = "conf";
-        conf {
-            description = "${UBOOT_FIT_CONF_DESC}";
-            ${conf_firmware}
-            loadables = ${conf_loadables};
-            fdt = "fdt";
 EOF
 
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ "${SPL_SIGN_CONF}" = "1" ] ; then
-		cat << EOF >> ${UBOOT_ITS}
-            signature {
-                algo = "${UBOOT_FIT_HASH_ALG},${UBOOT_FIT_SIGN_ALG}";
-                key-name-hint = "${SPL_SIGN_KEYNAME}";
-                sign-images = ${conf_sign_images};
-            };
-EOF
-	fi
+	uboot_fitimage_configuration "conf" "${UBOOT_FIT_CONF_DESC}" \
+		"${UBOOT_FIT_CONF_FIRMWARE}" "${conf_loadables}" "fdt"
+
+	${@uboot_fitimage_user_configurations(d)}
 
 	cat << EOF >> ${UBOOT_ITS}
-        };
     };
 };
 EOF
@@ -560,20 +664,21 @@ EOF
 	#
 	${UBOOT_MKIMAGE} \
 		${@'-D "${SPL_MKIMAGE_DTCOPTS}"' if len('${SPL_MKIMAGE_DTCOPTS}') else ''} \
+		${UBOOT_FIT_MKIMAGE_EXTRA_OPTS} \
 		-f ${UBOOT_ITS} \
 		${UBOOT_FITIMAGE_BINARY}
 
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] ; then
-		if [ "${SPL_SIGN_CONF}" != "1" ] && [ "${SPL_SIGN_INDIVIDUAL}" != "1" ] ; then
-			bbfatal "SPL_SIGN_ENABLE=1 requires SPL_SIGN_CONF=1 or SPL_SIGN_INDIVIDUAL=1"
+	if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_ENABLE'), False)}" = "True" ] ; then
+		if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_CONF'), False)}" != "True" ] && [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_INDIVIDUAL'), False)}" != "True" ] ; then
+			bbfatal "SPL_SIGN_ENABLE = True requires SPL_SIGN_CONF = True or SPL_SIGN_INDIVIDUAL = True"
 		fi
 
-		if [ "${SPL_SIGN_CONF}" != "1" ] ; then
+		if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_CONF'), False)}" != "True" ] ; then
 			bbwarn "SPL_SIGN_CONF is disabled. FIT configuration signing is recommended for SPL verified boot."
 		fi
 
-		if [ "${SPL_SIGN_INDIVIDUAL}" = "1" ] ; then
-			bbwarn "SPL_SIGN_INDIVIDUAL=1 is enabled for compatibility only. It is INSECURE. Individual image signatures do not replace configuration signing."
+		if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_INDIVIDUAL'), False)}" = "True" ] ; then
+			bbwarn "SPL_SIGN_INDIVIDUAL = True is enabled for compatibility only. It is INSECURE. Individual image signatures do not replace configuration signing."
 		fi
 
 		if [ -n "${SPL_DTB_BINARY}" ] ; then
@@ -588,6 +693,7 @@ EOF
 			cp ${SPL_DIR}/${SPL_DTB_BINARY} ${SPL_DIR}/${SPL_DTB_SIGNED}
 			${UBOOT_MKIMAGE_SIGN} \
 				${@'-D "${SPL_MKIMAGE_DTCOPTS}"' if len('${SPL_MKIMAGE_DTCOPTS}') else ''} \
+				${UBOOT_FIT_MKIMAGE_EXTRA_OPTS} \
 				-F -k "${SPL_SIGN_KEYDIR}" \
 				-K "${SPL_DIR}/${SPL_DTB_SIGNED}" \
 				-r ${UBOOT_FITIMAGE_BINARY} \
@@ -597,10 +703,20 @@ EOF
 			${UBOOT_FIT_CHECK_SIGN} \
 				-k "${SPL_DIR}/${SPL_DTB_SIGNED}" \
 				-f ${UBOOT_FITIMAGE_BINARY}
+
+			# fit_check_sign only checks the default configuration
+			# unless told otherwise, so check the others too
+			for conf in ${UBOOT_FIT_CONFIGURATIONS} ; do
+				${UBOOT_FIT_CHECK_SIGN} \
+					-k "${SPL_DIR}/${SPL_DTB_SIGNED}" \
+					-f ${UBOOT_FITIMAGE_BINARY} \
+					-c "$conf"
+			done
 		else
 			# Sign the U-boot FIT image
 			${UBOOT_MKIMAGE_SIGN} \
 				${@'-D "${SPL_MKIMAGE_DTCOPTS}"' if len('${SPL_MKIMAGE_DTCOPTS}') else ''} \
+				${UBOOT_FIT_MKIMAGE_EXTRA_OPTS} \
 				-F -k "${SPL_SIGN_KEYDIR}" \
 				-r ${UBOOT_FITIMAGE_BINARY} \
 				${SPL_MKIMAGE_SIGN_ARGS}
@@ -612,15 +728,15 @@ uboot_assemble_fitimage_helper() {
 	type="$1"
 	binary="$2"
 
-	if [ "${UBOOT_SIGN_ENABLE}" = "1" ] && [ -n "${UBOOT_DTB_BINARY}" ] ; then
+	if [ "${@d.getBool('UBOOT_SIGN_ENABLE')}" = "True" ] && [ -n "${UBOOT_DTB_BINARY}" ] ; then
 		concat_dtb "$type" "$binary"
 	fi
 
-	if [ "${UBOOT_FITIMAGE_ENABLE}" = "1" ]; then
+	if [ "${@bb.utils.to_boolean(d.getVar('UBOOT_FITIMAGE_ENABLE'), False)}" = "True" ]; then
 		uboot_fitimage_assemble
 	fi
 
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ -n "${SPL_DTB_BINARY}" ] ; then
+	if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_ENABLE'), False)}" = "True" ] && [ -n "${SPL_DTB_BINARY}" ] ; then
 		concat_spl_dtb
 	fi
 }
@@ -656,11 +772,11 @@ addtask uboot_assemble_fitimage before do_install do_deploy after do_compile
 deploy_helper() {
 	type="$1"
 
-	if [ "${UBOOT_SIGN_ENABLE}" = "1" ] && [ -n "${UBOOT_DTB_SIGNED}" ] ; then
+	if [ "${@d.getBool('UBOOT_SIGN_ENABLE')}" = "True" ] && [ -n "${UBOOT_DTB_SIGNED}" ] ; then
 		deploy_dtb $type
 	fi
 
-	if [ "${UBOOT_FITIMAGE_ENABLE}" = "1" ]; then
+	if [ "${@bb.utils.to_boolean(d.getVar('UBOOT_FITIMAGE_ENABLE'), False)}" = "True" ]; then
 		if [ -n "${type}" ]; then
 			uboot_its_image="u-boot-its-${type}-${PV}-${PR}"
 			uboot_fitimage_image="u-boot-fitImage-${type}-${PV}-${PR}"
@@ -678,7 +794,7 @@ deploy_helper() {
 		fi
 	fi
 
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ -n "${SPL_DTB_BINARY}" ] ; then
+	if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_ENABLE'), False)}" = "True" ] && [ -n "${SPL_DTB_BINARY}" ] ; then
 		deploy_spl_dtb $type
 	fi
 }
@@ -704,21 +820,21 @@ do_deploy:prepend() {
 		deploy_helper ""
 	fi
 
-	if [ "${UBOOT_SIGN_ENABLE}" = "1" ] && [ -n "${UBOOT_DTB_BINARY}" ] ; then
+	if [ "${@d.getBool('UBOOT_SIGN_ENABLE')}" = "True" ] && [ -n "${UBOOT_DTB_BINARY}" ] ; then
 		ln -sf ${UBOOT_DTB_IMAGE} ${DEPLOYDIR}/${UBOOT_DTB_BINARY}
 		ln -sf ${UBOOT_DTB_IMAGE} ${DEPLOYDIR}/${UBOOT_DTB_SYMLINK}
 		ln -sf ${UBOOT_NODTB_IMAGE} ${DEPLOYDIR}/${UBOOT_NODTB_SYMLINK}
 		ln -sf ${UBOOT_NODTB_IMAGE} ${DEPLOYDIR}/${UBOOT_NODTB_BINARY}
 	fi
 
-	if [ "${UBOOT_FITIMAGE_ENABLE}" = "1" ] ; then
+	if [ "${@bb.utils.to_boolean(d.getVar('UBOOT_FITIMAGE_ENABLE'), False)}" = "True" ] ; then
 		ln -sf ${UBOOT_ITS_IMAGE} ${DEPLOYDIR}/${UBOOT_ITS}
 		ln -sf ${UBOOT_ITS_IMAGE} ${DEPLOYDIR}/${UBOOT_ITS_SYMLINK}
 		ln -sf ${UBOOT_FITIMAGE_IMAGE} ${DEPLOYDIR}/${UBOOT_FITIMAGE_BINARY}
 		ln -sf ${UBOOT_FITIMAGE_IMAGE} ${DEPLOYDIR}/${UBOOT_FITIMAGE_SYMLINK}
 	fi
 
-	if [ "${SPL_SIGN_ENABLE}" = "1" ] && [ -n "${SPL_DTB_BINARY}" ] ; then
+	if [ "${@bb.utils.to_boolean(d.getVar('SPL_SIGN_ENABLE'), False)}" = "True" ] && [ -n "${SPL_DTB_BINARY}" ] ; then
 		ln -sf ${SPL_DTB_IMAGE} ${DEPLOYDIR}/${SPL_DTB_SYMLINK}
 		ln -sf ${SPL_DTB_IMAGE} ${DEPLOYDIR}/${SPL_DTB_BINARY}
 		ln -sf ${SPL_NODTB_IMAGE} ${DEPLOYDIR}/${SPL_NODTB_SYMLINK}
@@ -729,7 +845,7 @@ do_deploy:prepend() {
 do_deploy:append() {
 	# If we're creating a u-boot fitImage, point u-boot.bin
 	# symlink since it might get used by image recipes
-	if [ "${UBOOT_FITIMAGE_ENABLE}" = "1" ] ; then
+	if [ "${@bb.utils.to_boolean(d.getVar('UBOOT_FITIMAGE_ENABLE'), False)}" = "True" ] ; then
 		ln -sf ${UBOOT_FITIMAGE_IMAGE} ${DEPLOYDIR}/${UBOOT_BINARY}
 		ln -sf ${UBOOT_FITIMAGE_IMAGE} ${DEPLOYDIR}/${UBOOT_SYMLINK}
 	fi

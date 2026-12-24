@@ -60,4 +60,4 @@ pkg_postrm:update-alternatives-opkg() {
 
 BBCLASSEXTEND = "native nativesdk"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True

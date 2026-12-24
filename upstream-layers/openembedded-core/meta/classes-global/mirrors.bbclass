@@ -59,20 +59,20 @@ git://.*/.*                   git://HOST/git/PATH;protocol=https \
 
 # Switch llvm, glibc and binutils recipes to use shallow clones as they're large and this
 # improves user experience whilst allowing the flexibility of git urls in the recipes
-BB_GIT_SHALLOW:pn-binutils = "1"
-BB_GIT_SHALLOW:pn-binutils-cross-${TARGET_ARCH} = "1"
-BB_GIT_SHALLOW:pn-binutils-cross-canadian-${TRANSLATED_TARGET_ARCH} = "1"
-BB_GIT_SHALLOW:pn-binutils-testsuite = "1"
-BB_GIT_SHALLOW:pn-binutils-crosssdk-${SDK_SYS} = "1"
-BB_GIT_SHALLOW:pn-binutils-native = "1"
-BB_GIT_SHALLOW:pn-nativesdk-binutils = "1"
+BB_GIT_SHALLOW:pn-binutils = True
+BB_GIT_SHALLOW:pn-binutils-cross-${TARGET_ARCH} = True
+BB_GIT_SHALLOW:pn-binutils-cross-canadian-${TRANSLATED_TARGET_ARCH} = True
+BB_GIT_SHALLOW:pn-binutils-testsuite = True
+BB_GIT_SHALLOW:pn-binutils-crosssdk-${SDK_SYS} = True
+BB_GIT_SHALLOW:pn-binutils-native = True
+BB_GIT_SHALLOW:pn-nativesdk-binutils = True
 
-BB_GIT_SHALLOW:pn-cross-localedef-native = "1"
-BB_GIT_SHALLOW:pn-glibc = "1"
-BB_GIT_SHALLOW:pn-glibc-tests = "1"
+BB_GIT_SHALLOW:pn-cross-localedef-native = True
+BB_GIT_SHALLOW:pn-glibc = True
+BB_GIT_SHALLOW:pn-glibc-tests = True
 PREMIRRORS += "git://sourceware.org/git/glibc.git https://downloads.yoctoproject.org/mirror/sources/ \
               git://sourceware.org/git/binutils-gdb.git https://downloads.yoctoproject.org/mirror/sources/"
 
-BB_GIT_SHALLOW:pn-llvm = "1"
-BB_GIT_SHALLOW:pn-llvm-native = "1"
-BB_GIT_SHALLOW:pn-nativesdk-llvm = "1"
+BB_GIT_SHALLOW:pn-llvm = True
+BB_GIT_SHALLOW:pn-llvm-native = True
+BB_GIT_SHALLOW:pn-nativesdk-llvm = True

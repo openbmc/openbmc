@@ -22,7 +22,7 @@ Changelog:
         * tests/run-stackprof-system-gprof.sh: Invoke timeout with
           --foreground option.
 
-Upstream-Status: Submitted [https://sourceware.org/pipermail/elfutils-devel/2026q4/009891.html]
+Upstream-Status: Backport [https://sourceware.org/git/?p=elfutils.git;a=commit;h=d128a10d5903ad047dae0e5b4966d0d98fab6e12]
 Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
 ---
  tests/run-stackprof-system-gprof.sh | 4 ++--

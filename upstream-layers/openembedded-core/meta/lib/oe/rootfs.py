@@ -106,8 +106,7 @@ class Rootfs(object, metaclass=ABCMeta):
         pass
 
     def _setup_dbg_rootfs(self, package_paths):
-        gen_debugfs = self.d.getVar('IMAGE_GEN_DEBUGFS') or '0'
-        if gen_debugfs != '1':
+        if not bb.utils.to_boolean(self.d.getVar('IMAGE_GEN_DEBUGFS'), False):
            return
 
         bb.note("  Renaming the original rootfs...")
@@ -155,12 +154,14 @@ class Rootfs(object, metaclass=ABCMeta):
         """
         Install additional debug packages. Possibility to install additional packages,
         which are not automatically installed as complementary package of
-        standard one, e.g. debug package of static libraries.
+        standard one, e.g. debug package of static libraries. They are asked
+        for by name, so like IMAGE_INSTALL, it is an error if they can't be
+        installed.
         """
         extra_debug_pkgs = self.d.getVar('IMAGE_INSTALL_DEBUGFS')
         if extra_debug_pkgs:
             bb.note("  Install extra debug packages...")
-            self.pm.install(extra_debug_pkgs.split(), True)
+            self.pm.install(extra_debug_pkgs.split())
 
         bb.note("  Removing package database...")
         for path in package_paths:
@@ -250,7 +251,7 @@ class Rootfs(object, metaclass=ABCMeta):
 
         self._run_ldconfig()
 
-        if self.d.getVar('USE_DEPMOD') != "0":
+        if bb.utils.to_boolean(self.d.getVar('USE_DEPMOD'), True):
             self._generate_kernel_module_deps()
 
         self._cleanup()

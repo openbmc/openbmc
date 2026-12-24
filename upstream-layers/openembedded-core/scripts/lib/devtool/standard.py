@@ -21,7 +21,7 @@ import glob
 from collections import OrderedDict
 
 from devtool import exec_build_env_command, setup_tinfoil, check_workspace_recipe, use_external_build, setup_git_repo, recipe_to_append, get_bbclassextend_targets, update_unlockedsigs, check_prerelease_version, check_git_repo_dirty, check_git_repo_op, DevtoolError
-from devtool import parse_recipe
+from devtool import parse_recipe, get_workspace_appends_dir, WORKSPACE_PREFERENCE_LINES
 
 import bb.utils
 
@@ -255,6 +255,7 @@ def add(args, config, basepath, workspace):
         with open(appendfile, 'w') as f:
             f.write('inherit externalsrc\n')
             f.write('EXTERNALSRC = "%s"\n' % srctree)
+            f.write(WORKSPACE_PREFERENCE_LINES)
 
             b_is_s = use_external_build(args.same_dir, args.no_same_dir, rd)
             if b_is_s:
@@ -376,21 +377,6 @@ def _copy_file(src, dst, dry_run_outdir=None, base_outdir=None):
             bb.utils.mkdirhier(dst_d)
         shutil.copy(src, dst)
 
-def _git_ls_tree(repodir, treeish='HEAD', recursive=False):
-    """List contents of a git treeish"""
-    import bb.process
-    cmd = ['git', 'ls-tree', '-z', treeish]
-    if recursive:
-        cmd.append('-r')
-    out, _ = bb.process.run(cmd, cwd=repodir)
-    ret = {}
-    if out:
-        for line in out.split('\0'):
-            if line:
-                split = line.split(None, 4)
-                ret[split[3]] = split[0:3]
-    return ret
-
 def _git_modified(repodir):
     """List the difference between HEAD and the index"""
     import bb.process
@@ -402,23 +388,6 @@ def _git_modified(repodir):
             if line and not line.startswith('??'):
                 ret.append(line[3:])
     return ret
-
-
-def _git_exclude_path(srctree, path):
-    """Return pathspec (list of paths) that excludes certain path"""
-    # NOTE: "Filtering out" files/paths in this way is not entirely reliable -
-    # we don't catch files that are deleted, for example. A more reliable way
-    # to implement this would be to use "negative pathspecs" which were
-    # introduced in Git v1.9.0. Revisit this when/if the required Git version
-    # becomes greater than that.
-    path = os.path.normpath(path)
-    recurse = True if len(path.split(os.path.sep)) > 1 else False
-    git_files = list(_git_ls_tree(srctree, 'HEAD', recurse).keys())
-    if path in git_files:
-        git_files.remove(path)
-        return git_files
-    else:
-        return ['.']
 
 def _ls_tree(directory):
     """Recursive listing of files in a directory"""
@@ -495,7 +464,7 @@ def _extract_source(srctree, keep_temp, devbranch, sync, config, basepath, works
                 raise DevtoolError("output path %s already exists and is "
                                    "non-empty" % srctree)
 
-        if 'noexec' in (d.getVarFlags('do_unpack', False) or []):
+        if d.getBoolFlag('do_unpack', 'noexec', False):
             raise DevtoolError("The %s recipe has do_unpack disabled, unable to "
                                "extract source" % pn, 4)
 
@@ -585,7 +554,7 @@ def _extract_source(srctree, keep_temp, devbranch, sync, config, basepath, works
             else:
                 task = 'do_patch'
 
-                if 'noexec' in (d.getVarFlags(task, False) or []) or 'task' not in (d.getVarFlags(task, False) or []):
+                if d.getBoolFlag(task, 'noexec', False) or not d.getBoolFlag(task, 'task', False):
                     logger.info('The %s recipe has %s disabled. Running only '
                                        'do_configure task dependencies' % (pn, task))
 
@@ -606,7 +575,7 @@ def _extract_source(srctree, keep_temp, devbranch, sync, config, basepath, works
         if not res:
             raise DevtoolError('Extracting source for %s failed' % pn)
 
-        if not is_kernel_yocto and ('noexec' in (d.getVarFlags('do_patch', False) or []) or 'task' not in (d.getVarFlags('do_patch', False) or [])):
+        if not is_kernel_yocto and (d.getBoolFlag('do_patch', 'noexec', False) or not d.getBoolFlag('do_patch', 'task', False)):
             workshareddir = d.getVar('S')
             if os.path.islink(srctree):
                 os.unlink(srctree)
@@ -933,10 +902,6 @@ def modify(args, config, basepath, workspace):
                 f.write('SRC_URI:append = " %s"\n\n' % ' '.join(src_uri_append))
 
             f.write('FILESEXTRAPATHS:prepend := "${THISDIR}/${PN}:"\n')
-            # Local files can be modified/tracked in separate subdir under srctree
-            # Mostly useful for packages with S != WORKDIR
-            f.write('FILESPATH:prepend := "%s:"\n' %
-                    os.path.join(srctreebase, 'oe-local-files'))
             f.write('# srctreebase: %s\n' % srctreebase)
 
             f.write('\ninherit externalsrc\n')
@@ -953,9 +918,9 @@ def modify(args, config, basepath, workspace):
                         '        mv ${S}/.config ${S}/.config.old\n'
                         '    fi\n'
                         '}\n')
-            if rd.getVarFlag('do_menuconfig', 'task'):
+            if rd.getBoolFlag('do_menuconfig', 'task'):
                 f.write('\ndo_configure:append() {\n'
-                '    if [ ${@oe.types.boolean(d.getVar("KCONFIG_CONFIG_ENABLE_MENUCONFIG"))} = True ]; then\n'
+                '    if [ ${@d.getBool("KCONFIG_CONFIG_ENABLE_MENUCONFIG")} = True ]; then\n'
                 '        cp ${KCONFIG_CONFIG_ROOTDIR}/.config ${S}/.config.baseline\n'
                 '        ln -sfT ${KCONFIG_CONFIG_ROOTDIR}/.config ${S}/.config.new\n'
                 '    fi\n'
@@ -973,7 +938,7 @@ def modify(args, config, basepath, workspace):
                     f.write('# patches_%s: %s\n' % (branch, ','.join(branch_patches[branch])))
             if args.debug_build:
                 f.write('\n# Optimize for debugging. Use e.g. -Og instead of -O2\n')
-                f.write('DEBUG_BUILD = "1"\n')
+                f.write('DEBUG_BUILD = True\n')
                 f.write('\n# Keep the paths to the source files for remote debugging\n')
                 f.write('# DEBUG_PREFIX_MAP = ""\n')
                 f.write('# WARN_QA:remove = "buildpaths"\n')
@@ -1328,9 +1293,8 @@ def _export_patches(srctree, rd, start_revs, destdir, changed_revs=None):
                             oe.recipeutils.get_recipe_patches(rd))
     logger.debug('Existing patches: %s' % existing_patches)
 
-    # Generate patches from Git, exclude local files directory
-    patch_pathspec = _git_exclude_path(srctree, 'oe-local-files')
-    new_patches = GitApplyTree.extractPatches(srctree, start_revs, destdir, patch_pathspec)
+    # Generate patches from Git
+    new_patches = GitApplyTree.extractPatches(srctree, start_revs, destdir)
     for patch_path in new_patches:
         new_patch = os.path.basename(patch_path)
         dirpath = os.path.dirname(patch_path)
@@ -2042,7 +2006,7 @@ def _reset(recipes, no_clean, remove_work, config, basepath, workspace):
             # This should always be true if recipefile is set, but just in case
             preservedir(os.path.dirname(recipefile))
         # We don't automatically create this dir next to appends, but the user can
-        preservedir(os.path.join(config.workspace_path, 'appends', pn))
+        preservedir(os.path.join(get_workspace_appends_dir(config.workspace_path), pn))
 
         srctreebase = workspace[pn]['srctreebase']
         if os.path.isdir(srctreebase):
@@ -2363,7 +2327,7 @@ def register_commands(subparsers, context):
     parser_modify.add_argument('--branch', '-b', default="devtool", help='Name for development branch to checkout (when not using -n/--no-extract) (default "%(default)s")')
     parser_modify.add_argument('--no-overrides', '-O', action="store_true", help='Do not create branches for other override configurations')
     parser_modify.add_argument('--keep-temp', help='Keep temporary directory (for debugging)', action="store_true")
-    parser_modify.add_argument('--debug-build', action="store_true", help='Add DEBUG_BUILD = "1" to the modified recipe')
+    parser_modify.add_argument('--debug-build', action="store_true", help='Add DEBUG_BUILD = True to the modified recipe')
     parser_modify.set_defaults(func=modify, fixed_setup=context.fixed_setup)
 
     parser_extract = subparsers.add_parser('extract', help='Extract the source for an existing recipe',

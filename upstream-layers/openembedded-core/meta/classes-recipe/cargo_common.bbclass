@@ -30,7 +30,7 @@ RUSTFLAGS ??= ""
 # The cargo profile to use. Defaults to release or dev based on DEBUG_BUILD, but
 # can be set to any valid profile.
 # https://doc.rust-lang.org/cargo/reference/profiles.html
-CARGO_PROFILE ?= "${@oe.utils.vartrue('DEBUG_BUILD', 'dev', 'release', d)}"
+CARGO_PROFILE ?= "${@'dev' if d.getBool('DEBUG_BUILD') else 'release'}"
 
 # --frozen flag will prevent network access (which is required since only
 # the do_fetch step is authorized to access network)
@@ -59,7 +59,7 @@ DEBUG_PREFIX_MAP += "-ffile-prefix-map=${CARGO_HOME}=${TARGET_DBGSRC_DIR}"
 # Don't instruct cargo to use crates downloaded by bitbake. Some rust packages,
 # for example the rust compiler itself, come with their own vendored sources.
 # Specifying two [source.crates-io] will not work.
-CARGO_DISABLE_BITBAKE_VENDORING ??= "0"
+CARGO_DISABLE_BITBAKE_VENDORING ??= False
 
 # Used by libstd-rs to point to the vendor dir included in rustc src
 CARGO_VENDORING_DIRECTORY ??= "${CARGO_HOME}/bitbake"
@@ -92,7 +92,7 @@ cargo_common_do_configure () {
 	directory = "${CARGO_VENDORING_DIRECTORY}"
 	EOF
 
-	if [ ${CARGO_DISABLE_BITBAKE_VENDORING} = "0" ]; then
+	if [ "${@bb.utils.to_boolean(d.getVar('CARGO_DISABLE_BITBAKE_VENDORING'), False)}" = "False" ]; then
 		cat <<- EOF >> ${CARGO_HOME}/config.toml
 
 		[source.crates-io]

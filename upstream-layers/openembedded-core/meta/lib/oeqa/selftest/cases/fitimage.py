@@ -10,6 +10,7 @@ import shlex
 import logging
 import pprint
 
+import bb.utils
 import oe.fitimage
 
 from bb import BBHandledException
@@ -25,7 +26,7 @@ class BbVarsMockGenKeys:
             'FIT_KEY_REQ_ARGS': "-batch -new",
             'FIT_KEY_SIGN_PKCS': "-x509",
             'FIT_SIGN_INDIVIDUAL': sign_ind,
-            'FIT_SIGN_NUMBITS': "2048",
+            'FIT_SIGN_NUMBITS': "3072",
             'UBOOT_SIGN_ENABLE': sign_enabled,
             'UBOOT_SIGN_IMG_KEYNAME': img_keyname,
             'UBOOT_SIGN_KEYDIR': keydir,
@@ -61,7 +62,7 @@ class FitImageTestCase(OESelftestTestCase):
     """
 
     MKIMAGE_HASH_LENGTHS = { 'sha256': 64, 'sha384': 96, 'sha512': 128 }
-    MKIMAGE_SIGNATURE_LENGTHS = { 'rsa2048': 512 }
+    MKIMAGE_SIGNATURE_LENGTHS = { 'rsa2048': 512, 'rsa3072' : 768 }
 
     # Machine-specific bitbake variable settings for OE-core machines.
     # Each entry maps a MACHINE name to the bitbake config lines that tests need
@@ -135,11 +136,11 @@ class FitImageTestCase(OESelftestTestCase):
             },
             # Capability: ATF + TEE nodes in the U-Boot FIT image
             "_cap_atf_tee": {
-                "UBOOT_FIT_TEE": "1",
+                "UBOOT_FIT_TEE": "True",
                 "UBOOT_FIT_TEE_IMAGE": "${TOPDIR}/tee-dummy.bin",
                 "UBOOT_FIT_TEE_LOADADDRESS": "0x80180000",
                 "UBOOT_FIT_TEE_ENTRYPOINT": "0x80180000",
-                "UBOOT_FIT_ARM_TRUSTED_FIRMWARE": "1",
+                "UBOOT_FIT_ARM_TRUSTED_FIRMWARE": "True",
                 "UBOOT_FIT_ARM_TRUSTED_FIRMWARE_IMAGE": "${TOPDIR}/atf-dummy.bin",
                 "UBOOT_FIT_ARM_TRUSTED_FIRMWARE_LOADADDRESS": "0x80280000",
                 "UBOOT_FIT_ARM_TRUSTED_FIRMWARE_ENTRYPOINT": "0x80280000",
@@ -261,14 +262,14 @@ class FitImageTestCase(OESelftestTestCase):
         """
 
         # Define some variables which are usually defined by image-fitimage.conf
-        fit_sign_numbits = bb_vars.get('FIT_SIGN_NUMBITS', "2048")
+        fit_sign_numbits = bb_vars.get('FIT_SIGN_NUMBITS', "3072")
         fit_key_genrsa_args = bb_vars.get('FIT_KEY_GENRSA_ARGS', "-F4")
         fit_key_req_args =  bb_vars.get('FIT_KEY_REQ_ARGS', "-batch -new")
         fit_key_sign_pkcs = bb_vars.get('FIT_KEY_SIGN_PKCS', "-x509")
 
         uboot_sign_keydir = bb_vars['UBOOT_SIGN_KEYDIR']
         sign_keys = [bb_vars['UBOOT_SIGN_KEYNAME']]
-        if bb_vars['FIT_SIGN_INDIVIDUAL'] == "1":
+        if bb.utils.to_boolean(bb_vars['FIT_SIGN_INDIVIDUAL']):
             sign_keys.append(bb_vars['UBOOT_SIGN_IMG_KEYNAME'])
         for sign_key in sign_keys:
             sing_key_path = os.path.join(uboot_sign_keydir, sign_key)
@@ -345,11 +346,11 @@ class FitImageTestCase(OESelftestTestCase):
         This is needed for testing the presence of the corresponding nodes in the its file and the FIT image.
         For arm64 this is more or less a hard dependency because the BL31 binary is needed for the build to succeed.
         """
-        if bb_vars.get('UBOOT_FIT_ARM_TRUSTED_FIRMWARE') == "1":
+        if bb.utils.to_boolean(bb_vars.get('UBOOT_FIT_ARM_TRUSTED_FIRMWARE'), False):
             dummy_atf = os.path.join(self.builddir, bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE_IMAGE'])
             FitImageTestCase._gen_elf64_dummy(dummy_atf)
 
-        if bb_vars.get('UBOOT_FIT_TEE') == "1":
+        if bb.utils.to_boolean(bb_vars.get('UBOOT_FIT_TEE'), False):
             dummy_tee = os.path.join(self.builddir, bb_vars['UBOOT_FIT_TEE_IMAGE'])
             FitImageTestCase._gen_elf64_dummy(dummy_tee)
 
@@ -426,31 +427,59 @@ class FitImageTestCase(OESelftestTestCase):
     def _apply_dtbvendored(bb_vars,dtb):
         """ This is (and should remain) the same logic that is in kernel-fit-image.bbclass
         """
-        if bb_vars.get('KERNEL_DTBVENDORED') != "1":
+        if not bb.utils.to_boolean(bb_vars.get('KERNEL_DTBVENDORED')):
             mapped_name = os.path.basename(dtb)
         else:
             mapped_name = dtb.replace('/', '_')
         return mapped_name
 
+    # Variables of the test-dtbs-as-ext recipe describing the DTBs it provides
+    EXT_DTB_RECIPE = "test-dtbs-as-ext"
+    EXT_DTB_VARS = ('DT_FILES', 'TEST_DTB_SYMLINKS', 'TEST_EXTRA_DTB')
+
+    @staticmethod
+    def _get_external_dtb_files(bb_vars):
+        """Return the DTBs and DTB symlinks {symlink: target} provided by test-dtbs-as-ext
+
+        The names are taken from the variables of the recipe. They are sorted like
+        kernel-fit-image.bbclass sorts the files of EXTERNAL_KERNEL_DEVICETREE.
+        """
+        dtbs = (bb_vars.get('DT_FILES') or "").split()
+        if bb_vars.get('TEST_EXTRA_DTB'):
+            dtbs.append(bb_vars['TEST_EXTRA_DTB'])
+        aliases = dict(s.split(':', 1) for s in (bb_vars.get('TEST_DTB_SYMLINKS') or "").split())
+        return sorted(dtbs), dict(sorted(aliases.items()))
+
     @staticmethod
     def _get_dtb_files(bb_vars):
-        """Return a list of devicetree names
+        """Return a list of devicetree names and a dict of DTB aliases {alias: target DTB}
 
         The list should be used to check the dtb and conf nodes in the FIT image or its file.
-        In addition to the entries from KERNEL_DEVICETREE, the external devicetree and the
-        external devicetree overlay added by the test recipe test-dtbs-as-ext are handled as well.
+        In addition to the entries from KERNEL_DEVICETREE, the external devicetrees, overlays
+        and symlinks of the test recipe test-dtbs-as-ext are handled as well. The order
+        matches the order of the nodes generated by kernel-fit-image.bbclass.
         """
         kernel_devicetree = bb_vars.get('KERNEL_DEVICETREE')
+        ext_dtbs = []
+        ext_aliases = {}
+        if bb_vars.get('PREFERRED_PROVIDER_virtual/dtb') == FitImageTestCase.EXT_DTB_RECIPE:
+            ext_dtbs, ext_aliases = FitImageTestCase._get_external_dtb_files(bb_vars)
+
         all_dtbs = []
-        dtb_symlinks = []
+        dtb_aliases = dict(ext_aliases)
         if kernel_devicetree:
-            all_dtbs += [FitImageTestCase._apply_dtbvendored(bb_vars, dtb) for dtb in kernel_devicetree.split()]
-        # Support only the test recipe which provides 1 devicetree and 1 devicetree overlay
-        pref_prov_dtb = bb_vars.get('PREFERRED_PROVIDER_virtual/dtb')
-        if pref_prov_dtb == "test-dtbs-as-ext":
-            all_dtbs += ["test-ext.dtb", "test-overlay.dtbo"]
-            dtb_symlinks.append("test-ext-alias.dtb")
-        return (all_dtbs, dtb_symlinks)
+            for dtb in kernel_devicetree.split():
+                dtb_name = os.path.basename(dtb)
+                mapped_name = FitImageTestCase._apply_dtbvendored(bb_vars, dtb)
+                # External DTBs override kernel DTBs with the same file name.
+                # The vendored configuration name is kept as an alias.
+                if dtb_name in ext_dtbs or dtb_name in ext_aliases:
+                    if mapped_name != dtb_name:
+                        dtb_aliases[mapped_name] = ext_aliases.get(dtb_name, dtb_name)
+                else:
+                    all_dtbs.append(mapped_name)
+        all_dtbs += ext_dtbs
+        return (all_dtbs, dtb_aliases)
 
     @staticmethod
     def _get_loadables(bb_vars):
@@ -460,6 +489,29 @@ class FitImageTestCase(OESelftestTestCase):
         if var_loadables:
             loadables += var_loadables.split()
         return loadables
+
+    @staticmethod
+    def _get_extra_configs(bb_vars):
+        """Return a list of (conf, kernel, dtb image id) tuples for FIT_CONFIGS
+
+        kernel is None for configurations referring to a devicetree overlay.
+        """
+        configs = (bb_vars.get('FIT_CONFIGS') or "").split()
+        conf_kernels = bb_vars.get('FIT_CONFIG_KERNEL') or {}
+        conf_dtbs = bb_vars.get('FIT_CONFIG_DTB') or {}
+        _, dtb_aliases = FitImageTestCase._get_dtb_files(bb_vars)
+        extra_configs = []
+        for conf in configs:
+            kernel = conf_kernels.get(conf) or "kernel-1"
+            dtb = conf_dtbs.get(conf)
+            if dtb:
+                dtb = FitImageTestCase._apply_dtbvendored(bb_vars, dtb)
+                # Configurations referring to a DTB alias refer to its target DTB image
+                dtb = dtb_aliases.get(dtb, dtb)
+                if dtb.endswith('.dtbo'):
+                    kernel = None
+            extra_configs.append((conf, kernel, dtb))
+        return extra_configs
 
     def _is_req_dict_in_dict(self, found_dict, req_dict):
         """
@@ -658,6 +710,7 @@ class FitImageTestCase(OESelftestTestCase):
 
         # Verify the FIT image
         self._check_fitimage(bb_vars, fitimage_path, uboot_tools_bindir)
+        return fitimage_its_path, fitimage_path
 
 class KernelFitImageBase(FitImageTestCase):
     """Test cases for the linux-yocto-fitimage recipe"""
@@ -671,12 +724,15 @@ class KernelFitImageBase(FitImageTestCase):
         """
         internal_used = {
             'DEPLOY_DIR_IMAGE',
+            'FIT_CONF_DEFAULT',
             'FIT_CONF_DEFAULT_DTB',
             'FIT_CONF_MAPPINGS',
             'FIT_CONF_PREFIX',
+            'FIT_CONFIGS',
             'FIT_DESC',
             'FIT_HASH_ALG',
             'FIT_KERNEL_COMP_ALG',
+            'FIT_KERNELS',
             'FIT_LOADABLES',
             'FIT_OS',
             'FIT_SIGN_ALG',
@@ -711,10 +767,15 @@ class KernelFitImageBase(FitImageTestCase):
             'UBOOT_FIT_TEE_IMAGE',
             'UBOOT_FIT_TEE_LOADADDRESS',
             'UBOOT_FIT_TEE_ENTRYPOINT',
+            'FIT_KERNEL_SIGN_ENABLE',
+            'FIT_KERNEL_SIGN_KEYNAME',
+            'FIT_KERNEL_SIGN_IMG_KEYNAME',
         }
         bb_vars, bb_flags = get_bb_vars_flags([*internal_used, *additional_vars], flags, self.kernel_recipe)
         bb_vars = {var: val or None for var, val in bb_vars.items()}
         bb_vars.update(bb_flags)
+        if bb_vars['PREFERRED_PROVIDER_virtual/dtb'] == FitImageTestCase.EXT_DTB_RECIPE:
+            bb_vars.update(get_bb_vars(FitImageTestCase.EXT_DTB_VARS, FitImageTestCase.EXT_DTB_RECIPE))
         self.logger.debug("bb_vars: %s" % pprint.pformat(bb_vars, indent=4))
         return bb_vars
 
@@ -757,20 +818,20 @@ class KernelFitImageBase(FitImageTestCase):
         # Find the right its file and the final fitImage and check if both files are available
         deploy_dir_image = bb_vars['DEPLOY_DIR_IMAGE']
         initramfs_image = bb_vars['INITRAMFS_IMAGE']
-        initramfs_image_bundle = bb_vars['INITRAMFS_IMAGE_BUNDLE']
+        initramfs_image_bundle = bb.utils.to_boolean(bb_vars['INITRAMFS_IMAGE_BUNDLE'])
         initramfs_image_name = bb_vars['INITRAMFS_IMAGE_NAME']
         kernel_fit_link_name = bb_vars['KERNEL_FIT_LINK_NAME']
-        if not initramfs_image and initramfs_image_bundle != "1":
+        if not initramfs_image and not initramfs_image_bundle:
             fitimage_its_name = "fitImage-its-%s" % kernel_fit_link_name
             fitimage_name = "fitImage"
-        elif initramfs_image and initramfs_image_bundle != "1":
+        elif initramfs_image and not initramfs_image_bundle:
             fitimage_its_name = "fitImage-its-%s-%s" % (initramfs_image_name, kernel_fit_link_name)
             fitimage_name = "fitImage-%s-%s" % (initramfs_image_name, kernel_fit_link_name)
-        elif initramfs_image and initramfs_image_bundle == "1":
+        elif initramfs_image and initramfs_image_bundle:
             fitimage_its_name = "fitImage-its-%s-%s" % (initramfs_image_name, kernel_fit_link_name)
             fitimage_name = "fitImage"  # or fitImage-${KERNEL_IMAGE_LINK_NAME}${KERNEL_IMAGE_BIN_EXT}
         else:
-            self.fail('Invalid configuration: INITRAMFS_IMAGE_BUNDLE = "1" and not INITRAMFS_IMAGE')
+            self.fail('Invalid configuration: INITRAMFS_IMAGE_BUNDLE = True and not INITRAMFS_IMAGE')
         kernel_deploysubdir = bb_vars['KERNEL_DEPLOYSUBDIR']
         if kernel_deploysubdir:
             fitimage_its_path = os.path.realpath(os.path.join(deploy_dir_image, kernel_deploysubdir, fitimage_its_name))
@@ -801,12 +862,12 @@ class KernelFitImageBase(FitImageTestCase):
             ]
         """
         dtb_files, dtb_symlinks = FitImageTestCase._get_dtb_files(bb_vars)
-        fit_sign_individual = bb_vars['FIT_SIGN_INDIVIDUAL']
+        fit_sign_individual = bb.utils.to_boolean(bb_vars['FIT_SIGN_INDIVIDUAL'])
         fit_uboot_env = bb_vars['FIT_UBOOT_ENV']
         initramfs_image = bb_vars['INITRAMFS_IMAGE']
-        initramfs_image_bundle = bb_vars['INITRAMFS_IMAGE_BUNDLE']
+        initramfs_image_bundle = bb.utils.to_boolean(bb_vars['INITRAMFS_IMAGE_BUNDLE'])
         loadables = FitImageTestCase._get_loadables(bb_vars)
-        uboot_sign_enable = bb_vars.get('UBOOT_SIGN_ENABLE')
+        uboot_sign_enable = bb.utils.to_boolean(bb_vars.get('FIT_KERNEL_SIGN_ENABLE'))
 
         # image nodes
         images = ['kernel-1']
@@ -829,7 +890,7 @@ class KernelFitImageBase(FitImageTestCase):
         else:
             not_images.append('setup-1')
 
-        if initramfs_image and initramfs_image_bundle != "1":
+        if initramfs_image and not initramfs_image_bundle:
             images.append('ramdisk-1')
         else:
             not_images.append('ramdisk-1')
@@ -886,14 +947,18 @@ class KernelFitImageBase(FitImageTestCase):
         else:
             configurations = [bb_vars['FIT_CONF_PREFIX'] + '1']
 
+        # Additional kernels and configurations
+        images += (bb_vars.get('FIT_KERNELS') or "").split()
+        configurations += [bb_vars['FIT_CONF_PREFIX'] + conf for conf, _, _ in FitImageTestCase._get_extra_configs(bb_vars)]
+
         # Create a list of paths for all image and configuration nodes
         req_its_paths = []
         for image in images:
             req_its_paths.append(['/', 'images', image, 'hash-1'])
-            if uboot_sign_enable == "1" and fit_sign_individual == "1":
+            if uboot_sign_enable and fit_sign_individual:
                 req_its_paths.append(['/', 'images', image, 'signature-1'])
         for configuration in configurations:
-            if uboot_sign_enable == "1":
+            if uboot_sign_enable:
                 req_its_paths.append(['/', 'configurations', configuration, 'signature-1'])
             else:
                 req_its_paths.append(['/', 'configurations', configuration, 'hash-1'])
@@ -906,7 +971,7 @@ class KernelFitImageBase(FitImageTestCase):
 
     def _get_req_its_fields(self, bb_vars):
         initramfs_image = bb_vars['INITRAMFS_IMAGE']
-        initramfs_image_bundle = bb_vars['INITRAMFS_IMAGE_BUNDLE']
+        initramfs_image_bundle = bb.utils.to_boolean(bb_vars['INITRAMFS_IMAGE_BUNDLE'])
         uboot_rd_loadaddress = bb_vars.get('UBOOT_RD_LOADADDRESS')
         uboot_rd_entrypoint = bb_vars.get('UBOOT_RD_ENTRYPOINT')
 
@@ -921,16 +986,19 @@ class KernelFitImageBase(FitImageTestCase):
             'load = <' + str(bb_vars['UBOOT_LOADADDRESS']) + '>;',
             'entry = <' + str(bb_vars['UBOOT_ENTRYPOINT']) + '>;',
         ]
-        if initramfs_image and initramfs_image_bundle != "1":
+        if initramfs_image and not initramfs_image_bundle:
             its_field_check.append('type = "ramdisk";')
             if uboot_rd_loadaddress:
                 its_field_check.append("load = <%s>;" % uboot_rd_loadaddress)
             if uboot_rd_entrypoint:
                 its_field_check.append("entry = <%s>;" % uboot_rd_entrypoint)
 
+        fit_conf_default = bb_vars.get('FIT_CONF_DEFAULT')
         fit_conf_default_dtb = bb_vars.get('FIT_CONF_DEFAULT_DTB')
-        if fit_conf_default_dtb:
-            fit_conf_prefix = bb_vars.get('FIT_CONF_PREFIX', "conf-")
+        fit_conf_prefix = bb_vars.get('FIT_CONF_PREFIX', "conf-")
+        if fit_conf_default:
+            its_field_check.append('default = "' + fit_conf_prefix + fit_conf_default + '";')
+        elif fit_conf_default_dtb:
             its_field_check.append('default = "' + fit_conf_prefix + self._apply_dtbvendored(bb_vars, fit_conf_default_dtb) + '";')
 
         # configuration nodes (one per DTB and also one per symlink)
@@ -941,29 +1009,35 @@ class KernelFitImageBase(FitImageTestCase):
                 if not dtb.endswith('.dtbo'):
                     its_field_check.append('kernel = "kernel-1";')
                 its_field_check.append('fdt = "fdt-%s";' % dtb)
-            for dtb in dtb_symlinks:
+            for dtb, target in dtb_symlinks.items():
                 its_field_check.append('kernel = "kernel-1";')
-                # Works only for tests were the symlink is with -alias suffix
-                its_field_check.append('fdt = "fdt-%s";' % dtb.replace('-alias', ''))
+                its_field_check.append('fdt = "fdt-%s";' % target)
 
-            if initramfs_image and initramfs_image_bundle != "1":
+            if initramfs_image and not initramfs_image_bundle:
                 its_field_check.append('ramdisk = "ramdisk-1";')
         else:
             its_field_check.append('kernel = "kernel-1";')
-            if initramfs_image and initramfs_image_bundle != "1":
+            if initramfs_image and not initramfs_image_bundle:
                 its_field_check.append('ramdisk = "ramdisk-1";')
+
+        # Additional configurations are emitted after the generated ones
+        for _, kernel, dtb in FitImageTestCase._get_extra_configs(bb_vars):
+            if kernel:
+                its_field_check.append('kernel = "%s";' % kernel)
+            if dtb:
+                its_field_check.append('fdt = "fdt-%s";' % dtb)
 
         return its_field_check
 
     def _get_req_sigvalues_config(self, bb_vars):
         """Generate a dictionary of expected configuration signature nodes"""
-        if bb_vars.get('UBOOT_SIGN_ENABLE') != "1":
+        if not bb.utils.to_boolean(bb_vars.get('FIT_KERNEL_SIGN_ENABLE')):
             return {}
         sign_images = '"kernel"'
         dtb_files, _ = FitImageTestCase._get_dtb_files(bb_vars)
         if dtb_files:
             sign_images += ', "fdt"'
-        if bb_vars['INITRAMFS_IMAGE'] and bb_vars['INITRAMFS_IMAGE_BUNDLE'] != "1":
+        if bb_vars['INITRAMFS_IMAGE'] and not bb.utils.to_boolean(bb_vars['INITRAMFS_IMAGE_BUNDLE']):
             sign_images += ', "ramdisk"'
         if bb_vars['FIT_UBOOT_ENV']:
             sign_images += ', "script"'
@@ -971,18 +1045,18 @@ class KernelFitImageBase(FitImageTestCase):
             sign_images += ', "setup"'
         req_sigvalues_config = {
             'algo': '"%s,%s"' % (bb_vars['FIT_HASH_ALG'], bb_vars['FIT_SIGN_ALG']),
-            'key-name-hint': '"%s"' % bb_vars['UBOOT_SIGN_KEYNAME'],
+            'key-name-hint': '"%s"' % bb_vars['FIT_KERNEL_SIGN_KEYNAME'],
             'sign-images': sign_images,
         }
         return req_sigvalues_config
 
     def _get_req_sigvalues_image(self, bb_vars):
         """Generate a dictionary of expected image signature nodes"""
-        if bb_vars['FIT_SIGN_INDIVIDUAL'] != "1":
+        if not bb.utils.to_boolean(bb_vars['FIT_SIGN_INDIVIDUAL']):
             return {}
         req_sigvalues_image = {
             'algo': '"%s,%s"' % (bb_vars['FIT_HASH_ALG'], bb_vars['FIT_SIGN_ALG']),
-            'key-name-hint': '"%s"' % bb_vars['UBOOT_SIGN_IMG_KEYNAME'],
+            'key-name-hint': '"%s"' % bb_vars['FIT_KERNEL_SIGN_IMG_KEYNAME'],
         }
         return req_sigvalues_image
 
@@ -991,14 +1065,14 @@ class KernelFitImageBase(FitImageTestCase):
         dtb_files, dtb_symlinks = FitImageTestCase._get_dtb_files(bb_vars)
         fit_hash_alg = bb_vars['FIT_HASH_ALG']
         fit_sign_alg = bb_vars['FIT_SIGN_ALG']
-        fit_sign_individual = bb_vars['FIT_SIGN_INDIVIDUAL']
+        fit_sign_individual = bb.utils.to_boolean(bb_vars['FIT_SIGN_INDIVIDUAL'])
         fit_uboot_env = bb_vars['FIT_UBOOT_ENV']
         initramfs_image = bb_vars['INITRAMFS_IMAGE']
-        initramfs_image_bundle = bb_vars['INITRAMFS_IMAGE_BUNDLE']
+        initramfs_image_bundle = bb.utils.to_boolean(bb_vars['INITRAMFS_IMAGE_BUNDLE'])
         loadables = FitImageTestCase._get_loadables(bb_vars)
-        uboot_sign_enable = bb_vars['UBOOT_SIGN_ENABLE']
-        uboot_sign_img_keyname = bb_vars['UBOOT_SIGN_IMG_KEYNAME']
-        uboot_sign_keyname = bb_vars['UBOOT_SIGN_KEYNAME']
+        uboot_sign_enable = bb.utils.to_boolean(bb_vars['FIT_KERNEL_SIGN_ENABLE'])
+        uboot_sign_img_keyname = bb_vars['FIT_KERNEL_SIGN_IMG_KEYNAME']
+        uboot_sign_keyname = bb_vars['FIT_KERNEL_SIGN_KEYNAME']
         num_signatures = 0
         req_sections = {
             "kernel-1": {
@@ -1020,7 +1094,7 @@ class KernelFitImageBase(FitImageTestCase):
         if bb_vars.get('KERNEL_SETUP_BIN'):
             req_sections['setup-1'] = { "Type": "x86 setup.bin" }
         # Add the initramfs
-        if initramfs_image and initramfs_image_bundle != "1":
+        if initramfs_image and not initramfs_image_bundle:
             req_sections['ramdisk-1'] = {
                 "Type": "RAMDisk Image",
                 "Load Address": bb_vars['UBOOT_RD_LOADADDRESS'],
@@ -1035,11 +1109,10 @@ class KernelFitImageBase(FitImageTestCase):
                 req_sections[loadable]['Entry Point'] = entrypoint
         # Create a configuration section for each DTB
         if dtb_files:
-            for dtb in dtb_files + dtb_symlinks:
+            for dtb in dtb_files + list(dtb_symlinks):
                 conf_name = bb_vars['FIT_CONF_PREFIX'] + dtb
-                # Assume that DTBs with an "-alias" in its name are symlink DTBs created e.g. by the
-                # test-dtbs-as-ext test recipe. Make the configuration node pointing to the real DTB.
-                real_dtb = dtb.replace("-alias", "")
+                # Configuration nodes of DTB symlinks refer to the DTB the symlink points to
+                real_dtb = dtb_symlinks.get(dtb, dtb)
                 # dtb overlays do not refer to a kernel (yet?)
                 if dtb.endswith('.dtbo'):
                     req_sections[conf_name] = {
@@ -1050,7 +1123,7 @@ class KernelFitImageBase(FitImageTestCase):
                         "Kernel": "kernel-1",
                         "FDT": 'fdt-' + real_dtb,
                     }
-                if initramfs_image and initramfs_image_bundle != "1":
+                if initramfs_image and not initramfs_image_bundle:
                     req_sections[conf_name]['Init Ramdisk'] = "ramdisk-1"
                 if loadables:
                     req_sections[conf_name]['Loadables'] = ",".join(loadables)
@@ -1059,18 +1132,29 @@ class KernelFitImageBase(FitImageTestCase):
             req_sections[conf_name] = {
                 "Kernel": "kernel-1"
             }
-            if initramfs_image and initramfs_image_bundle != "1":
+            if initramfs_image and not initramfs_image_bundle:
                 req_sections[conf_name]['Init Ramdisk'] = "ramdisk-1"
             if loadables:
                 req_sections[conf_name]['Loadables'] = ",".join(loadables)
 
+        # Additional kernels and configurations
+        for kernel in (bb_vars.get('FIT_KERNELS') or "").split():
+            req_sections[kernel] = { "Type": "Kernel Image" }
+        for conf, kernel, dtb in FitImageTestCase._get_extra_configs(bb_vars):
+            conf_name = bb_vars['FIT_CONF_PREFIX'] + conf
+            req_sections[conf_name] = {}
+            if kernel:
+                req_sections[conf_name]['Kernel'] = kernel
+            if dtb:
+                req_sections[conf_name]['FDT'] = 'fdt-' + dtb
+
         # Add signing related properties if needed
-        if uboot_sign_enable == "1":
+        if uboot_sign_enable:
             for section in req_sections:
                 if section.startswith(bb_vars['FIT_CONF_PREFIX']):
                     req_sections[section]['Sign algo'] = "%s,%s:%s" % (fit_hash_alg, fit_sign_alg, uboot_sign_keyname)
                     num_signatures += 1
-                elif fit_sign_individual == "1":
+                elif fit_sign_individual:
                     req_sections[section]['Hash algo'] = fit_hash_alg
                     req_sections[section]['Sign algo'] = "%s,%s:%s" % (fit_hash_alg, fit_sign_alg, uboot_sign_img_keyname)
                     num_signatures += 1
@@ -1080,7 +1164,7 @@ class KernelFitImageBase(FitImageTestCase):
 
     def _check_signing(self, bb_vars, sections, req_sections, num_signatures, uboot_tools_bindir, fitimage_path):
         """Verify the signature nodes in the FIT image"""
-        if bb_vars['UBOOT_SIGN_ENABLE'] == "1":
+        if bb.utils.to_boolean(bb_vars['FIT_KERNEL_SIGN_ENABLE']):
             self.logger.debug("Verifying signatures in the FIT image")
         else:
             self.logger.debug("FIT image is not signed. Signature verification is not needed.")
@@ -1088,15 +1172,15 @@ class KernelFitImageBase(FitImageTestCase):
 
         fit_hash_alg = bb_vars['FIT_HASH_ALG']
         fit_sign_alg = bb_vars['FIT_SIGN_ALG']
-        uboot_sign_keyname = bb_vars['UBOOT_SIGN_KEYNAME']
-        uboot_sign_img_keyname = bb_vars['UBOOT_SIGN_IMG_KEYNAME']
+        uboot_sign_keyname = bb_vars['FIT_KERNEL_SIGN_KEYNAME']
+        uboot_sign_img_keyname = bb_vars['FIT_KERNEL_SIGN_IMG_KEYNAME']
         deploy_dir_image = bb_vars['DEPLOY_DIR_IMAGE']
         kernel_deploysubdir = bb_vars['KERNEL_DEPLOYSUBDIR']
-        fit_sign_individual = bb_vars['FIT_SIGN_INDIVIDUAL']
+        fit_sign_individual = bb.utils.to_boolean(bb_vars['FIT_SIGN_INDIVIDUAL'])
         fit_hash_alg_len = FitImageTestCase.MKIMAGE_HASH_LENGTHS[fit_hash_alg]
         fit_sign_alg_len = FitImageTestCase.MKIMAGE_SIGNATURE_LENGTHS[fit_sign_alg]
         dtb_files, dtb_symlinks = FitImageTestCase._get_dtb_files(bb_vars)
-        all_dtb_names = set(dtb_files + dtb_symlinks)
+        all_dtb_names = set(dtb_files) | set(dtb_symlinks)
         # The public key is always injected into UBOOT_DTB_IMAGE (-K flag in
         # uboot-sign.bbclass concat_dtb).  For DTB-based configurations, the
         # same key is also injected into each per-configuration DTB, so either
@@ -1105,7 +1189,7 @@ class KernelFitImageBase(FitImageTestCase):
         uboot_dtb_image = bb_vars.get('UBOOT_DTB_IMAGE')
         uboot_dtb_path_default = os.path.join(deploy_dir_image, uboot_dtb_image) if uboot_dtb_image else None
         for section, values in sections.items():
-            # Configuration nodes are always signed with UBOOT_SIGN_KEYNAME (if UBOOT_SIGN_ENABLE = "1")
+            # Configuration nodes are always signed with UBOOT_SIGN_KEYNAME (if UBOOT_SIGN_ENABLE = True)
             if section.startswith(bb_vars['FIT_CONF_PREFIX']):
                 sign_algo = values.get('Sign algo', None)
                 req_sign_algo = "%s,%s:%s" % (fit_hash_alg, fit_sign_alg, uboot_sign_keyname)
@@ -1144,8 +1228,8 @@ class KernelFitImageBase(FitImageTestCase):
                 self.assertEqual(hash_algo, fit_hash_alg)
                 hash_value = values.get('Hash value', None)
                 self.assertEqual(len(hash_value), fit_hash_alg_len, 'Hash value for section %s not expected length' % section)
-                # Optionally, if FIT_SIGN_INDIVIDUAL = 1 also the image nodes have a signature (which is redundant but possible)
-                if fit_sign_individual == "1":
+                # Optionally, if FIT_SIGN_INDIVIDUAL = True also the image nodes have a signature (which is redundant but possible)
+                if fit_sign_individual:
                     sign_algo = values.get('Sign algo', None)
                     req_sign_algo = "%s,%s:%s" % (fit_hash_alg, fit_sign_alg, uboot_sign_img_keyname)
                     self.assertEqual(sign_algo, req_sign_algo, 'Signature algorithm for %s not expected value' % section)
@@ -1212,6 +1296,39 @@ FIT_LOADABLE_TYPE[loadable2] = "firmware"
         self._gen_atf_tee_dummy_images(bb_vars)
         self._test_fitimage(bb_vars)
 
+    def test_fit_image_multiple_kernels(self):
+        """
+        Summary:     Check FIT_KERNELS, FIT_CONFIGS and FIT_CONF_DEFAULT
+        Expected:    The additional kernel image nodes and the configurations
+                     referring to them are present and the default
+                     configuration is the one selected by FIT_CONF_DEFAULT.
+        """
+        machine = self._get_machine_or_skip()
+        config = """
+KERNEL_IMAGETYPE = "Image"
+UBOOT_LOADADDRESS = "0x80080000"
+UBOOT_ENTRYPOINT = "0x80080000"
+# Use the linux.bin of virtual/kernel for the additional kernels to avoid building another kernel
+FIT_KERNELS = "kernel-2 kernel-3"
+FIT_KERNEL_RECIPE[kernel-2] = "virtual/kernel"
+FIT_KERNEL_DESCRIPTION[kernel-2] = "Second Linux kernel"
+# kernel-3 is handled like a prebuilt kernel
+FIT_KERNEL_FILENAME[kernel-3] = "linux.bin"
+FIT_KERNEL_LOADADDRESS[kernel-3] = "0x90080000"
+FIT_KERNEL_ENTRYPOINT[kernel-3] = "0x90080000"
+FIT_CONFIGS = "second third"
+FIT_CONFIG_KERNEL[second] = "kernel-2"
+FIT_CONFIG_KERNEL[third] = "kernel-3"
+FIT_CONF_DEFAULT = "second"
+"""
+        config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["KERNEL_DEVICETREE"])
+        config = self._config_add_kernel_classes(config)
+        self.write_config(config)
+        configs = ['second', 'third']
+        bb_vars = self._fit_get_bb_vars(flags={'FIT_CONFIG_KERNEL': configs, 'FIT_CONFIG_DTB': configs})
+        self._gen_atf_tee_dummy_images(bb_vars)
+        self._test_fitimage(bb_vars)
+
     def test_get_compatible_from_dtb(self):
         """Test the oe.fitimage.get_compatible_from_dtb function
 
@@ -1256,26 +1373,80 @@ FIT_LOADABLE_TYPE[loadable2] = "firmware"
         # The alias is a symlink, therefore the compatible string is equal
         self.assertEqual(comp_alias, comp)
 
-    def test_fit_image_ext_dtb_dtbo(self):
-        """
-        Summary:     Check if FIT image and Image Tree Source (its) are created correctly.
-        Expected:    1) its and FIT image are built successfully
-                     2) The its file contains also the external devicetree overlay
-                     3) Dumping the FIT image indicates the devicetree overlay
+    def _test_fit_image_ext_dtb(self, dtbvendored):
+        """Build a FIT image with the machine's kernel DTBs and the DTBs of test-dtbs-as-ext
+
+        On machines with more than one kernel DTB, test-dtbs-as-ext also provides a DTB
+        with the name of the last kernel DTB, which overrides the kernel DTB.
+        An additional FIT_CONFIGS configuration refers to a KERNEL_DEVICETREE entry
+        or, without kernel DTBs, to an external DTB.
         """
         machine = self._get_machine_or_skip()
+        kernel_devicetree = self._get_machine_settings(machine).get("KERNEL_DEVICETREE", "").split()
+        if dtbvendored and not kernel_devicetree:
+            self.skipTest("Machine %s does not provide a KERNEL_DEVICETREE" % machine)
+
         config = """
-# Enable creation of fitImage
-# Add a devicetree overlay which does not need kernel sources
+KERNEL_DTBVENDORED = %s
+# Add external devicetrees, an overlay and a symlink which do not need kernel sources
 PREFERRED_PROVIDER_virtual/dtb = "test-dtbs-as-ext"
-"""
+""" % ("True" if dtbvendored else "False")
+        # Keep at least one kernel DTB, let test-dtbs-as-ext override the last one
+        override_dtb = None
+        if len(kernel_devicetree) > 1:
+            override_dtb = kernel_devicetree[-1]
+            config += 'TEST_EXTRA_DTB = "%s"\n' % os.path.basename(override_dtb)
+            config += 'FIT_CONF_DEFAULT_DTB = "%s"\n' % override_dtb
+            config = self._config_add_machine_settings(config, machine, keys=["KERNEL_DEVICETREE"])
+        else:
+            config = self._config_add_machine_settings(config, machine, keys=["KERNEL_DEVICETREE", "FIT_CONF_DEFAULT_DTB"])
+        # FIT_CONFIG_DTB accepts KERNEL_DEVICETREE entries, also overridden ones
+        config += 'FIT_CONFIGS = "extra-conf"\n'
+        config += 'FIT_CONFIG_DTB[extra-conf] = "%s"\n' % (override_dtb or (kernel_devicetree or ["test-ext.dtb"])[0])
         config = self._config_add_kernel_classes(config)
         config = self._config_add_uboot_env(config)
         self.write_config(config)
-        bb_vars = self._fit_get_bb_vars()
+        bb_vars = self._fit_get_bb_vars(flags={'FIT_CONFIG_KERNEL': ['extra-conf'],
+                                               'FIT_CONFIG_DTB': ['extra-conf']})
         self._gen_atf_tee_dummy_images(bb_vars)
-        self._test_fitimage(bb_vars)
+        its_path, _ = self._test_fitimage(bb_vars)
 
+        if override_dtb:
+            # The generic checks rely on _get_dtb_files, check the override explicitly
+            dtb_name = os.path.basename(override_dtb)
+            conf_name = self._apply_dtbvendored(bb_vars, override_dtb)
+            with open(its_path) as f:
+                its = f.read()
+            self.assertEqual(its.count("fdt-%s {" % dtb_name), 1)
+            if conf_name != dtb_name:
+                self.assertNotIn("fdt-%s {" % conf_name, its)
+            conf = re.search(r'%s \{([^{}]*)' % re.escape(bb_vars['FIT_CONF_PREFIX'] + conf_name), its)
+            self.assertIsNotNone(conf, "Missing configuration for %s" % conf_name)
+            self.assertIn('fdt = "fdt-%s";' % dtb_name, conf.group(1))
+            # Only configurations of external DTBs get a compatible property
+            self.assertIn('compatible = ', conf.group(1))
+
+    def test_fit_image_ext_dtb_dtbo(self):
+        """
+        Summary:     Check kernel DTBs combined with external DTBs with KERNEL_DTBVENDORED = False
+        Expected:    1) its and FIT image are built successfully
+                     2) The kernel DTBs of the machine (if any) and the external devicetree,
+                        overlay and symlink are in the its file and the FIT image
+                     3) On machines with more than one kernel DTB, an external DTB overrides
+                        the last kernel DTB.
+        """
+        self._test_fit_image_ext_dtb(False)
+
+    def test_fit_image_ext_dtb_vendored(self):
+        """
+        Summary:     Check kernel DTBs combined with external DTBs with KERNEL_DTBVENDORED = True
+        Expected:    1) its and FIT image are built successfully
+                     2) The vendored kernel DTBs and the external DTBs are in the FIT image
+                     3) On machines with more than one kernel DTB, an external DTB overrides
+                        the last kernel DTB. Its vendored configuration is kept and refers
+                        to the external DTB.
+        """
+        self._test_fit_image_ext_dtb(True)
 
     def test_sign_fit_image_configurations(self):
         """
@@ -1294,7 +1465,7 @@ PREFERRED_PROVIDER_virtual/dtb = "test-dtbs-as-ext"
         # Generate a configuration section which gets included into the local.conf file
         config = """
 # Enable creation of fitImage
-UBOOT_SIGN_ENABLE = "1"
+UBOOT_SIGN_ENABLE = True
 UBOOT_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_SIGN_KEYNAME = "dev"
 UBOOT_MKIMAGE_SIGN_ARGS = "-c 'a smart comment'"
@@ -1327,7 +1498,7 @@ UBOOT_MKIMAGE_SIGN_ARGS = "-c 'a smart comment'"
                      3) Dumping the FIT image indicates signature values
                         are present (including for images as enabled via
                         FIT_SIGN_INDIVIDUAL)
-                        This also implies that FIT_GENERATE_KEYS = "1" works.
+                        This also implies that FIT_GENERATE_KEYS = True works.
                      4) Verify the FIT image contains the comments passed via
                         UBOOT_MKIMAGE_SIGN_ARGS once per image and per
                         configuration node.
@@ -1343,12 +1514,12 @@ UBOOT_MKIMAGE_SIGN_ARGS = "-c 'a smart comment'"
         # Generate a configuration section which gets included into the local.conf file
         config = """
 # Enable creation of fitImage
-UBOOT_SIGN_ENABLE = "1"
-FIT_GENERATE_KEYS = "1"
+UBOOT_SIGN_ENABLE = True
+FIT_GENERATE_KEYS = True
 UBOOT_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_SIGN_IMG_KEYNAME = "img-oe-selftest"
 UBOOT_SIGN_KEYNAME = "cfg-oe-selftest"
-FIT_SIGN_INDIVIDUAL = "1"
+FIT_SIGN_INDIVIDUAL = True
 UBOOT_MKIMAGE_SIGN_ARGS = "-c 'a smart comment'"
 """
         config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["KERNEL_DEVICETREE"])
@@ -1357,7 +1528,7 @@ UBOOT_MKIMAGE_SIGN_ARGS = "-c 'a smart comment'"
         self.write_config(config)
         bb_vars = self._fit_get_bb_vars()
 
-        # Ensure new keys are generated and FIT_GENERATE_KEYS = "1" is tested
+        # Ensure new keys are generated and FIT_GENERATE_KEYS = True is tested
         bitbake("kernel-signing-keys-native -c compile -f")
 
         self._gen_atf_tee_dummy_images(bb_vars)
@@ -1382,7 +1553,7 @@ UBOOT_MKIMAGE_SIGN_ARGS = "-c 'a smart comment'"
         config = """
 INITRAMFS_IMAGE = "core-image-minimal-initramfs"
 INITRAMFS_SCRIPTS = ""
-UBOOT_SIGN_ENABLE = "1"
+UBOOT_SIGN_ENABLE = True
 UBOOT_SIGN_KEYNAME = "qemuarmkey"
 UBOOT_SIGN_KEYDIR ?= "${DEPLOY_DIR_IMAGE}"
 UBOOT_ENTRYPOINT  = "0x80000000"
@@ -1432,15 +1603,15 @@ FIT_HASH_ALG = "sha256"
 
         machine = self._get_machine_or_skip()
         config = """
-INITRAMFS_IMAGE_BUNDLE = "1"
+INITRAMFS_IMAGE_BUNDLE = True
 INITRAMFS_IMAGE = "core-image-minimal-initramfs"
 INITRAMFS_SCRIPTS = ""
-UBOOT_SIGN_ENABLE = "1"
+UBOOT_SIGN_ENABLE = True
 UBOOT_SIGN_KEYNAME = "qemuarmkey"
 UBOOT_SIGN_KEYDIR ?= "${DEPLOY_DIR_IMAGE}"
 UBOOT_ENTRYPOINT  = "0x80000000"
 UBOOT_LOADADDRESS = "0x80000000"
-UBOOT_DTB_LOADADDRESS = "0x82000000"
+UBOOT_DTB_LOADADDRESS = "0x88000000"
 UBOOT_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
 UBOOT_MKIMAGE_KERNEL_TYPE = "kernel"
 UBOOT_EXTLINUX = "0"
@@ -1457,42 +1628,6 @@ FIT_HASH_ALG = "sha256"
         self._gen_atf_tee_dummy_images(bb_vars)
         self._test_fitimage(bb_vars)
 
-    def test_vendored_dtb_without_kernel_dtbvendored(self):
-        """
-        Summary:     Check if FIT image and Image Tree Source (its) are created correctly with KERNEL_DTBVENDORED turned off.
-        Expected:    1) its and FIT image are built successfully
-                     2) Dumping the FIT image indicates the devicetree overlay
-        """
-        machine = self._get_machine_or_skip()
-        config = """
-KERNEL_DTBVENDORED = "0"
-"""
-        config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["KERNEL_DEVICETREE", "UBOOT_MACHINE", "UBOOT_DTB_BINARY", "UBOOT_ARCH"])
-        config = self._config_add_kernel_classes(config)
-        config = self._config_add_uboot_env(config)
-        self.write_config(config)
-        bb_vars = self._fit_get_bb_vars()
-        self._gen_atf_tee_dummy_images(bb_vars)
-        self._test_fitimage(bb_vars)
-
-    def test_vendored_dtb_with_kernel_dtbvendored(self):
-        """
-        Summary:     Check if FIT image and Image Tree Source (its) are created correctly with KERNEL_DTBVENDORED turned on.
-        Expected:    1) its and FIT image are built successfully
-                     2) Dumping the FIT image indicates the devicetree overlay
-        """
-        machine = self._get_machine_or_skip()
-        config = """
-KERNEL_DTBVENDORED = "1"
-"""
-        config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["KERNEL_DEVICETREE", "UBOOT_MACHINE", "UBOOT_DTB_BINARY", "UBOOT_ARCH"])
-        config = self._config_add_kernel_classes(config)
-        config = self._config_add_uboot_env(config)
-        self.write_config(config)
-        bb_vars = self._fit_get_bb_vars()
-        self._gen_atf_tee_dummy_images(bb_vars)
-        self._test_fitimage(bb_vars)
-
 class FitImagePyTests(KernelFitImageBase):
     """Test cases for the fitimage.py module without calling bitbake"""
 
@@ -1504,12 +1639,15 @@ class FitImagePyTests(KernelFitImageBase):
         bb_vars = {
             # image-fitimage.conf
             'FIT_ADDRESS_CELLS': "1",
+            'FIT_CONF_DEFAULT': "",
             'FIT_CONF_DEFAULT_DTB': "",
             'FIT_CONF_MAPPINGS': "",
             'FIT_CONF_PREFIX': "conf-",
+            'FIT_CONFIGS': "",
             'FIT_DESC': "Kernel fitImage for a dummy distro",
             'FIT_GENERATE_KEYS': "0",
             'FIT_HASH_ALG': "sha256",
+            'FIT_KERNELS': "",
             'FIT_KEY_GENRSA_ARGS': "-F4",
             'FIT_KEY_REQ_ARGS': "-batch -new",
             'FIT_KEY_SIGN_PKCS': "-x509",
@@ -1517,9 +1655,9 @@ class FitImagePyTests(KernelFitImageBase):
             'FIT_LINUX_BIN': "linux.bin",
             'FIT_OS': "linux",
             'FIT_PAD_ALG': "pkcs-1.5",
-            'FIT_SIGN_ALG': "rsa2048",
+            'FIT_SIGN_ALG': "rsa3072",
             'FIT_SIGN_INDIVIDUAL': "0",
-            'FIT_SIGN_NUMBITS': "2048",
+            'FIT_SIGN_NUMBITS': "3072",
             'FIT_SUPPORTED_INITRAMFS_FSTYPES': "cpio.lz4 cpio.lzo cpio.lzma cpio.xz cpio.zst cpio.gz ext2.gz cpio",
             'FIT_UBOOT_ENV': "",
             # kernel.bbclass
@@ -1535,7 +1673,7 @@ class FitImagePyTests(KernelFitImageBase):
             'UBOOT_MKIMAGE': "uboot-mkimage",
             'UBOOT_MKIMAGE_SIGN': "uboot-mkimage",
             'UBOOT_MKIMAGE_SIGN_ARGS': "",
-            'UBOOT_SIGN_ENABLE': "0",
+            'FIT_KERNEL_SIGN_ENABLE': "0",
             'UBOOT_SIGN_KEYDIR': None,
             'UBOOT_SIGN_KEYNAME': None,
             'UBOOT_SIGN_IMG_KEYNAME': None,
@@ -1546,6 +1684,10 @@ class FitImagePyTests(KernelFitImageBase):
             # x86 kernels produce a setup.bin section; set to the file name to
             # enable it, or to "" / omit the key to suppress it.
             'KERNEL_SETUP_BIN': 'setup1.bin',
+            # test-dtbs-as-ext
+            'DT_FILES': "test-ext.dtb test-overlay.dtbo",
+            'TEST_DTB_SYMLINKS': "test-ext-alias.dtb:test-ext.dtb",
+            'TEST_EXTRA_DTB': "",
         }
         if bb_vars_overrides:
             bb_vars.update(bb_vars_overrides)
@@ -1557,12 +1699,12 @@ class FitImagePyTests(KernelFitImageBase):
             bb_vars["FIT_DESC"], bb_vars["FIT_ADDRESS_CELLS"],
             bb_vars['HOST_PREFIX'], bb_vars['UBOOT_ARCH'], bb_vars['FIT_OS'],
             bb_vars["FIT_CONF_PREFIX"],
-            oe.types.boolean(bb_vars['UBOOT_SIGN_ENABLE']), bb_vars["UBOOT_SIGN_KEYDIR"],
+            bb.utils.to_boolean(bb_vars['FIT_KERNEL_SIGN_ENABLE']), bb_vars["UBOOT_SIGN_KEYDIR"],
             bb_vars["UBOOT_MKIMAGE"], bb_vars["UBOOT_MKIMAGE_DTCOPTS"],
             bb_vars["UBOOT_MKIMAGE_SIGN"], bb_vars["UBOOT_MKIMAGE_SIGN_ARGS"],
             bb_vars['FIT_HASH_ALG'], bb_vars['FIT_SIGN_ALG'], bb_vars['FIT_PAD_ALG'],
             bb_vars['UBOOT_SIGN_KEYNAME'],
-            oe.types.boolean(bb_vars['FIT_SIGN_INDIVIDUAL']), bb_vars['UBOOT_SIGN_IMG_KEYNAME']
+            bb.utils.to_boolean(bb_vars['FIT_SIGN_INDIVIDUAL']), bb_vars['UBOOT_SIGN_IMG_KEYNAME']
         )
 
         root_node.fitimage_emit_section_kernel("kernel-1", "linux.bin", "none",
@@ -1570,15 +1712,17 @@ class FitImagePyTests(KernelFitImageBase):
             bb_vars.get('UBOOT_MKIMAGE_KERNEL_TYPE'), bb_vars.get("UBOOT_ENTRYSYMBOL")
         )
 
+        for kernel in bb_vars['FIT_KERNELS'].split():
+            root_node.fitimage_emit_section_kernel(kernel, "linux-%s.bin" % kernel, "none",
+                bb_vars.get('UBOOT_LOADADDRESS'), bb_vars.get('UBOOT_ENTRYPOINT'),
+                bb_vars.get('UBOOT_MKIMAGE_KERNEL_TYPE'))
+
         dtb_files, dtb_symlinks = FitImageTestCase._get_dtb_files(bb_vars)
         for dtb in dtb_files:
             root_node.fitimage_emit_section_dtb(dtb, os.path.join("a-dir", dtb),
                 bb_vars.get("UBOOT_DTB_LOADADDRESS"), bb_vars.get("UBOOT_DTBO_LOADADDRESS"))
 
-        for dtb_symlink in dtb_symlinks:
-            # For test purposes, assume each symlink points to a DTB with the same basename minus "-alias"
-            # In this case, "test-ext-alias.dtb" -> "test-ext.dtb"
-            dtb_target = dtb_symlink.replace("-alias", "")
+        for dtb_symlink, dtb_target in dtb_symlinks.items():
             root_node.fitimage_emit_section_dtb_alias(dtb_symlink, os.path.join("a-dir", dtb_target))
 
         if bb_vars.get('FIT_UBOOT_ENV'):
@@ -1588,7 +1732,7 @@ class FitImagePyTests(KernelFitImageBase):
         if bb_vars.get('KERNEL_SETUP_BIN'):
             root_node.fitimage_emit_section_setup("setup-1", bb_vars['KERNEL_SETUP_BIN'])
 
-        if bb_vars.get('INITRAMFS_IMAGE') and bb_vars.get("INITRAMFS_IMAGE_BUNDLE") != "1":
+        if bb_vars.get('INITRAMFS_IMAGE') and not bb.utils.to_boolean(bb_vars.get("INITRAMFS_IMAGE_BUNDLE")):
             root_node.fitimage_emit_section_ramdisk("ramdisk-1", "a-dir/a-initramfs-1",
                 "core-image-minimal-initramfs",
                 bb_vars.get("UBOOT_RD_LOADADDRESS"), bb_vars.get("UBOOT_RD_ENTRYPOINT"))
@@ -1600,11 +1744,33 @@ class FitImagePyTests(KernelFitImageBase):
                 "loadable-type")
 
         root_node.fitimage_emit_section_config(bb_vars['FIT_CONF_DEFAULT_DTB'], bb_vars.get('FIT_CONF_MAPPINGS'))
+        conf_kernels = bb_vars.get('FIT_CONFIG_KERNEL') or {}
+        conf_dtbs = bb_vars.get('FIT_CONFIG_DTB') or {}
+        for conf in bb_vars['FIT_CONFIGS'].split():
+            conf_dtb = conf_dtbs.get(conf)
+            if conf_dtb:
+                conf_dtb = FitImageTestCase._apply_dtbvendored(bb_vars, conf_dtb)
+            root_node.fitimage_emit_section_config_custom(conf, conf_kernels.get(conf), conf_dtb)
+        if bb_vars['FIT_CONF_DEFAULT']:
+            root_node.fitimage_set_default_config(bb_vars['FIT_CONF_DEFAULT'])
         root_node.write_its_file(fitimage_its_path)
 
         self.assertExists(fitimage_its_path, "%s image tree source doesn't exist" % (fitimage_its_path))
+        with open(fitimage_its_path) as its_file:
+            default_lines = [line for line in its_file if line.strip().startswith("default = ")]
+        self.assertEqual(len(default_lines), 1, "Expected exactly one default configuration: %s" % default_lines)
         self.logger.debug("Checking its: %s" % fitimage_its_path)
         self._check_its_file(bb_vars, fitimage_its_path)
+
+    def _test_fitimage_py_fatal(self, bb_vars_overrides, expected_msg):
+        """Expect bb.fatal() with a message containing expected_msg
+
+        Capturing the log also keeps the expected error out of the test log.
+        """
+        with self.assertLogs('BitBake.Main', level='CRITICAL') as logs, \
+                self.assertRaises(BBHandledException):
+            self._test_fitimage_py(bb_vars_overrides)
+        self.assertIn(expected_msg, "\n".join(logs.output))
 
     def test_fitimage_py_default(self):
         self._test_fitimage_py()
@@ -1641,8 +1807,7 @@ class FitImagePyTests(KernelFitImageBase):
         }
 
         # This should raise an exception because the mapping references a non-existent DTB
-        with self.assertRaises(BBHandledException):
-            self._test_fitimage_py(bb_vars_overrides)
+        self._test_fitimage_py_fatal(bb_vars_overrides, "not matched with any DTB")
 
     def test_fitimage_py_conf_extra_mappings_unused_error(self):
         """Test that unused dtb-extra-conf mappings cause a fatal error"""
@@ -1652,8 +1817,7 @@ class FitImagePyTests(KernelFitImageBase):
         }
 
         # This should raise an exception because the extra-conf mapping references a non-existent DTB
-        with self.assertRaises(BBHandledException):
-            self._test_fitimage_py(bb_vars_overrides)
+        self._test_fitimage_py_fatal(bb_vars_overrides, "not matched with any DTB")
 
     def test_fitimage_py_conf_loadables(self):
         """Test FIT_LOADABLES basic functionality"""
@@ -1669,15 +1833,97 @@ class FitImagePyTests(KernelFitImageBase):
         }
         self._test_fitimage_py(bb_vars_overrides)
 
+    def test_fitimage_py_multiple_kernels(self):
+        """Test FIT_KERNELS, FIT_CONFIGS and FIT_CONF_DEFAULT"""
+        bb_vars_overrides = {
+            'KERNEL_DEVICETREE': "one.dtb two.dtb",
+            'FIT_CONF_DEFAULT_DTB': "one.dtb",
+            'FIT_KERNELS': "kernel-rt",
+            'FIT_CONFIGS': "rt rt-two default-two",
+            'FIT_CONFIG_KERNEL': {'rt': "kernel-rt", 'rt-two': "kernel-rt"},
+            'FIT_CONFIG_DTB': {'rt-two': "two.dtb", 'default-two': "two.dtb"},
+            'FIT_CONF_DEFAULT': "rt-two",
+        }
+        self._test_fitimage_py(bb_vars_overrides)
+
+    def test_fitimage_py_multiple_kernels_dtb_alias(self):
+        """Test FIT_CONFIG_DTB referring to an external DTB symlink and an overlay"""
+        bb_vars_overrides = {
+            'PREFERRED_PROVIDER_virtual/dtb': "test-dtbs-as-ext",
+            'FIT_KERNELS': "kernel-rt",
+            'FIT_CONFIGS': "rt overlay",
+            'FIT_CONFIG_KERNEL': {'rt': "kernel-rt"},
+            'FIT_CONFIG_DTB': {'rt': "test-ext-alias.dtb", 'overlay': "test-overlay.dtbo"},
+        }
+        self._test_fitimage_py(bb_vars_overrides)
+
+    def test_fitimage_py_multiple_kernels_overlay_error(self):
+        """Test that FIT_CONFIG_KERNEL combined with a devicetree overlay causes a fatal error"""
+        bb_vars_overrides = {
+            'PREFERRED_PROVIDER_virtual/dtb': "test-dtbs-as-ext",
+            'FIT_KERNELS': "kernel-rt",
+            'FIT_CONFIGS': "rt",
+            'FIT_CONFIG_KERNEL': {'rt': "kernel-rt"},
+            'FIT_CONFIG_DTB': {'rt': "test-overlay.dtbo"},
+        }
+        self._test_fitimage_py_fatal(bb_vars_overrides, "device tree overlay")
+
+    def test_fitimage_py_multiple_kernels_unknown_kernel_error(self):
+        """Test that FIT_CONFIG_KERNEL referring to an unknown kernel causes a fatal error"""
+        bb_vars_overrides = {
+            'FIT_CONFIGS': "rt",
+            'FIT_CONFIG_KERNEL': {'rt': "kernel-rt"},
+        }
+        self._test_fitimage_py_fatal(bb_vars_overrides, "unknown kernel")
+
+    def test_fitimage_py_multiple_kernels_unknown_dtb_error(self):
+        """Test that FIT_CONFIG_DTB referring to an unknown DTB causes a fatal error"""
+        bb_vars_overrides = {
+            'FIT_CONFIGS': "rt",
+            'FIT_CONFIG_DTB': {'rt': "unknown.dtb"},
+        }
+        self._test_fitimage_py_fatal(bb_vars_overrides, "unknown DTB")
+
+    def test_fitimage_py_multiple_kernels_config_collision_error(self):
+        """Test that a FIT_CONFIGS entry colliding with a generated configuration causes a fatal error"""
+        bb_vars_overrides = {
+            'FIT_CONFIGS': "1",
+        }
+        self._test_fitimage_py_fatal(bb_vars_overrides, "already exists")
+
+    def test_fitimage_py_multiple_kernels_kernel_1_error(self):
+        """Test that a FIT_KERNELS entry colliding with kernel-1 causes a fatal error"""
+        bb_vars_overrides = {
+            'FIT_KERNELS': "kernel-1",
+        }
+        self._test_fitimage_py_fatal(bb_vars_overrides, "already exists")
+
+    def test_fitimage_py_multiple_kernels_image_collision_error(self):
+        """Test that a FIT_KERNELS entry colliding with another image node causes a fatal error"""
+        bb_vars_overrides = {
+            'FIT_KERNELS': "my-loadable",
+            'FIT_LOADABLES': "my-loadable",
+        }
+        self._test_fitimage_py_fatal(bb_vars_overrides, "already exists")
+
+    def test_fitimage_py_conf_default_unknown_error(self):
+        """Test that FIT_CONF_DEFAULT referring to an unknown configuration causes a fatal error"""
+        bb_vars_overrides = {
+            'FIT_CONF_DEFAULT': "nonexistent",
+        }
+        self._test_fitimage_py_fatal(bb_vars_overrides, "does not exist")
+
 class UBootFitImageTests(FitImageTestCase):
     """Test cases for the uboot-sign bbclass"""
 
     BOOTLOADER_RECIPE = "virtual/bootloader"
 
-    def _fit_get_bb_vars(self, additional_vars=[]):
+    def _fit_get_bb_vars(self, additional_vars=[], flags=None):
         """Get bb_vars as needed by _test_sign_fit_image
 
-        Call the get_bb_vars function once and get all variables needed by the test case.
+        Call the get_bb_vars_flags function once and get all variables needed by
+        the test case. flags maps variable names to lists of flag names. The
+        flags are returned as dict {flag name: value} for their variable name.
         """
         internal_used = {
             'DEPLOY_DIR_IMAGE',
@@ -1706,9 +1952,12 @@ class UBootFitImageTests(FitImageTestCase):
             'UBOOT_FIT_ARM_TRUSTED_FIRMWARE',
             'UBOOT_FIT_CONF_DESC',
             'UBOOT_FIT_CONF_FIRMWARE',
+            'UBOOT_FIT_CONF_LOADABLES',
             'UBOOT_FIT_CONF_USER_LOADABLES',
+            'UBOOT_FIT_CONFIGURATIONS',
             'UBOOT_FIT_DESC',
             'UBOOT_FIT_HASH_ALG',
+            'UBOOT_FIT_LOADABLES',
             'UBOOT_FIT_SIGN_ALG',
             'UBOOT_FIT_TEE_ENTRYPOINT',
             'UBOOT_FIT_TEE_IMAGE',
@@ -1724,9 +1973,82 @@ class UBootFitImageTests(FitImageTestCase):
             'UBOOT_SIGN_KEYDIR',
             'UBOOT_SIGN_KEYNAME',
         }
-        bb_vars = get_bb_vars(list(internal_used | set(additional_vars)), UBootFitImageTests.BOOTLOADER_RECIPE)
+        bb_vars, bb_flags = get_bb_vars_flags(list(internal_used | set(additional_vars)), flags,
+                                              UBootFitImageTests.BOOTLOADER_RECIPE)
+        bb_vars.update(bb_flags)
         self.logger.debug("bb_vars: %s" % pprint.pformat(bb_vars, indent=4))
         return bb_vars
+
+    # The varflags describing each UBOOT_FIT_LOADABLES entry
+    UBOOT_FIT_LOADABLE_FLAGS = [
+        'UBOOT_FIT_LOADABLE_ARCH',
+        'UBOOT_FIT_LOADABLE_COMPRESSION',
+        'UBOOT_FIT_LOADABLE_DESCRIPTION',
+        'UBOOT_FIT_LOADABLE_ENTRYPOINT',
+        'UBOOT_FIT_LOADABLE_FILENAME',
+        'UBOOT_FIT_LOADABLE_LOADADDRESS',
+        'UBOOT_FIT_LOADABLE_OS',
+        'UBOOT_FIT_LOADABLE_TYPE',
+    ]
+
+    # dumpimage names of the image types used by the UBOOT_FIT_LOADABLES tests
+    UBOOT_FIT_LOADABLE_TYPE_NAMES = {
+        'firmware': 'Firmware',
+        'standalone': 'Standalone Program',
+    }
+
+    @staticmethod
+    def _get_uboot_loadables(bb_vars):
+        """Return the image node names in UBOOT_FIT_LOADABLES"""
+        return (bb_vars.get('UBOOT_FIT_LOADABLES') or '').split()
+
+    @staticmethod
+    def _get_uboot_loadable_settings(bb_vars, loadable):
+        """Return the settings of an UBOOT_FIT_LOADABLES image, defaults applied as by the class"""
+        def flag(var, default=None):
+            return (bb_vars.get(var) or {}).get(loadable) or default
+        return {
+            'filename': flag('UBOOT_FIT_LOADABLE_FILENAME'),
+            'loadaddress': flag('UBOOT_FIT_LOADABLE_LOADADDRESS'),
+            'entrypoint': flag('UBOOT_FIT_LOADABLE_ENTRYPOINT'),
+            'type': flag('UBOOT_FIT_LOADABLE_TYPE', 'firmware'),
+            'arch': flag('UBOOT_FIT_LOADABLE_ARCH', bb_vars['UBOOT_ARCH']),
+            'os': flag('UBOOT_FIT_LOADABLE_OS'),
+            'compression': flag('UBOOT_FIT_LOADABLE_COMPRESSION', 'none'),
+            'description': flag('UBOOT_FIT_LOADABLE_DESCRIPTION', '%s loadable' % loadable),
+        }
+
+    # The varflags describing each UBOOT_FIT_CONFIGURATIONS entry
+    UBOOT_FIT_CONFIGURATION_FLAGS = [
+        'UBOOT_FIT_CONFIGURATION_DESCRIPTION',
+        'UBOOT_FIT_CONFIGURATION_FIRMWARE',
+        'UBOOT_FIT_CONFIGURATION_LOADABLES',
+    ]
+
+    @staticmethod
+    def _get_uboot_configurations(bb_vars):
+        """Return the configuration node names: the default one, then UBOOT_FIT_CONFIGURATIONS"""
+        return ['conf'] + (bb_vars.get('UBOOT_FIT_CONFIGURATIONS') or '').split()
+
+    @staticmethod
+    def _get_uboot_configuration_settings(bb_vars, configuration):
+        """Return the settings of an UBOOT_FIT_CONFIGURATIONS entry, defaults applied as by the class"""
+        def flag(var, default=None):
+            return (bb_vars.get(var) or {}).get(configuration) or default
+        return {
+            'description': flag('UBOOT_FIT_CONFIGURATION_DESCRIPTION', configuration),
+            'firmware': flag('UBOOT_FIT_CONFIGURATION_FIRMWARE'),
+            'loadables': flag('UBOOT_FIT_CONFIGURATION_LOADABLES', '').split(),
+        }
+
+    def _gen_uboot_loadable_dummy_images(self, bb_vars):
+        """Generate dummy files for the UBOOT_FIT_LOADABLES images"""
+        for loadable in UBootFitImageTests._get_uboot_loadables(bb_vars):
+            filename = UBootFitImageTests._get_uboot_loadable_settings(bb_vars, loadable)['filename']
+            self.assertTrue(os.path.isabs(filename),
+                            "The test images need an absolute UBOOT_FIT_LOADABLE_FILENAME[%s]" % loadable)
+            with open(filename, 'wb') as f:
+                f.write(os.urandom(256))
 
     def _bitbake_fit_image(self, bb_vars):
         """Bitbake the bootloader and return the paths to the its file and the FIT image"""
@@ -1759,18 +2081,19 @@ class UBootFitImageTests(FitImageTestCase):
     def _get_req_its_paths(self, bb_vars):
         # image nodes
         images = [ 'uboot', 'fdt',  ]
-        if bb_vars['UBOOT_FIT_TEE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FIT_TEE'], False):
             images.append('tee')
-        if bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE'], False):
             images.append('atf')
+        images += UBootFitImageTests._get_uboot_loadables(bb_vars)
         # if bb_vars['UBOOT_FIT_USER_SETTINGS']:
 
         # configuration nodes
-        configurations = [ 'conf']
+        configurations = UBootFitImageTests._get_uboot_configurations(bb_vars)
 
-        spl_sign_enable = bb_vars['SPL_SIGN_ENABLE'] == "1"
-        spl_sign_individual = spl_sign_enable and bb_vars['SPL_SIGN_INDIVIDUAL'] == "1"
-        spl_sign_conf = spl_sign_enable and bb_vars['SPL_SIGN_CONF'] == "1"
+        spl_sign_enable = bb.utils.to_boolean(bb_vars['SPL_SIGN_ENABLE'], False)
+        spl_sign_individual = spl_sign_enable and bb.utils.to_boolean(bb_vars['SPL_SIGN_INDIVIDUAL'], False)
+        spl_sign_conf = spl_sign_enable and bb.utils.to_boolean(bb_vars['SPL_SIGN_CONF'], False)
 
         # Create a list of paths for all image and configuration nodes
         req_its_paths = []
@@ -1811,7 +2134,7 @@ class UBootFitImageTests(FitImageTestCase):
             'arch = "%s";' % bb_vars['UBOOT_ARCH'],
             'compression = "none";',
         ]
-        if bb_vars['UBOOT_FIT_TEE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FIT_TEE'], False):
             its_field_check += [
                 'description = "Trusted Execution Environment";',
                 'data = /incbin/("%s");' % bb_vars['UBOOT_FIT_TEE_IMAGE'],
@@ -1823,7 +2146,7 @@ class UBootFitImageTests(FitImageTestCase):
                 'compression = "none";',
             ]
             loadables.append("tee")
-        if bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE'], False):
             its_field_check += [
                 'description = "ARM Trusted Firmware";',
                 'data = /incbin/("%s");' % bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE_IMAGE'],
@@ -1835,18 +2158,48 @@ class UBootFitImageTests(FitImageTestCase):
                 'compression = "none";',
             ]
             loadables.insert(0, "atf")
+        for loadable in UBootFitImageTests._get_uboot_loadables(bb_vars):
+            settings = UBootFitImageTests._get_uboot_loadable_settings(bb_vars, loadable)
+            its_field_check += [
+                '%s {' % loadable,
+                'description = "%s";' % settings['description'],
+                'data = /incbin/("%s");' % settings['filename'],
+                'type = "%s";' % settings['type'],
+                'arch = "%s";' % settings['arch'],
+            ]
+            if settings['os']:
+                its_field_check.append('os = "%s";' % settings['os'])
+            its_field_check.append('load = <%s>;' % settings['loadaddress'])
+            if settings['entrypoint']:
+                its_field_check.append('entry = <%s>;' % settings['entrypoint'])
+            its_field_check.append('compression = "%s";' % settings['compression'])
+        loadables += (bb_vars.get('UBOOT_FIT_CONF_LOADABLES') or '').split()
         its_field_check += [
             'default = "conf";',
             'description = "%s";' % bb_vars['UBOOT_FIT_CONF_DESC'],
             'loadables = "%s";' % '", "'.join(loadables),
             'fdt = "fdt";',
         ]
-        if bb_vars['SPL_SIGN_ENABLE'] == "1" and bb_vars['SPL_SIGN_CONF'] == "1":
+        if bb.utils.to_boolean(bb_vars['SPL_SIGN_ENABLE'], False) and bb.utils.to_boolean(bb_vars['SPL_SIGN_CONF'], False):
             sign_images = []
             if bb_vars.get('UBOOT_FIT_CONF_FIRMWARE'):
                 sign_images.append("firmware")
             sign_images += ["loadables", "fdt"]
             its_field_check.append('sign-images = "%s";' % '", "'.join(sign_images))
+        for configuration in UBootFitImageTests._get_uboot_configurations(bb_vars)[1:]:
+            settings = UBootFitImageTests._get_uboot_configuration_settings(bb_vars, configuration)
+            its_field_check += [
+                '%s {' % configuration,
+                'description = "%s";' % settings['description'],
+            ]
+            sign_images = []
+            if settings['firmware']:
+                its_field_check.append('firmware = "%s";' % settings['firmware'])
+                sign_images.append("firmware")
+            its_field_check.append('loadables = "%s";' % '", "'.join(settings['loadables']))
+            sign_images.append("loadables")
+            if bb.utils.to_boolean(bb_vars['SPL_SIGN_ENABLE'], False) and bb.utils.to_boolean(bb_vars['SPL_SIGN_CONF'], False):
+                its_field_check.append('sign-images = "%s";' % '", "'.join(sign_images))
         return its_field_check
 
     def _get_req_sigvalues_config(self, bb_vars):
@@ -1855,7 +2208,7 @@ class UBootFitImageTests(FitImageTestCase):
         return {}
 
     def _get_req_sigvalues_image(self, bb_vars):
-        if bb_vars['SPL_SIGN_ENABLE'] != "1":
+        if not bb.utils.to_boolean(bb_vars['SPL_SIGN_ENABLE'], False):
             return {}
         req_sigvalues_image = {
             'algo': '"%s,%s"' % (bb_vars['UBOOT_FIT_HASH_ALG'], bb_vars['UBOOT_FIT_SIGN_ALG']),
@@ -1880,52 +2233,74 @@ class UBootFitImageTests(FitImageTestCase):
                 "Type": "Flat Device Tree",
             }
         }
-        if bb_vars['UBOOT_FIT_TEE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FIT_TEE'], False):
             loadables.append("tee")
             req_sections['tee'] = {
                 "Type": "Trusted Execution Environment Image",
                 # "Load Address": bb_vars['UBOOT_FIT_TEE_LOADADDRESS'], not printed by mkimage?
                 # "Entry Point": bb_vars['UBOOT_FIT_TEE_ENTRYPOINT'], not printed by mkimage?
             }
-        if bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE'], False):
             loadables.insert(0, "atf")
             req_sections['atf'] = {
                 "Type": "Firmware",
                 "Load Address": bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE_LOADADDRESS'],
                 # "Entry Point": bb_vars['UBOOT_FIT_ARM_TRUSTED_FIRMWARE_ENTRYPOINT'], not printed by mkimage?
             }
+        for loadable in UBootFitImageTests._get_uboot_loadables(bb_vars):
+            settings = UBootFitImageTests._get_uboot_loadable_settings(bb_vars, loadable)
+            req_sections[loadable] = {
+                "Load Address": settings['loadaddress'],
+            }
+            type_name = UBootFitImageTests.UBOOT_FIT_LOADABLE_TYPE_NAMES.get(settings['type'])
+            if type_name:
+                req_sections[loadable]["Type"] = type_name
+            # dumpimage prints the entry point of standalone images, not of firmware ones
+            if settings['entrypoint'] and settings['type'] == 'standalone':
+                req_sections[loadable]["Entry Point"] = settings['entrypoint']
+        loadables += (bb_vars.get('UBOOT_FIT_CONF_LOADABLES') or '').split()
         req_sections["conf"] = {
             "Kernel": "unavailable",
             "FDT": "fdt",
             "Loadables": ','.join(loadables),
         }
+        configurations = UBootFitImageTests._get_uboot_configurations(bb_vars)
+        for configuration in configurations[1:]:
+            settings = UBootFitImageTests._get_uboot_configuration_settings(bb_vars, configuration)
+            req_sections[configuration] = {
+                "Description": settings['description'],
+                "Kernel": "unavailable",
+                "Loadables": ','.join(settings['loadables']),
+            }
+            if settings['firmware']:
+                req_sections[configuration]["Firmware"] = settings['firmware']
 
         # Add signing related properties if needed
         uboot_fit_hash_alg = bb_vars['UBOOT_FIT_HASH_ALG']
         uboot_fit_sign_alg = bb_vars['UBOOT_FIT_SIGN_ALG']
-        spl_sign_enable = bb_vars['SPL_SIGN_ENABLE']
+        spl_sign_enable = bb.utils.to_boolean(bb_vars['SPL_SIGN_ENABLE'], False)
         spl_sign_keyname = bb_vars['SPL_SIGN_KEYNAME']
-        spl_sign_conf = bb_vars['SPL_SIGN_CONF']
-        spl_sign_individual = bb_vars['SPL_SIGN_INDIVIDUAL']
+        spl_sign_conf = bb.utils.to_boolean(bb_vars['SPL_SIGN_CONF'], False)
+        spl_sign_individual = bb.utils.to_boolean(bb_vars['SPL_SIGN_INDIVIDUAL'], False)
         num_signatures = 0
-        if spl_sign_enable == "1":
+        if spl_sign_enable:
             for section in req_sections:
-                if section.startswith('conf'):
-                    if spl_sign_conf == "1":
+                if section in configurations:
+                    if spl_sign_conf:
                         req_sections[section]['Sign algo'] = "%s,%s:%s" % \
                             (uboot_fit_hash_alg, uboot_fit_sign_alg, spl_sign_keyname)
                         num_signatures += 1
                 else:
-                    if spl_sign_conf == "1":
+                    if spl_sign_conf:
                         req_sections[section]['Hash algo'] = uboot_fit_hash_alg
-                    elif spl_sign_individual == "1":
+                    elif spl_sign_individual:
                         req_sections[section]['Sign algo'] = "%s,%s:%s" % \
                             (uboot_fit_hash_alg, uboot_fit_sign_alg, spl_sign_keyname)
                         num_signatures += 1
         return (req_sections, num_signatures)
 
     def  _check_signing(self, bb_vars, sections, req_sections, num_signatures, uboot_tools_bindir, fitimage_path):
-        if bb_vars['UBOOT_FITIMAGE_ENABLE'] == '1' and bb_vars['SPL_SIGN_ENABLE'] == "1":
+        if bb.utils.to_boolean(bb_vars['UBOOT_FITIMAGE_ENABLE'], False) and bb.utils.to_boolean(bb_vars['SPL_SIGN_ENABLE'], False):
             self.logger.debug("Verifying signatures in the FIT image")
         else:
             self.logger.debug("FIT image is not signed. Signature verification is not needed.")
@@ -1936,7 +2311,7 @@ class UBootFitImageTests(FitImageTestCase):
         spl_sign_keyname = bb_vars['SPL_SIGN_KEYNAME']
         fit_sign_alg_len = FitImageTestCase.MKIMAGE_SIGNATURE_LENGTHS[uboot_fit_sign_alg]
         for section, values in sections.items():
-            # Configuration nodes are always signed with UBOOT_SIGN_KEYNAME (if UBOOT_SIGN_ENABLE = "1")
+            # Configuration nodes are always signed with UBOOT_SIGN_KEYNAME (if UBOOT_SIGN_ENABLE = True)
             if 'Sign algo' not in req_sections[section]:
                continue
             sign_algo = values.get('Sign algo', None)
@@ -1951,11 +2326,16 @@ class UBootFitImageTests(FitImageTestCase):
             dtc_bindir = FitImageTestCase._setup_native('dtc-native')
             spl_dtb_path = os.path.join(bb_vars['DEPLOY_DIR_IMAGE'], bb_vars['SPL_DTB_IMAGE'])
             key_dtb_path = "/signature/key-" + spl_sign_keyname
-            req_required = "conf" if bb_vars['SPL_SIGN_CONF'] == "1" else "image"
+            req_required = "conf" if bb.utils.to_boolean(bb_vars['SPL_SIGN_CONF'], False) else "image"
             self._verify_dtb_property(dtc_bindir, spl_dtb_path, key_dtb_path, "required", req_required)
             self._verify_dtb_property(dtc_bindir, spl_dtb_path, key_dtb_path, "algo",
                                       "%s,%s" % (uboot_fit_hash_alg, uboot_fit_sign_alg))
             self._verify_dtb_property(dtc_bindir, spl_dtb_path, key_dtb_path, "key-name-hint", spl_sign_keyname)
+
+            # Check the signature of each configuration with the key in the SPL DTB
+            if bb.utils.to_boolean(bb_vars['SPL_SIGN_CONF'], False):
+                for configuration in UBootFitImageTests._get_uboot_configurations(bb_vars):
+                    self._verify_fit_image_signature(uboot_tools_bindir, fitimage_path, spl_dtb_path, configuration)
 
         # Search for the string passed to mkimage in each signed section of the FIT image.
         # Looks like mkimage supports to add a comment but does not support to read it back.
@@ -1980,12 +2360,12 @@ class UBootFitImageTests(FitImageTestCase):
             signature {
                 key-the-kernel-image-key {
                 required = "image";
-                algo = "sha256,rsa2048";
+                algo = "sha256,rsa3072";
                 ...
             };
             key-the-kernel-config-key {
                 required = "conf";
-                algo = "sha256,rsa2048";
+                algo = "sha256,rsa3072";
                 ...
             };
         };
@@ -1996,7 +2376,7 @@ class UBootFitImageTests(FitImageTestCase):
         # Check if 1 or 2 signature sections are in the DTB.
         uboot_dtb_path = os.path.join(bb_vars['DEPLOY_DIR_IMAGE'], bb_vars['UBOOT_DTB_IMAGE'])
         algo = "%s,%s" % (bb_vars['FIT_HASH_ALG'], bb_vars['FIT_SIGN_ALG'])
-        if bb_vars['FIT_SIGN_INDIVIDUAL'] == "1":
+        if bb.utils.to_boolean(bb_vars['FIT_SIGN_INDIVIDUAL']):
             uboot_sign_img_keyname = bb_vars['UBOOT_SIGN_IMG_KEYNAME']
             key_dtb_path = "/signature/key-" + uboot_sign_img_keyname
             self._verify_dtb_property(dtc_bindir, uboot_dtb_path, key_dtb_path, "required", "image")
@@ -2033,7 +2413,7 @@ class UBootFitImageTests(FitImageTestCase):
 # We need at least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 
 # Enable creation of the U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
 
 # (U-boot) fitImage properties
 UBOOT_LOADADDRESS = "0x80080000"
@@ -2071,8 +2451,8 @@ UBOOT_FIT_CONF_DESC = "Boot board XYZ config"
 # There's no U-boot defconfig with CONFIG_FIT_SIGNATURE yet, so we need at
 # least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 # Enable creation and signing of the U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE = "1"
-SPL_SIGN_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
 SPL_SIGN_KEYNAME = "spl-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_ENTRYPOINT  = "0x80000000"
@@ -2081,7 +2461,7 @@ UBOOT_DTB_LOADADDRESS = "0x82000000"
 SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
 SPL_MKIMAGE_SIGN_ARGS = "-c 'a smart U-Boot comment'"
 UBOOT_EXTLINUX = "0"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 UBOOT_FIT_HASH_ALG = "sha256"
 """
         config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE", "SPL_BINARY", "UBOOT_DTB_BINARY", "UBOOT_ARCH"])
@@ -2095,8 +2475,8 @@ UBOOT_FIT_HASH_ALG = "sha256"
         """
         Summary:     Check if U-Boot FIT image and Image Tree Source (its) are
                      created and signed correctly when the individual images
-                     are signed (SPL_SIGN_INDIVIDUAL = "1") instead of the FIT
-                     configuration (SPL_SIGN_CONF = "0").
+                     are signed (SPL_SIGN_INDIVIDUAL = True) instead of the FIT
+                     configuration (SPL_SIGN_CONF = False).
         Expected:    1) U-Boot its and FIT image are built successfully
                      2) The its file has a signature node in each image node,
                         no image hash nodes and no configuration signature node
@@ -2111,10 +2491,10 @@ UBOOT_FIT_HASH_ALG = "sha256"
 # There's no U-boot defconfig with CONFIG_FIT_SIGNATURE yet, so we need at
 # least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 # Enable creation and signing of the individual U-Boot fitImage images
-UBOOT_FITIMAGE_ENABLE = "1"
-SPL_SIGN_ENABLE = "1"
-SPL_SIGN_CONF = "0"
-SPL_SIGN_INDIVIDUAL = "1"
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
+SPL_SIGN_CONF = False
+SPL_SIGN_INDIVIDUAL = True
 SPL_SIGN_KEYNAME = "spl-individual-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_ENTRYPOINT  = "0x80000000"
@@ -2123,7 +2503,7 @@ UBOOT_DTB_LOADADDRESS = "0x82000000"
 SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
 SPL_MKIMAGE_SIGN_ARGS = "-c 'a smart U-Boot individual comment'"
 UBOOT_EXTLINUX = "0"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 UBOOT_FIT_HASH_ALG = "sha256"
 """
         config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE", "SPL_BINARY", "UBOOT_DTB_BINARY", "UBOOT_ARCH"])
@@ -2132,6 +2512,212 @@ UBOOT_FIT_HASH_ALG = "sha256"
         bb_vars = self._fit_get_bb_vars()
         self._test_fitimage(bb_vars)
 
+
+    def test_sign_uboot_fit_image_extra_opts(self):
+        """
+        Summary:     Check if UBOOT_FIT_MKIMAGE_EXTRA_OPTS is passed to
+                     mkimage both when creating and when signing the U-Boot
+                     fitImage.
+        Expected:    1) U-Boot its and FIT image are built and signed
+                        successfully
+                     2) UBOOT_FIT_MKIMAGE_EXTRA_OPTS = "-E" places the image
+                        data after the FIT structure and signing keeps it
+                        there: the image nodes have data-offset instead of
+                        data
+        Product:     oe-core
+        Author:      Viswanath Kraleti <viswanath.kraleti@oss.qualcomm.com>
+        """
+        machine = self._get_machine_or_skip()
+        config = """
+# Enable creation and signing of the U-Boot fitImage, with external data
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
+SPL_SIGN_KEYNAME = "spl-oe-selftest"
+SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
+UBOOT_ENTRYPOINT  = "0x80000000"
+UBOOT_LOADADDRESS = "0x80000000"
+UBOOT_DTB_LOADADDRESS = "0x82000000"
+SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
+UBOOT_EXTLINUX = "0"
+UBOOT_FIT_GENERATE_KEYS = True
+UBOOT_FIT_HASH_ALG = "sha256"
+UBOOT_FIT_MKIMAGE_EXTRA_OPTS = "-E"
+"""
+        config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE", "SPL_BINARY", "UBOOT_DTB_BINARY", "UBOOT_ARCH"])
+        config = self._require_machine_capability(config, machine, '_cap_spl_dtb')
+        self.write_config(config)
+        bb_vars = self._fit_get_bb_vars()
+        self._test_fitimage(bb_vars)
+
+        fitimage_path = os.path.join(bb_vars['DEPLOY_DIR_IMAGE'], "u-boot-fitImage-%s" % bb_vars['MACHINE'])
+        dtc_bindir = FitImageTestCase._setup_native('dtc-native')
+        fdtget_path = os.path.join(dtc_bindir, 'fdtget')
+        for node in ('/images/uboot', '/images/fdt'):
+            self._verify_dtb_property(dtc_bindir, fitimage_path, node, 'data', None, absent=True)
+            result = runCmd('%s %s %s data-offset' % (fdtget_path, fitimage_path, node))
+            self.logger.debug("%s data-offset: %s" % (node, result.output))
+
+    UBOOT_FIT_LOADABLES_CONFIG = """
+# Two images from UBOOT_FIT_LOADABLES: loadable1 with only the required
+# settings, loadable2 with all of them, loaded by the configuration
+UBOOT_FIT_LOADABLES = "loadable1 loadable2"
+UBOOT_FIT_LOADABLE_FILENAME[loadable1] = "${TOPDIR}/loadable1-dummy.bin"
+UBOOT_FIT_LOADABLE_LOADADDRESS[loadable1] = "0x80400000"
+UBOOT_FIT_LOADABLE_FILENAME[loadable2] = "${TOPDIR}/loadable2-dummy.bin"
+UBOOT_FIT_LOADABLE_LOADADDRESS[loadable2] = "0x80500000"
+UBOOT_FIT_LOADABLE_ENTRYPOINT[loadable2] = "0x80500100"
+UBOOT_FIT_LOADABLE_TYPE[loadable2] = "standalone"
+UBOOT_FIT_LOADABLE_ARCH[loadable2] = "arm"
+UBOOT_FIT_LOADABLE_OS[loadable2] = "elf"
+UBOOT_FIT_LOADABLE_COMPRESSION[loadable2] = "gzip"
+UBOOT_FIT_LOADABLE_DESCRIPTION[loadable2] = "The second loadable"
+UBOOT_FIT_CONF_LOADABLES = "loadable2"
+"""
+
+    def _fit_get_bb_vars_loadables(self, loadables=['loadable1', 'loadable2']):
+        """Get bb_vars including the varflags of UBOOT_FIT_LOADABLES_CONFIG"""
+        return self._fit_get_bb_vars(flags={flag: loadables for flag in UBootFitImageTests.UBOOT_FIT_LOADABLE_FLAGS})
+
+    def _check_uboot_loadable_defaults(self, bb_vars):
+        """Check that loadable1 of UBOOT_FIT_LOADABLES_CONFIG has no entry and os property"""
+        fitimage_path = os.path.join(bb_vars['DEPLOY_DIR_IMAGE'], "u-boot-fitImage-%s" % bb_vars['MACHINE'])
+        dtc_bindir = FitImageTestCase._setup_native('dtc-native')
+        for prop in ('entry', 'os'):
+            self._verify_dtb_property(dtc_bindir, fitimage_path, '/images/loadable1', prop, None, absent=True)
+
+    def test_uboot_fit_image_loadables(self):
+        """
+        Summary:     Check if the images from UBOOT_FIT_LOADABLES are added
+                     to the U-Boot FIT image and Image Tree Source (its).
+        Expected:    1) U-Boot its and FIT image are built successfully
+                     2) Each UBOOT_FIT_LOADABLES entry has an image node with
+                        the properties from its UBOOT_FIT_LOADABLE_* varflags,
+                        or their defaults when not set: type "firmware",
+                        arch UBOOT_ARCH, compression "none", description
+                        "<name> loadable" and no entry or os property
+                     3) The configuration loads the images listed in
+                        UBOOT_FIT_CONF_LOADABLES after its own ones
+                     4) Dumping the FIT image shows the image nodes
+        Product:     oe-core
+        Author:      Viswanath Kraleti <viswanath.kraleti@oss.qualcomm.com>
+        """
+        machine = self._get_machine_or_skip()
+        config = """
+# Enable creation of the U-Boot fitImage
+UBOOT_FITIMAGE_ENABLE = True
+UBOOT_LOADADDRESS = "0x80080000"
+UBOOT_ENTRYPOINT = "0x80080000"
+""" + UBootFitImageTests.UBOOT_FIT_LOADABLES_CONFIG
+        config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE", "SPL_BINARY"])
+        self.write_config(config)
+        bb_vars = self._fit_get_bb_vars_loadables()
+        self._gen_uboot_loadable_dummy_images(bb_vars)
+        self._test_fitimage(bb_vars)
+        self._check_uboot_loadable_defaults(bb_vars)
+
+    def test_sign_uboot_fit_image_loadables_individual(self):
+        """
+        Summary:     Check if the images from UBOOT_FIT_LOADABLES are signed
+                     like the other images of the U-Boot FIT image when the
+                     individual images are signed (SPL_SIGN_INDIVIDUAL = True).
+        Expected:    1) U-Boot its and FIT image are built and signed
+                        successfully
+                     2) The its file has a signature node in each image node,
+                        those from UBOOT_FIT_LOADABLES included
+                     3) Dumping the FIT image shows signatures for all the
+                        images
+                     4) SPL_MKIMAGE_SIGN_ARGS is passed to mkimage for each
+                        signed image
+        Product:     oe-core
+        Author:      Viswanath Kraleti <viswanath.kraleti@oss.qualcomm.com>
+        """
+        machine = self._get_machine_or_skip()
+        config = """
+# Enable creation and signing of the individual U-Boot fitImage images
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
+SPL_SIGN_CONF = False
+SPL_SIGN_INDIVIDUAL = True
+SPL_SIGN_KEYNAME = "spl-loadables-oe-selftest"
+SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
+UBOOT_ENTRYPOINT  = "0x80000000"
+UBOOT_LOADADDRESS = "0x80000000"
+UBOOT_DTB_LOADADDRESS = "0x82000000"
+SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
+SPL_MKIMAGE_SIGN_ARGS = "-c 'a smart U-Boot loadables comment'"
+UBOOT_EXTLINUX = "0"
+UBOOT_FIT_GENERATE_KEYS = True
+UBOOT_FIT_HASH_ALG = "sha256"
+""" + UBootFitImageTests.UBOOT_FIT_LOADABLES_CONFIG
+        config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE", "SPL_BINARY", "UBOOT_DTB_BINARY", "UBOOT_ARCH"])
+        config = self._require_machine_capability(config, machine, '_cap_spl_dtb')
+        self.write_config(config)
+        bb_vars = self._fit_get_bb_vars_loadables()
+        self._gen_uboot_loadable_dummy_images(bb_vars)
+        self._test_fitimage(bb_vars)
+        self._check_uboot_loadable_defaults(bb_vars)
+
+    def test_sign_uboot_fit_image_configurations(self):
+        """
+        Summary:     Check if the configurations from UBOOT_FIT_CONFIGURATIONS
+                     are added to the U-Boot FIT image and Image Tree Source
+                     (its) and signed like the default configuration.
+        Expected:    1) U-Boot its and FIT image are built and signed
+                        successfully
+                     2) Each UBOOT_FIT_CONFIGURATIONS entry has a configuration
+                        node after the default one, with the firmware,
+                        loadables and description from its
+                        UBOOT_FIT_CONFIGURATION_* varflags, the description
+                        defaulting to the node name, and no fdt property
+                     3) Each configuration has a signature node covering its
+                        firmware and loadables
+                     4) Dumping the FIT image shows signatures for all the
+                        configurations, and fit_check_sign verifies each of
+                        them with the key in the SPL DTB
+                     5) SPL_MKIMAGE_SIGN_ARGS is passed to mkimage for each
+                        signed configuration
+        Product:     oe-core
+        Author:      Viswanath Kraleti <viswanath.kraleti@oss.qualcomm.com>
+        """
+        machine = self._get_machine_or_skip()
+        config = """
+# Enable creation and signing of the U-Boot fitImage
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
+SPL_SIGN_KEYNAME = "spl-configurations-oe-selftest"
+SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
+UBOOT_ENTRYPOINT  = "0x80000000"
+UBOOT_LOADADDRESS = "0x80000000"
+UBOOT_DTB_LOADADDRESS = "0x82000000"
+SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
+SPL_MKIMAGE_SIGN_ARGS = "-c 'a smart U-Boot configurations comment'"
+UBOOT_EXTLINUX = "0"
+UBOOT_FIT_GENERATE_KEYS = True
+UBOOT_FIT_HASH_ALG = "sha256"
+
+# Two more configurations: pre-ddr boots loadable1 and loads loadable2,
+# minimal only loads U-Boot and has no description set
+UBOOT_FIT_CONFIGURATIONS = "pre-ddr minimal"
+UBOOT_FIT_CONFIGURATION_FIRMWARE[pre-ddr] = "loadable1"
+UBOOT_FIT_CONFIGURATION_LOADABLES[pre-ddr] = "loadable2"
+UBOOT_FIT_CONFIGURATION_DESCRIPTION[pre-ddr] = "Boot ahead of the DDR init"
+UBOOT_FIT_CONFIGURATION_LOADABLES[minimal] = "uboot"
+""" + UBootFitImageTests.UBOOT_FIT_LOADABLES_CONFIG
+        config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE", "SPL_BINARY", "UBOOT_DTB_BINARY", "UBOOT_ARCH"])
+        config = self._require_machine_capability(config, machine, '_cap_spl_dtb')
+        self.write_config(config)
+        configurations = ['pre-ddr', 'minimal']
+        flags = {flag: ['loadable1', 'loadable2'] for flag in UBootFitImageTests.UBOOT_FIT_LOADABLE_FLAGS}
+        flags.update({flag: configurations for flag in UBootFitImageTests.UBOOT_FIT_CONFIGURATION_FLAGS})
+        bb_vars = self._fit_get_bb_vars(flags=flags)
+        self._gen_uboot_loadable_dummy_images(bb_vars)
+        self._test_fitimage(bb_vars)
+
+        # The additional configurations load no device tree
+        fitimage_path = os.path.join(bb_vars['DEPLOY_DIR_IMAGE'], "u-boot-fitImage-%s" % bb_vars['MACHINE'])
+        dtc_bindir = FitImageTestCase._setup_native('dtc-native')
+        for configuration in configurations:
+            self._verify_dtb_property(dtc_bindir, fitimage_path, '/configurations/%s' % configuration, 'fdt', None, absent=True)
 
     def test_sign_cascaded_uboot_fit_image(self):
         """
@@ -2158,8 +2744,8 @@ UBOOT_FIT_HASH_ALG = "sha256"
 # There's no U-boot deconfig with CONFIG_FIT_SIGNATURE yet, so we need at
 # least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 # Enable creation and signing of the U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE = "1"
-SPL_SIGN_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
 SPL_SIGN_KEYNAME = "spl-cascaded-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_ENTRYPOINT  = "0x80000000"
@@ -2170,9 +2756,9 @@ UBOOT_DTB_LOADADDRESS = "0x82000000"
 SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
 SPL_MKIMAGE_SIGN_ARGS = "-c 'a smart cascaded U-Boot comment'"
 UBOOT_EXTLINUX = "0"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 UBOOT_FIT_HASH_ALG = "sha256"
-UBOOT_SIGN_ENABLE = "1"
+UBOOT_SIGN_ENABLE = True
 UBOOT_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_SIGN_KEYNAME = "cfg-oe-selftest"
 """
@@ -2205,7 +2791,7 @@ UBOOT_SIGN_KEYNAME = "cfg-oe-selftest"
 # We need at least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 
 # Enable creation of the U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
 
 # (U-boot) fitImage properties
 UBOOT_LOADADDRESS = "0x80080000"
@@ -2245,8 +2831,8 @@ UBOOT_FIT_DESC = "A model description"
 # There's no U-boot deconfig with CONFIG_FIT_SIGNATURE yet, so we need at
 # least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 # Enable creation and signing of the U-Boot fitImage
-UBOOT_FITIMAGE_ENABLE = "1"
-SPL_SIGN_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
+SPL_SIGN_ENABLE = True
 SPL_SIGN_KEYNAME = "spl-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_ENTRYPOINT  = "0x80000000"
@@ -2254,7 +2840,7 @@ UBOOT_LOADADDRESS = "0x80000000"
 SPL_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
 SPL_MKIMAGE_SIGN_ARGS = "-c 'a smart U-Boot ATF TEE comment'"
 UBOOT_EXTLINUX = "0"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 UBOOT_FIT_HASH_ALG = "sha256"
 """
         config = FitImageTestCase._config_add_machine_settings(config, machine)
@@ -2274,7 +2860,7 @@ UBOOT_FIT_HASH_ALG = "sha256"
         Summary:     Check if the device-tree from U-Boot has two public keys
                      for verifying the kernel FIT image created by the
                      kernel-fit-image.bbclass included.
-                     This test sets: FIT_SIGN_INDIVIDUAL = "1"
+                     This test sets: FIT_SIGN_INDIVIDUAL = True
         Expected:    There must be two signature nodes. One is required for
                      the individual image nodes, the other is required for the
                      verification of the configuration section.
@@ -2282,12 +2868,12 @@ UBOOT_FIT_HASH_ALG = "sha256"
         machine = self._get_machine_or_skip()
         config = """
 # Enable creation of fitImage
-UBOOT_SIGN_ENABLE = "1"
+UBOOT_SIGN_ENABLE = True
 UBOOT_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
 UBOOT_SIGN_KEYNAME = "the-kernel-config-key"
 UBOOT_SIGN_IMG_KEYNAME = "the-kernel-image-key"
 UBOOT_MKIMAGE_DTCOPTS = "-I dts -O dtb -p 2000"
-FIT_SIGN_INDIVIDUAL = "1"
+FIT_SIGN_INDIVIDUAL = True
 """
         config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE", "UBOOT_DTB_BINARY", "UBOOT_ARCH"])
         self.write_config(config)
@@ -2299,6 +2885,29 @@ FIT_SIGN_INDIVIDUAL = "1"
         self._bitbake_fit_image(bb_vars)
 
         # Just check the DTB of u-boot since there is no u-boot FIT image
+        self._check_kernel_dtb(bb_vars)
+
+    def test_sign_uboot_kernel_crt_only(self):
+        """
+        Summary:     Check if the public keys for verifying the kernel FIT
+                     image are added to the U-Boot DTB if only the
+                     certificates are available, e.g. because the private
+                     keys are in an HSM.
+        Expected:    The U-Boot build succeeds without the .key file and
+                     the U-Boot DTB has the signature node.
+        """
+        machine = self._get_machine_or_skip()
+        config = """
+UBOOT_SIGN_ENABLE = True
+UBOOT_SIGN_KEYDIR = "${TOPDIR}/signing-keys-crt-only"
+"""
+        config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE", "UBOOT_DTB_BINARY", "UBOOT_ARCH"])
+        self.write_config(config)
+        bb_vars = self._fit_get_bb_vars()
+        self._gen_signing_key(bb_vars)
+        os.remove(os.path.join(bb_vars['UBOOT_SIGN_KEYDIR'], bb_vars['UBOOT_SIGN_KEYNAME'] + '.key'))
+
+        self._bitbake_fit_image(bb_vars)
         self._check_kernel_dtb(bb_vars)
 
 
@@ -2325,12 +2934,12 @@ FIT_SIGN_INDIVIDUAL = "1"
 # There's no U-boot defconfig with CONFIG_FIT_SIGNATURE yet, so we need at
 # least CONFIG_SPL_LOAD_FIT and CONFIG_SPL_OF_CONTROL set
 # Enable creation and signing of the U-Boot fitImage (no SPL)
-UBOOT_FITIMAGE_ENABLE = "1"
+UBOOT_FITIMAGE_ENABLE = True
 SPL_DTB_BINARY = ""
-SPL_SIGN_ENABLE = "1"
+SPL_SIGN_ENABLE = True
 SPL_SIGN_KEYNAME = "spl-oe-selftest"
 SPL_SIGN_KEYDIR = "${TOPDIR}/signing-keys"
-UBOOT_FIT_GENERATE_KEYS = "1"
+UBOOT_FIT_GENERATE_KEYS = True
 """
         config = FitImageTestCase._config_add_machine_settings(config, machine, keys=["UBOOT_MACHINE"])
         self.write_config(config)

@@ -1,0 +1,49 @@
+From bf9ae5a7ea3414d900d19391fcf03675980fe3bb Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Tue, 8 Dec 2026 23:56:49 -0800
+Subject: [PATCH] [CMake] Order WebKit process subtargets after generated
+ serializers
+
+With clang, WEBKIT_DEFINE_SUBTARGET_WITH_PREFIX moves the UIProcess,
+WebProcess, GPUProcess and NetworkProcess sources into OBJECT library
+subtargets with their own precompiled prefix header. A subtarget gets
+the parent's WebKit_HEADERS as sources, so Ninja orders its compiles
+after every generated header listed there.
+
+GeneratedSerializers.h and GeneratedWebKitSecureCoding.h are only
+listed as outputs of the generate-serializers.py custom command, which
+belongs to the WebKit target. The prefix headers include
+ArgumentCoders.h, which includes GeneratedSerializers.h, so with enough
+parallelism the PCH compiles start before the header exists:
+
+  FAILED: Source/WebKit/CMakeFiles/WebKitUIProcess.dir/cmake_pch.hxx.pch
+  Source/WebKit/Platform/IPC/ArgumentCoders.h:31:10: fatal error:
+  'GeneratedSerializers.h' file not found
+
+Add both generated headers to WebKit_HEADERS.
+
+Upstream-Status: Submitted [https://github.com/WebKit/WebKit/pull/84023]
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ Source/WebKit/CMakeLists.txt | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/Source/WebKit/CMakeLists.txt b/Source/WebKit/CMakeLists.txt
+index fd21e35..8b1ea6d 100644
+--- a/Source/WebKit/CMakeLists.txt
++++ b/Source/WebKit/CMakeLists.txt
+@@ -1228,6 +1228,14 @@ add_custom_command(
+     VERBATIM
+ )
+ 
++# The WebKit*Process subtargets only order their compiles after the generated
++# files listed in WebKit_HEADERS. Their prefix headers include
++# ArgumentCoders.h, which includes GeneratedSerializers.h.
++list(APPEND WebKit_HEADERS
++    ${WebKit_DERIVED_SOURCES_DIR}/GeneratedSerializers.h
++    ${WebKit_DERIVED_SOURCES_DIR}/GeneratedWebKitSecureCoding.h
++)
++
+ # These files are very large and exhaust virtual memory on 32-bit ARM.
+ if (WTF_CPU_ARM AND NOT CMAKE_CROSSCOMPILING)
+     set(GeneratedSerializers_COMPILE_OPTIONS -O0 -DRELEASE_WITHOUT_OPTIMIZATIONS=ON)

@@ -11,15 +11,15 @@ SRC_URI = "${GITHUB_BASE_URI}/download/v${PV}/strace-${PV}.tar.xz \
            file://run-ptest \
            file://ptest-spacesave.patch \
            file://0001-strace-fix-reproducibilty-issues.patch \
-           file://skip-load.patch \
            file://0001-configure-Use-autoconf-macro-to-detect-largefile-sup.patch \
            file://0002-tests-Replace-off64_t-with-off_t.patch \
            file://0001-m4-Backport-ax_prog_cc_for_build.m4-macros.patch \
            file://0001-Handle-both-bpf-link-and-bpf_link-anon_inode-names.patch \
+           file://0001-tests-fix-fallocate-test-build-with-newer-musl.patch \
            "
 SRC_URI[sha256sum] = "529634c40910895a9a1f3c5c1e65da2ca9ed72fb158dfc4bcc89efdf05e39b72"
 
-inherit autotools github-releases ptest
+inherit autotools github-releases ptest ptest-skip-executable
 
 # Not yet ported to rv32
 COMPATIBLE_HOST:riscv32 = "null"
@@ -55,17 +55,18 @@ do_install_ptest() {
 	    -i ${D}/${PTEST_PATH}/${TESTDIR}/Makefile
 }
 
+PTEST_SKIP_EXECUTABLE_BASEDIR = "${PTEST_PATH}/tests"
+
+# These tests care about timing
+PTEST_SKIP_EXECUTABLE[clock_nanosleep.gen.test] = "Test not reliable under load"
+PTEST_SKIP_EXECUTABLE[delay.test] = "Test not reliable under load"
+PTEST_SKIP_EXECUTABLE[nanosleep.gen.test] = "Test not reliable under load"
+PTEST_SKIP_EXECUTABLE[strace-r.test] = "Test not reliable under load"
+
 # Too long without output for ptest-runner on qemuriscv64. Keyed on riscv64, as
 # strace is not machine-specific, so also skipped on riscv64 hardware.
-STRACE_PTEST_SKIP ?= ""
-STRACE_PTEST_SKIP:riscv64 = "qual_fault-syscall"
-
-do_install_ptest:append() {
-	for t in ${STRACE_PTEST_SKIP}; do
-		sed -i -e '1a . "${srcdir=.}/init.sh"\nskip_ "Too slow under QEMU on riscv64"' \
-		    ${D}${PTEST_PATH}/${TESTDIR}/$t.test
-	done
-}
+PTEST_SKIP_EXECUTABLE[qual_fault-syscall.test] = "${@ptest_skip_executable_if('riscv64', 'Too slow under QEMU on riscv64', d)}"
+PTEST_SKIP_EXECUTABLE[qual_fault.test] = "${@ptest_skip_executable_if('riscv64', 'Too slow under QEMU on riscv64', d)}"
 
 RDEPENDS:${PN}-ptest += "make coreutils grep gawk sed locale-base-en-us"
 

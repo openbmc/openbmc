@@ -7,4 +7,4 @@ PACKAGES += "${PN}-renametest"
 # ... and try to rename the ${PN}-dev to the new ${PN}-renametest (conflict)
 PKG:${PN}-dev = "${PN}-renametest"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

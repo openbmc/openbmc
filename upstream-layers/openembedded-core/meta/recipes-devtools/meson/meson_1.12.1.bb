@@ -13,6 +13,7 @@ SRC_URI = "${GITHUB_BASE_URI}/download/${PV}/meson-${PV}.tar.gz \
            file://meson-wrapper \
            file://0001-Make-CPU-family-warnings-fatal.patch \
            file://0002-Support-building-allarch-recipes-again.patch \
+           file://0003-utils-keep-can_use_env-when-merging-EnvironmentVaria.patch \
            "
 SRC_URI[sha256sum] = "ab0a6ca09f8ef70c564c8241fb5a23957886a0b53fb58412b5e07eaf07dba743"
 UPSTREAM_CHECK_REGEX = "(?P<pver>\d+(\.\d+)+)$"

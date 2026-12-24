@@ -1,9 +1,4 @@
-#!/bin/bash
-
-# create temporary symlink to workaround missing oldfind
-ln -s /usr/bin/find /tmp/oldfind
-# make oldfind visible
-export PATH="/tmp:${PATH}"
+#!/bin/sh
 
 # Add findutils ptest directory to PATH for getlimits
 export PATH="/usr/lib/findutils/ptest:${PATH}"
@@ -17,7 +12,7 @@ export VERSION="__run_ptest_version__"
 export LC_ALL=C
 
 for f in tests/*/*.sh; do
-	bash $f ;
+	sh $f ;
 	case $? in
 		0 )
 			echo -n "PASS";;
@@ -28,8 +23,5 @@ for f in tests/*/*.sh; do
 	esac
 	echo ": $f"
 done
-
-#remove symlink
-rm -f /tmp/oldfind
 
 echo

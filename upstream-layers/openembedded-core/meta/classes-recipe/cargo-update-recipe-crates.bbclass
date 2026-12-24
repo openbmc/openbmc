@@ -14,7 +14,7 @@
 ## To perform the update: bitbake -c update_crates recipe-name
 
 addtask do_update_crates after do_patch
-do_update_crates[nostamp] = "1"
+do_update_crates[nostamp] = True
 do_update_crates[doc] = "Update the recipe by reading Cargo.lock and write in ${THISDIR}/${BPN}-crates.inc"
 
 RECIPE_UPGRADE_EXTRA_TASKS += "do_update_crates"
@@ -40,7 +40,7 @@ python do_update_crates() {
         crates_candidates = list(filter(lambda c: 'crates.io' in c.get('source', ''), crates['package']))
 
         if not crates_candidates:
-            print("WARNING: Unable to find any candidate crates that use crates.io")
+            bb.warn("Unable to find any candidate crates that use crates.io")
             return None
 
         # Update crates uri and their checksum, to avoid name clashing on the checksum
@@ -64,6 +64,9 @@ python do_update_crates() {
 
     found = False
     for root, dirs, files in os.walk(cargo_lock_src_dir):
+        # os.walk() order depends on the filesystem, sort to get a
+        # reproducible output across hosts
+        dirs.sort()
         # ignore git and patches directories
         if root.startswith(os.path.join(cargo_lock_src_dir, '.pc')):
             continue

@@ -29,8 +29,8 @@ MAN_PKG = "${PN}"
 PACKAGECONFIG ??= ""
 PACKAGECONFIG[manpages] = ""
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 
 EXTRA_OEMAKE += "-R"
 do_install() {

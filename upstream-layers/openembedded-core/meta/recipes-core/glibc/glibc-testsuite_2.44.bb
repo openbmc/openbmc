@@ -47,8 +47,8 @@ TOOLCHAIN_TEST_HOST ??= "localhost"
 TOOLCHAIN_TEST_HOST_USER ??= "root"
 TOOLCHAIN_TEST_HOST_PORT ??= "2222"
 
-do_check[nostamp] = "1"
-do_check[network] = "1"
+do_check[nostamp] = True
+do_check[network] = True
 do_check:append () {
     chmod 0755 ${UNPACKDIR}/check-test-wrapper
 

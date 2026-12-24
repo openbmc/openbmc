@@ -1,6 +1,6 @@
 addtask do_update_modules after do_configure
-do_update_modules[nostamp] = "1"
-do_update_modules[network] = "1"
+do_update_modules[nostamp] = True
+do_update_modules[network] = True
 
 # This class maintains two files, BPN-go-mods.inc and BPN-licenses.inc.
 #

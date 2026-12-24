@@ -16,6 +16,7 @@ for p in @TESTS@; do
             ;;
         77)
             echo "SKIP: $p"
+            sed 's/^/    /' ./log/"$p".log
             ;;
         *)
             echo "FAIL: $p"

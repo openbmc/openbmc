@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tim Orling <tim.orling@konsulko.com>
+Date: Fri, 27 Nov 2026 00:00:00 -0800
+Subject: [PATCH] perl.req: make Fedora::VSP optional
+
+Fedora::VSP only normalizes "use 5.010" style perl version requirements,
+which OE strips anyway (filedeprunner in meta/lib/oe/package.py). Load
+it only if available and otherwise skip the perl version requirement, to
+avoid carrying a recipe for it.
+
+This patch was generated with the help of an AI tool (Claude Code).
+
+Upstream-Status: Inappropriate [OE-specific: avoids Fedora::VSP dependency]
+Signed-off-by: Tim Orling <tim.orling@konsulko.com>
+---
+ template/bin/perl.req | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/template/bin/perl.req b/template/bin/perl.req
+index 67a4f7a..eeed626 100755
+--- a/template/bin/perl.req
++++ b/template/bin/perl.req
+@@ -24,7 +24,8 @@ my $perl_ns = "__PERL_NS__";
+
+ $HAVE_VERSION = 0;
+ eval { require version; $HAVE_VERSION = 1; };
+-use Fedora::VSP ();
++$HAVE_VSP = 0;
++eval { require Fedora::VSP; $HAVE_VSP = 1; };
+
+ use File::Basename;
+ my $dir = dirname($0);
+@@ -335,6 +336,9 @@ sub process_file {
+         # if module is a number then both require and use interpret that
+         # to mean that a particular version of perl is specified
+
++        # Without Fedora::VSP the version cannot be normalized; drop the
++        # perl version requirement rather than treating it as a module.
++        $HAVE_VSP || next;
+         my $rpm_ver = Fedora::VSP::vsp($1);
+         if (defined $rpm_ver) {
+           add_perlreq("$rpm_ver");

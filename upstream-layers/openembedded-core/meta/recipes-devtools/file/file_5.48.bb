@@ -9,7 +9,7 @@ LICENSE = "BSD-2-Clause"
 LIC_FILES_CHKSUM = "file://COPYING;beginline=2;md5=0251eaec1188b20d9a72c502ecfdda1b"
 
 DEPENDS = "file-replacement-native"
-DEPENDS:class-native = "bzip2-replacement-native"
+DEPENDS:class-native = ""
 
 GIT_TAG = "FILE${@d.getVar('PV').replace('.', '_')}"
 SRC_URI = "git://github.com/file/file.git;branch=master;protocol=https;tag=${GIT_TAG} \

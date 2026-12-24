@@ -32,12 +32,12 @@ CROSS_CURSES_INC = '-DCURSES_LOC="<curses.h>"'
 TERMINFO = "${STAGING_DATADIR_NATIVE}/terminfo"
 
 KCONFIG_CONFIG_COMMAND ??= "menuconfig ${EXTRA_OEMAKE}"
-KCONFIG_CONFIG_ENABLE_MENUCONFIG ??= "true"
+KCONFIG_CONFIG_ENABLE_MENUCONFIG ??= True
 KCONFIG_CONFIG_ROOTDIR ??= "${B}"
 python do_menuconfig() {
     import shutil
 
-    if not bb.utils.to_boolean(d.getVar("KCONFIG_CONFIG_ENABLE_MENUCONFIG")):
+    if not d.getBool("KCONFIG_CONFIG_ENABLE_MENUCONFIG"):
         bb.fatal("do_menuconfig is disabled, please check KCONFIG_CONFIG_ENABLE_MENUCONFIG variable.")
         return
 
@@ -53,7 +53,7 @@ python do_menuconfig() {
     # setup native pkg-config variables (kconfig scripts call pkg-config directly, cannot generically be overriden to pkg-config-native)
     d.setVar("PKG_CONFIG_PATH", "")
     d.setVar("PKG_CONFIG_LIBDIR", "${STAGING_LIBDIR_NATIVE}/pkgconfig:${STAGING_DATADIR_NATIVE}/pkgconfig")
-    d.setVarFlag("PKG_CONFIG_SYSROOT_DIR", "unexport", "1")
+    d.setVarFlag("PKG_CONFIG_SYSROOT_DIR", "unexport", True)
     # ensure that environment variables are overwritten with this tasks 'd' values
     d.appendVar("OE_TERMINAL_EXPORTS", " PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR")
 
@@ -70,7 +70,7 @@ python do_menuconfig() {
         bb.build.write_taint('do_compile', d)
 }
 do_menuconfig[depends] += "ncurses-native:do_populate_sysroot"
-do_menuconfig[nostamp] = "1"
+do_menuconfig[nostamp] = True
 do_menuconfig[dirs] = "${KCONFIG_CONFIG_ROOTDIR}"
 addtask menuconfig after do_configure
 
@@ -102,19 +102,19 @@ python do_diffconfig() {
             os.unlink(fragment)
 }
 
-do_diffconfig[nostamp] = "1"
+do_diffconfig[nostamp] = True
 do_diffconfig[dirs] = "${KCONFIG_CONFIG_ROOTDIR}"
 addtask diffconfig
 
 do_showconfig() {
     bbplain "Config file written to ${KCONFIG_CONFIG_ROOTDIR}/.config"
 }
-do_showconfig[nostamp] = "1"
+do_showconfig[nostamp] = True
 addtask showconfig after do_configure
 
 do_savedefconfig() {
     bbplain "Saving defconfig to:\n${KCONFIG_CONFIG_ROOTDIR}/defconfig"
     oe_runmake -C ${KCONFIG_CONFIG_ROOTDIR} savedefconfig
 }
-do_savedefconfig[nostamp] = "1"
+do_savedefconfig[nostamp] = True
 addtask savedefconfig after do_configure

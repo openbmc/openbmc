@@ -11,12 +11,12 @@ SPDX_VERSION = "3.0.1"
 # The list of SPDX profiles generated documents will conform to
 SPDX_PROFILES ?= "core build software simpleLicensing security"
 
-SPDX_INCLUDE_BUILD_VARIABLES ??= "0"
-SPDX_INCLUDE_BUILD_VARIABLES[doc] = "If set to '1', the bitbake variables for a \
+SPDX_INCLUDE_BUILD_VARIABLES ??= False
+SPDX_INCLUDE_BUILD_VARIABLES[doc] = "If set to True, the bitbake variables for a \
     recipe will be included in the Build object. This will most likely result \
     in non-reproducible SPDX output"
 
-SPDX_INCLUDE_BITBAKE_PARENT_BUILD ??= "0"
+SPDX_INCLUDE_BITBAKE_PARENT_BUILD ??= False
 SPDX_INCLUDE_BITBAKE_PARENT_BUILD[doc] = "Report the parent invocation of bitbake \
     for each Build object. This allows you to know who invoked bitbake to perform \
     a build, but will result in non-reproducible SPDX output."
@@ -45,19 +45,19 @@ SPDX_INCLUDE_VEX[doc] = "Controls what VEX information is in the output. Set to 
     including those already fixed upstream (warning: This can be large and \
     slow)."
 
-SPDX_INCLUDE_TIMESTAMPS ?= "0"
+SPDX_INCLUDE_TIMESTAMPS ?= False
 SPDX_INCLUDE_TIMESTAMPS[doc] = "Include time stamps in SPDX output. This is \
     useful if you want to know when artifacts were produced and when builds \
     occurred, but will result in non-reproducible SPDX output"
 
-SPDX_INCLUDE_KERNEL_CONFIG ??= "0"
-SPDX_INCLUDE_KERNEL_CONFIG[doc] = "If set to '1', the .config file for the kernel will be parsed \
+SPDX_INCLUDE_KERNEL_CONFIG ??= False
+SPDX_INCLUDE_KERNEL_CONFIG[doc] = "If set to True, the .config file for the kernel will be parsed \
 and each CONFIG_* value will be included in the Build.build_parameter list as DictionaryEntry \
-items. Set to '0' to disable exporting kernel configuration to improve performance or reduce \
+items. Set to False to disable exporting kernel configuration to improve performance or reduce \
 SPDX document size."
 
-SPDX_INCLUDE_PACKAGECONFIG ??= "0"
-SPDX_INCLUDE_PACKAGECONFIG[doc] = "If set to '1', each PACKAGECONFIG feature is recorded in the \
+SPDX_INCLUDE_PACKAGECONFIG ??= False
+SPDX_INCLUDE_PACKAGECONFIG[doc] = "If set to True, each PACKAGECONFIG feature is recorded in the \
 build_Build object's build_parameter list as a DictionaryEntry with key \
 'PACKAGECONFIG:<feature>' and value 'enabled' or 'disabled'"
 
@@ -194,9 +194,9 @@ SPDX_DEPLOY_SBOM_NAME[doc] = "The name of the output deploy SBoM when using \
     create_deploy_sbom"
 
 SPDX_DEPLOY_ARTIFACTS = "AUTO"
-SPDX_DEPLOY_ARITFACTS[doc] = "A space separated list of deployed artifacts, \
+SPDX_DEPLOY_ARTIFACTS[doc] = "A space separated list of deployed artifacts, \
     relative to SPDX_DEPLOY_ARTIFACTS_DIR that should be included in the SBoM. \
-    If 'AUTO' (the default), all files in SPDX_DEPLOY_ARITFACTS_DIR will be \
+    If 'AUTO' (the default), all files in SPDX_DEPLOY_ARTIFACTS_DIR will be \
     added. A :task- override *must* be used to set this value so that it is \
     scoped to a specific task"
 
@@ -206,11 +206,11 @@ SPDX_DEPLOY_ARTIFACTS_DIR[doc] = "The directory recipe specific directory \
     this is DEPLOY_DIR). A :task- override *must* be used to set this value so \
     that it is scoped to a specific task."
 
-SPDX_DEPLOY_ALLOW_EMPTY = "0"
-SPDX_DEPLOY_ALLOW_EMPTY[doc] = "If set to '1', SPDX deploy task is allowed to \
+SPDX_DEPLOY_ALLOW_EMPTY = False
+SPDX_DEPLOY_ALLOW_EMPTY[doc] = "If set to True, SPDX deploy task is allowed to \
     have no output artifacts. A SPDX document will still be produced, but it \
     will have no output files. This must always be set with a task override, \
-    e.g.: SPDX_DEPLOY_ALLOW_EMPTY:task-deploy = '1'"
+    e.g.: SPDX_DEPLOY_ALLOW_EMPTY:task-deploy = True"
 
 IMAGE_CLASSES:append = " create-spdx-image-3.0"
 SDK_CLASSES += "create-spdx-sdk-3.0"
@@ -321,7 +321,7 @@ python do_create_recipe_sbom() {
 
 SSTATETASKS += "do_create_recipe_sbom"
 do_create_recipe_sbom[recrdeptask] = "do_create_recipe_spdx"
-do_create_recipe_sbom[nostamp] = "1"
+do_create_recipe_sbom[nostamp] = True
 do_create_recipe_sbom[sstate-inputdirs] = "${SPDXRECIPESBOMDEPLOY}"
 do_create_recipe_sbom[sstate-outputdirs] = "${DEPLOY_DIR_IMAGE}"
 do_create_recipe_sbom[file-checksums] += "${SPDX3_DEP_FILES}"
@@ -426,8 +426,10 @@ python () {
         new_postfuncs.extend(postfuncs)
 
         d.setVarFlag(task, "postfuncs", " ".join(new_postfuncs))
+        d.setVar("SPDX_PKGARCH:task-" + task[3:].replace("_", "-"), "")
+        spdx_arch = d.getVarFlag(task, "stamp-extra-info", False) or "${SSTATE_PKGARCH}"
         d.prependVarFlag(task, "sstate-inputdirs", f"{spdx_deploy} ")
-        d.prependVarFlag(task, "sstate-outputdirs", "${DEPLOY_DIR_SPDX} ")
+        d.prependVarFlag(task, "sstate-outputdirs", f"${{DEPLOY_DIR_SPDX}}/{spdx_arch} ")
         d.prependVarFlag(task, "file-checksums", "${SPDX3_DEP_FILES} ")
         d.prependVarFlag(task, "dirs", f"{spdx_deploy} ")
         d.prependVarFlag(task, "cleandirs", f"{spdx_deploy} ")
@@ -477,4 +479,4 @@ python do_create_deploy_sbom_setscene() {
     sstate_setscene(d)
 }
 addtask do_create_deploy_sbom_setscene
-SSTATE_SKIP_CREATION:task-create-deploy-sbom = "1"
+SSTATE_SKIP_CREATION:task-create-deploy-sbom = True

@@ -9,19 +9,13 @@ require xorg-lib-common.inc
 LICENSE = "BSD-1-Clause AND HPND AND HPND-sell-variant AND ISC AND MIT"
 LIC_FILES_CHKSUM = "file://COPYING;md5=8f2a1d92c4a50eedcf7c12672b908851"
 
-DEPENDS += "xorgproto \
-            xtrans \
-            libxcb \
-            xorgproto-native \
-            "
+DEPENDS += "xorgproto xtrans libxcb"
 
 PROVIDES = "virtual/libx11"
 
 PE = "1"
 
 XORG_PN = "libX11"
-
-SRC_URI += "file://disable_tests.patch"
 
 SRC_URI[sha256sum] = "bbc78c46217174655c2b32b138ad119f3ac15f50808b4d0b3a2677a4b1afc950"
 

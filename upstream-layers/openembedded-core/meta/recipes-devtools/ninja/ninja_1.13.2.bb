@@ -15,7 +15,7 @@ SRCREV = "3441b633c2fe2c494e958780ba0f4227b1327634"
 SRC_URI = "git://github.com/ninja-build/ninja.git;branch=release;protocol=https;tag=v${PV}"
 UPSTREAM_CHECK_GITTAGREGEX = "v(?P<pver>.*)"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 do_compile:class-native() {
 	python3 ./configure.py --bootstrap

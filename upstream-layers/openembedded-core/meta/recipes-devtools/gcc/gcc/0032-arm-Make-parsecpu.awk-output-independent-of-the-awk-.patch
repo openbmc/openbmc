@@ -1,0 +1,142 @@
+From 2b19be2a60e1b8a0514bffb812f6548756bb023e Mon Sep 17 00:00:00 2001
+From: Otavio Salvador <otavio@ossystems.tech>
+Date: Fri, 11 Dec 2026 10:03:45 -0300
+Subject: [PATCH] arm: Make parsecpu.awk output independent of the awk
+ implementation
+
+parsecpu.awk prints several tables in the order of "for (key in array)"
+loops.  POSIX does not define this order, and it changes between awk
+implementations and versions.  The generated arm-isa.h therefore depends
+on the awk of the build host.  For example, gawk 5.1.1 to 5.3.1 and
+gawk 5.3.2 and later number the isa_feature bits differently and order
+all_implied_fbits differently, and mawk and busybox awk give two more
+results.  arm-isa.h is included in the libgcc startup files, so
+crtbegin.o and crtend.o, and with them every program built with the
+compiler, are not the same when the compiler is built on different
+hosts.
+
+Print the keys in sorted order.  The new sort_keys function collects
+the keys of an array and sorts them with an insertion sort, which works
+in any POSIX awk.  All the generated files now have the same content
+with gawk 5.1.1, 5.3.1, 5.3.2 and 5.4.1, gawk --posix, mawk and busybox
+awk.  Only the order of the entries changes; the sets of entries are
+the same.
+
+gcc/ChangeLog:
+
+	* config/arm/parsecpu.awk (sort_keys): New function.
+	(print_isa_bits_for): Print the bits in sorted order.
+	(gen_isa): Print the features, the feature groups, the bits of
+	each group and the implied bits in sorted order.
+	(gen_native): Print the vendors in sorted order.
+
+Upstream-Status: Submitted [https://inbox.sourceware.org/gcc-patches/20261221011336.2081825-1-otavio@ossystems.tech/]
+
+Signed-off-by: Otavio Salvador <otavio@ossystems.tech>
+---
+ gcc/config/arm/parsecpu.awk | 46 ++++++++++++++++++++++++++++---------
+ 1 file changed, 35 insertions(+), 11 deletions(-)
+
+diff --git a/gcc/config/arm/parsecpu.awk b/gcc/config/arm/parsecpu.awk
+index bb67ff1..e3e72bb 100644
+--- a/gcc/config/arm/parsecpu.awk
++++ b/gcc/config/arm/parsecpu.awk
+@@ -86,6 +86,20 @@ function tune_flag_pfx (f) {
+     return "TF_" f
+ }
+ 
++# Store the indices of ARR in KEYS[1..N], sorted, and return N.  The
++# order of "for (i in arr)" is not defined, and depends on the awk
++# implementation and version, so use this for any output.
++function sort_keys (arr, keys,    k, n, i, j, t) {
++    n = 0
++    for (k in arr) keys[++n] = k
++    for (i = 2; i <= n; i++) {
++	t = keys[i]
++	for (j = i - 1; j > 0 && keys[j] > t; j--) keys[j + 1] = keys[j]
++	keys[j + 1] = t
++    }
++    return n
++}
++
+ # Print out the bits for the features in FLIST, which may be a
+ # mixture of fgroup and individual bits.  Print each feature needed
+ # exactly once.  Terminate the list with isa_nobit.  Prefix each line by
+@@ -110,8 +124,9 @@ function print_isa_bits_for (flist, indent) {
+     print indent "{\n" indent "  "
+     ORS = ", "
+     count = 0
+-    for (bname in pbit) {
+-	print "isa_bit_" bname
++    npbit = sort_keys(pbit, pbit_keys)
++    for (k = 1; k <= npbit; k++) {
++	print "isa_bit_" pbit_keys[k]
+ 	count++
+ 	if (count == 4) {
+ 	    count = 0
+@@ -167,19 +182,23 @@ function gen_isa () {
+     boilerplate("C")
+     print "enum isa_feature {"
+     print "  isa_nobit = 0,"
+-    for (fbit in features) {
+-	print "  isa_bit_" fbit ","
++    nfbit = sort_keys(features, fbit_keys)
++    for (k = 1; k <= nfbit; k++) {
++	print "  isa_bit_" fbit_keys[k] ","
+     }
+     print "  isa_num_bits"
+     print "};\n"
+ 
+-    for (fgrp in fgroup) {
++    nfgrp = sort_keys(fgroup, fgrp_keys)
++    for (g = 1; g <= nfgrp; g++) {
++	fgrp = fgrp_keys[g]
+ 	print "#define ISA_"fgrp " \\"
+ 	z = ORS
+ 	ORS = ""
+ 	first = 1
+-	for (bitcomb in fgrp_bits) {
+-	    split (bitcomb, bitsep, SUBSEP)
++	nbitcomb = sort_keys(fgrp_bits, bitcomb_keys)
++	for (k = 1; k <= nbitcomb; k++) {
++	    split (bitcomb_keys[k], bitsep, SUBSEP)
+ 	    if (bitsep[1] == fgrp) {
+ 		if (first) {
+ 		    first = 0
+@@ -201,8 +220,9 @@ function gen_isa () {
+     print "};\n"
+     print "static const struct fbit_implication all_implied_fbits[] ="
+     print "{"
+-    for (impl in implied_bits) {
+-      split (impl, impl_parts, SUBSEP)
++    nimpl = sort_keys(implied_bits, impl_keys)
++    for (k = 1; k <= nimpl; k++) {
++      split (impl_keys[k], impl_parts, SUBSEP)
+       print "  { isa_bit_" impl_parts[2] ", isa_bit_" impl_parts[1] " },"
+     }
+     print "  { isa_nobit, isa_nobit }"
+@@ -428,7 +448,9 @@ function gen_comm_data () {
+ function gen_native () {
+     boilerplate("C")
+ 
+-    for (vendor in vendor_ids) {
++    nvendor = sort_keys(vendor_ids, vendor_keys)
++    for (v = 1; v <= nvendor; v++) {
++	vendor = vendor_keys[v]
+ 	print "static struct vendor_cpu vendor"vendor"_cpu_table[] = {"
+ 	ncpus = split (cpu_list, cpus)
+ 
+@@ -443,7 +465,9 @@ function gen_native () {
+     }
+ 
+     print "\nstatic struct vendor vendors_table[] = {"
+-    for (vendor in vendor_ids) {
++    nvendor = sort_keys(vendor_ids, vendor_keys)
++    for (v = 1; v <= nvendor; v++) {
++	vendor = vendor_keys[v]
+ 	print "  {\"0x"vendor"\", vendor"vendor"_cpu_table},"
+     }
+     print "  {NULL, NULL}"
+-- 
+2.54.0
+

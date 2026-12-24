@@ -35,14 +35,14 @@
 # packages at build time using qemu-native. Disabling it (by setting it to 0)
 # will save some build time at the expense of breaking i18n on devices with
 # less than 128MB RAM.
-#ENABLE_BINARY_LOCALE_GENERATION = "1"
+#ENABLE_BINARY_LOCALE_GENERATION = True
 
 # If GLIBC_SPLIT_LC_PACKAGES is set to a non-zero value, convert
 # glibc-binary-localedata-XX-YY to be a meta package depending on
 # glibc-binary-localedata-XX-YY-lc-address and so on. This enables
 # saving quite some space if someone doesn't need LC_COLLATE for
 # example.
-#GLIBC_SPLIT_LC_PACKAGES = "1"
+#GLIBC_SPLIT_LC_PACKAGES = True
 
 # Set GLIBC_GENERATE_LOCALES to the locales you wish to generate should you not
 # wish to perform the time-consuming step of generating all LIBC locales.
@@ -61,13 +61,13 @@
 #
 # Uncomment this to change the optimization to make debugging easer, at the
 # possible cost of performance.
-# DEBUG_BUILD = "1"
+# DEBUG_BUILD = True
 #
 # Uncomment this to disable the stripping of the installed binaries
-# INHIBIT_PACKAGE_STRIP = "1"
+# INHIBIT_PACKAGE_STRIP = True
 #
 # Uncomment this to disable the split of the debug information into -dbg files
-# INHIBIT_PACKAGE_DEBUG_SPLIT = "1"
+# INHIBIT_PACKAGE_DEBUG_SPLIT = True
 #
 # When splitting debug information, the following controls the results of the
 # file splitting.
@@ -125,7 +125,7 @@
 #
 # Default is to not build 32 bit libs on 64 bit systems, uncomment this
 # if you need the 32 bits libs
-#NO32LIBS = "0"
+#NO32LIBS = False
 
 # Uncomment the following lines to enable multilib builds
 #require conf/multilib.conf
@@ -158,15 +158,15 @@
 # debug a remote 'production' system without having to add the debug symbols
 # and sources to remote system.  If IMAGE_FSTYPES_DEBUGFS is not defined, it
 # defaults to IMAGE_FSTYPES.
-#IMAGE_GEN_DEBUGFS = "1"
+#IMAGE_GEN_DEBUGFS = True
 #IMAGE_FSTYPES_DEBUGFS = "tar.gz"
 
 # Incremental rpm image generation, the rootfs would be totally removed
 # and re-created in the second generation by default, but with
-# INC_RPM_IMAGE_GEN = "1", the rpm based rootfs would be kept, and will
+# INC_RPM_IMAGE_GEN = True, the rpm based rootfs would be kept, and will
 # do update(remove/add some pkgs) on it.  NOTE: This is not suggested
 # when you want to create a productive rootfs
-#INC_RPM_IMAGE_GEN = "1"
+#INC_RPM_IMAGE_GEN = True
 
 # This is a list of packages that require a commercial license to ship
 # product. If shipped as part of an image these packages may have
@@ -228,15 +228,15 @@
 #ARCHIVER_MODE[src] = "configured"
 #
 # 4) the patches between do_unpack and do_patch:
-#ARCHIVER_MODE[diff] = "1"
+#ARCHIVER_MODE[diff] = True
 # set the files that you'd like to exclude from the diff:
 #ARCHIVER_MODE[diff-exclude] ?= ".pc autom4te.cache patches"
 #
 # 5) the environment data, similar to 'bitbake -e recipe':
-#ARCHIVER_MODE[dumpdata] = "1"
+#ARCHIVER_MODE[dumpdata] = True
 #
 # 6) the recipe (.bb and .inc):
-#ARCHIVER_MODE[recipe] = "1"
+#ARCHIVER_MODE[recipe] = True
 #
 # 7) Filter the license, the recipe whose license in
 #    COPYLEFT_LICENSE_INCLUDE will be included, and in
@@ -324,7 +324,7 @@
 #       INITRAMFS_IMAGE_BUNDLE can only be set in a conf file.
 #
 #INITRAMFS_IMAGE = "core-image-minimal-initramfs"
-#INITRAMFS_IMAGE_BUNDLE = "1"
+#INITRAMFS_IMAGE_BUNDLE = True
 
 #
 # IPK Hierarchical feed
@@ -334,7 +334,7 @@
 # shared webhosting service or transferred to a Windows machine which may have
 # problems with directories containing multiple thousands of files.
 #
-# If the IPK_HIERARCHICAL_FEED variable is set to "1", packages will be split
+# If the IPK_HIERARCHICAL_FEED variable is set to True, packages will be split
 # between subdirectories in a similar way to how Debian package feeds are
 # organised. In the hierarchical feed, package files are written to
 # <outdir>/<arch>/<pkg_prefix>/<pkg_subdir>, where pkg_prefix is the first
@@ -348,7 +348,7 @@
 # If IPK_HIERARCHICAL_FEED is unset or set to any other value, the traditional
 # feed layout is used where package files are placed in <outdir>/<arch>/.
 #
-#IPK_HIERARCHICAL_FEED = "1"
+#IPK_HIERARCHICAL_FEED = True
 #
 
 #

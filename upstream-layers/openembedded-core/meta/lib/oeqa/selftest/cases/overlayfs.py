@@ -393,9 +393,9 @@ OVERLAYFS_ROOTFS_TYPE = "ext4"
 
         args = {
             'OVERLAYFS_INIT_OPTION': "" if origInit else "init=/sbin/preinit",
-            'OVERLAYFS_ETC_USE_ORIG_INIT_NAME': int(origInit == True),
+            'OVERLAYFS_ETC_USE_ORIG_INIT_NAME': origInit == True,
             'OVERLAYFS_ROOTFS_TYPE': rootfsType,
-            'OVERLAYFS_ETC_CREATE_MOUNT_DIRS': int(rootfsType == "ext4")
+            'OVERLAYFS_ETC_CREATE_MOUNT_DIRS': rootfsType == "ext4"
         }
 
         self.write_config(config.format(**args))
@@ -441,16 +441,16 @@ OVERLAYFS_ROOTFS_TYPE = "ext4"
         config = self.get_working_config()
 
         configLower = """
-OVERLAYFS_ETC_EXPOSE_LOWER = "1"
+OVERLAYFS_ETC_EXPOSE_LOWER = True
 IMAGE_INSTALL:append = " overlayfs-user"
 """
         testFile = "lower-layer-test.txt"
 
         args = {
             'OVERLAYFS_INIT_OPTION': "",
-            'OVERLAYFS_ETC_USE_ORIG_INIT_NAME': 1,
+            'OVERLAYFS_ETC_USE_ORIG_INIT_NAME': True,
             'OVERLAYFS_ROOTFS_TYPE': "ext4",
-            'OVERLAYFS_ETC_CREATE_MOUNT_DIRS': 1
+            'OVERLAYFS_ETC_CREATE_MOUNT_DIRS': True
         }
 
         self.write_config(config.format(**args))
@@ -491,9 +491,9 @@ IMAGE_INSTALL:append = " overlayfs-user"
 
         args = {
             'OVERLAYFS_INIT_OPTION': "",
-            'OVERLAYFS_ETC_USE_ORIG_INIT_NAME': 1,
+            'OVERLAYFS_ETC_USE_ORIG_INIT_NAME': True,
             'OVERLAYFS_ROOTFS_TYPE': "ext4",
-            'OVERLAYFS_ETC_CREATE_MOUNT_DIRS': 1
+            'OVERLAYFS_ETC_CREATE_MOUNT_DIRS': True
         }
 
         # read-only-rootfs is already set in get_working_config()
@@ -522,7 +522,7 @@ KERNEL_EXTRA_FEATURES:append = " \
 IMAGE_FSTYPES += "wic"
 OVERLAYFS_INIT_OPTION = "{OVERLAYFS_INIT_OPTION}"
 OVERLAYFS_ROOTFS_TYPE = "{OVERLAYFS_ROOTFS_TYPE}"
-OVERLAYFS_ETC_CREATE_MOUNT_DIRS = "{OVERLAYFS_ETC_CREATE_MOUNT_DIRS}"
+OVERLAYFS_ETC_CREATE_MOUNT_DIRS = {OVERLAYFS_ETC_CREATE_MOUNT_DIRS}
 WKS_FILE = "overlayfs_etc.wks.in"
 
 EXTRA_IMAGE_FEATURES += "read-only-rootfs"
@@ -532,7 +532,7 @@ IMAGE_FEATURES:remove = "package-management"
 OVERLAYFS_ETC_MOUNT_POINT = "/data"
 OVERLAYFS_ETC_FSTYPE = "ext4"
 OVERLAYFS_ETC_DEVICE = "/dev/sda3"
-OVERLAYFS_ETC_USE_ORIG_INIT_NAME = "{OVERLAYFS_ETC_USE_ORIG_INIT_NAME}"
+OVERLAYFS_ETC_USE_ORIG_INIT_NAME = {OVERLAYFS_ETC_USE_ORIG_INIT_NAME}
 
 ROOTFS_POSTPROCESS_COMMAND += "{OVERLAYFS_ROOTFS_TYPE}_rootfs"
 

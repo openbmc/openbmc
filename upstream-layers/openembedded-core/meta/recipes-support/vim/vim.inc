@@ -18,19 +18,19 @@ SRC_URI = "git://github.com/vim/vim.git;branch=master;protocol=https;tag=v${PV} 
            file://no-path-adjust.patch \
            "
 
-PV .= ".0993"
-SRCREV = "ffce1ce58dd3d08110c35c8af61ad2555b344569"
+PV .= ".1563"
+SRCREV = "4828f9294bc654b5c274ec3cfbf1ca5e087910f9"
 
 # Do not consider .z in x.y.z, as that is updated with every commit
 UPSTREAM_CHECK_GITTAGREGEX = "(?P<pver>\d+\.\d+)\.0"
 # Ignore that the upstream version .z in x.y.z is always newer
-UPSTREAM_VERSION_UNKNOWN = "1"
+UPSTREAM_VERSION_UNKNOWN = True
 
 VIMDIR = "vim${@d.getVar('PV').split('.')[0]}${@d.getVar('PV').split('.')[1]}"
 
 inherit autotools-brokensep update-alternatives pkgconfig
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 # vim configure.in contains functions which got 'dropped' by autotools.bbclass
 do_configure () {

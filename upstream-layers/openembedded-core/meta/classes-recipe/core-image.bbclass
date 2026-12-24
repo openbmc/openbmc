@@ -33,7 +33,7 @@
 # - dbg-pkgs            - debug symbol packages
 # - dev-pkgs            - development packages (headers, etc.)
 # - doc-pkgs            - documentation packages
-# - lic-pkgs            - license packages, requires LICENSE_CREATE_PACKAGE="1" to be set when building packages too
+# - lic-pkgs            - license packages, requires LICENSE_CREATE_PACKAGE = True to be set when building packages too
 # - ptest-pkgs          - ptest packages for all ptest-enabled recipes
 #
 # These features install complementary development packages:

@@ -8,7 +8,7 @@ SECTION = "libs"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://COPYING;md5=80c550b3197bcb8da7d7557ebcc3fc46"
 
-SRC_URI = "http://www.freedesktop.org/software/libevdev/${BP}.tar.xz"
+SRC_URI = "https://www.freedesktop.org/software/libevdev/${BP}.tar.xz"
 SRC_URI[sha256sum] = "5a0966c7110648665983848bad696c7acba614a2160d2865d535397101007332"
 
 inherit meson pkgconfig

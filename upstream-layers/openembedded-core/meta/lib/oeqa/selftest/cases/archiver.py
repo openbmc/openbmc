@@ -7,6 +7,8 @@
 import os
 import glob
 import re
+import shutil
+import tarfile
 from oeqa.utils.commands import bitbake, get_bb_vars
 from oeqa.selftest.case import OESelftestTestCase
 
@@ -126,7 +128,7 @@ class Archiver(OESelftestTestCase):
         features = 'BBMULTICONFIG = "mc1 mc2"\n'
         features += 'INHERIT += "archiver"\n'
         features += 'ARCHIVER_MODE[src] = "original"\n'
-        features += 'ARCHIVER_MODE[diff] = "1"\n'
+        features += 'ARCHIVER_MODE[diff] = True\n'
         self.write_config(features)
 
         # We can use any machine in multiconfig as long as they are different
@@ -176,6 +178,52 @@ class Archiver(OESelftestTestCase):
 
         self._test_archiver_mode('original', 'ed-1.21.1.tar.lz')
 
+    def test_archiver_mode_original_git_shallow(self):
+        """
+        Test that the archiver archives a shallow git source with
+        `ARCHIVER_MODE[src] = "original"` when only the shallow tarball is
+        available, but not the clone. This is what happens with the fast
+        initial shallow fetch, or when the shallow tarball is fetched from a
+        mirror.
+        """
+        target = 'gitrepotest'
+
+        features = 'INHERIT += "archiver"\n'
+        features += 'ARCHIVER_MODE[src] = "original"\n'
+        features += 'BB_GIT_SHALLOW = True\n'
+        features += 'BB_GENERATE_SHALLOW_TARBALLS = True\n'
+        features += 'DL_DIR = "${TOPDIR}/downloads-shallow"\n'
+        self.write_config(features)
+
+        # Fetch to create the shallow tarball, then remove the clone if the
+        # fetcher fell back to a full clone, so that the second fetch has to
+        # use the shallow tarball. cleansstate makes sure that the archive is
+        # created again and not restored from sstate.
+        bitbake('-c cleansstate %s' % target)
+        bitbake('-c fetch %s' % target)
+        bb_vars = get_bb_vars(['DL_DIR'])
+        self.track_for_cleanup(bb_vars['DL_DIR'])
+        self.assertTrue(glob.glob(os.path.join(bb_vars['DL_DIR'], 'gitshallow_*.tar.gz')),
+                        'Missing shallow tarball in DL_DIR')
+        shutil.rmtree(os.path.join(bb_vars['DL_DIR'], 'git2'), ignore_errors=True)
+        bitbake('-c cleansstate %s' % target)
+
+        bitbake('-c deploy_archives %s' % target)
+
+        names = self._get_original_git_archive_names(target)
+        self.assertTrue([n for n in names if n.endswith('/COPYING')], 'Archive has no source files: %s' % names[:20])
+
+    def _get_original_git_archive_names(self, target):
+        """
+        Return the names of the files in the original source archive of the
+        git source of target.
+        """
+        bb_vars = get_bb_vars(['DEPLOY_DIR_SRC'], target)
+        archives = glob.glob(os.path.join(bb_vars['DEPLOY_DIR_SRC'], '*', '%s-*' % target, '%s-*.tar.*' % target))
+        self.assertEqual(len(archives), 1, 'Expected one source archive for %s, found %s' % (target, archives))
+        with tarfile.open(archives[0]) as tar:
+            return tar.getnames()
+
     def test_archiver_mode_patched(self):
         """
         Test that the archiver works with `ARCHIVER_MODE[src] = "patched"`.
@@ -192,28 +240,28 @@ class Archiver(OESelftestTestCase):
 
     def test_archiver_mode_recipe(self):
         """
-        Test that the archiver works with `ARCHIVER_MODE[recipe] = "1"`.
+        Test that the archiver works with `ARCHIVER_MODE[recipe] = True`.
         """
 
         self._test_archiver_mode('patched', 'selftest-ed-native-1.21.1-r0-recipe.tar.xz',
-                                 'ARCHIVER_MODE[recipe] = "1"\n')
+                                 'ARCHIVER_MODE[recipe] = True\n')
 
     def test_archiver_mode_diff(self):
         """
-        Test that the archiver works with `ARCHIVER_MODE[diff] = "1"`.
+        Test that the archiver works with `ARCHIVER_MODE[diff] = True`.
         Exclusions controlled by `ARCHIVER_MODE[diff-exclude]` are not yet tested.
         """
 
         self._test_archiver_mode('patched', 'selftest-ed-native-1.21.1-r0-diff.gz',
-                                 'ARCHIVER_MODE[diff] = "1"\n')
+                                 'ARCHIVER_MODE[diff] = True\n')
 
     def test_archiver_mode_dumpdata(self):
         """
-        Test that the archiver works with `ARCHIVER_MODE[dumpdata] = "1"`.
+        Test that the archiver works with `ARCHIVER_MODE[dumpdata] = True`.
         """
 
         self._test_archiver_mode('patched', 'selftest-ed-native-1.21.1-r0-showdata.dump',
-                                 'ARCHIVER_MODE[dumpdata] = "1"\n')
+                                 'ARCHIVER_MODE[dumpdata] = True\n')
 
     def test_archiver_mode_mirror(self):
         """
@@ -221,7 +269,7 @@ class Archiver(OESelftestTestCase):
         """
 
         self._test_archiver_mode('mirror', 'ed-1.21.1.tar.lz',
-                                 'BB_GENERATE_MIRROR_TARBALLS = "1"\n')
+                                 'BB_GENERATE_MIRROR_TARBALLS = True\n')
 
     def test_archiver_mode_mirror_excludes(self):
         """
@@ -235,7 +283,7 @@ class Archiver(OESelftestTestCase):
 
         features = 'INHERIT += "archiver"\n'
         features += 'ARCHIVER_MODE[src] = "mirror"\n'
-        features += 'BB_GENERATE_MIRROR_TARBALLS = "1"\n'
+        features += 'BB_GENERATE_MIRROR_TARBALLS = True\n'
         features += 'ARCHIVER_MIRROR_EXCLUDE = "${GNU_MIRROR}"\n'
         self.write_config(features)
 
@@ -259,7 +307,7 @@ class Archiver(OESelftestTestCase):
         features = 'INHERIT += "archiver"\n'
         features += 'ARCHIVER_MODE[src] = "mirror"\n'
         features += 'ARCHIVER_MODE[mirror] = "combined"\n'
-        features += 'BB_GENERATE_MIRROR_TARBALLS = "1"\n'
+        features += 'BB_GENERATE_MIRROR_TARBALLS = True\n'
         features += 'COPYLEFT_LICENSE_INCLUDE = "*"\n'
         self.write_config(features)
 
@@ -280,7 +328,7 @@ class Archiver(OESelftestTestCase):
         features = 'INHERIT += "archiver"\n'
         features += 'ARCHIVER_MODE[src] = "mirror"\n'
         features += 'ARCHIVER_MODE[mirror] = "combined"\n'
-        features += 'BB_GENERATE_MIRROR_TARBALLS = "1"\n'
+        features += 'BB_GENERATE_MIRROR_TARBALLS = True\n'
         features += 'COPYLEFT_LICENSE_INCLUDE = "*"\n'
         self.write_config(features)
 
@@ -304,10 +352,10 @@ class Archiver(OESelftestTestCase):
         features = 'INHERIT += "archiver"\n'
         features += 'ARCHIVER_MODE[src] = "mirror"\n'
         features += 'ARCHIVER_MODE[mirror] = "combined"\n'
-        features += 'BB_GENERATE_MIRROR_TARBALLS = "1"\n'
+        features += 'BB_GENERATE_MIRROR_TARBALLS = True\n'
         features += 'COPYLEFT_LICENSE_INCLUDE = "*"\n'
-        features += 'BB_GIT_SHALLOW = "1"\n'
-        features += 'BB_GENERATE_SHALLOW_TARBALLS = "1"\n'
+        features += 'BB_GIT_SHALLOW = True\n'
+        features += 'BB_GENERATE_SHALLOW_TARBALLS = True\n'
         features += 'DL_DIR = "${TOPDIR}/downloads-shallow"\n'
         self.write_config(features)
 
@@ -355,7 +403,7 @@ class Archiver(OESelftestTestCase):
         bitbake('-c deploy_archives %s -f' % target)
         assert_dumpdata_present(False)
 
-        features += 'ARCHIVER_MODE[dumpdata] = "1"\n'
+        features += 'ARCHIVER_MODE[dumpdata] = True\n'
         self.write_config(features)
         bitbake('-c deploy_archives %s -f' % target)
         assert_dumpdata_present(True)

@@ -52,7 +52,7 @@ def check_network_flag(d):
         deps = d.getVarFlag(task, "deps") or []
         stack |= {d for d in deps if d not in seen}
 
-        network = bb.utils.to_boolean(d.getVarFlag(task, "network"))
+        network = d.getBoolFlag(task, "network")
         if network and not is_allowed(bpn, task):
             bb.error(f"QA Issue: task {task} has network enabled")
 

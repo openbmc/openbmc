@@ -19,6 +19,10 @@ EXTRA_OECONF:append:armv7a:class-target = " --with-arch=armv7-a${ARMFPARCHEXT}"
 EXTRA_OECONF:append:armv7ve:class-target = " --with-arch=armv7ve${ARMFPARCHEXT}"
 EXTRA_OECONF:append:arc:class-target = " --with-cpu=${TUNE_PKGARCH}"
 EXTRA_OECONF:append:x86-64:class-target = " ${@get_gcc_x86_64_arch_setting(bb, d)}"
+# On RISC-V, the ABI also depends on the tune: the no-float tunes use
+# ilp32/lp64, which gcc's default (ilp32d/lp64d) doesn't match
+EXTRA_OECONF:append:riscv32:class-target = " --with-arch=${TUNE_RISCV_MARCH} --with-abi=${TUNE_RISCV_ABI}"
+EXTRA_OECONF:append:riscv64:class-target = " --with-arch=${TUNE_RISCV_MARCH} --with-abi=${TUNE_RISCV_ABI}"
 
 # libcc1 requres gcc_cv_objdump when cross build, but gcc_cv_objdump is
 # set in subdir gcc, so subdir libcc1 can't use it, export it here to
@@ -76,7 +80,7 @@ FILES:${PN}-symlinks = "\
 FILES:${PN}-plugins = "\
     ${gcclibdir}/${TARGET_SYS}/${BINV}/plugin \
 "
-ALLOW_EMPTY:${PN}-plugins = "1"
+ALLOW_EMPTY:${PN}-plugins = True
 
 INSANE_SKIP:${MLPREFIX}gfortran += "dev-deps"
 FILES:gfortran = "\

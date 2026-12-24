@@ -185,7 +185,7 @@ def get_func_deps(func, d):
     deps |= set((d.getVarFlag(func, "vardeps") or "").split())
     funcdeps = []
     for dep in deps:
-        if d.getVarFlag(dep, 'func'):
+        if d.getBoolFlag(dep, 'func'):
             funcdeps.append(dep)
     return funcdeps
 

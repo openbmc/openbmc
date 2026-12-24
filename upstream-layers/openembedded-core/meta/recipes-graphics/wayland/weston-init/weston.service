@@ -30,11 +30,19 @@ Before=graphical.target
 # for now.
 ConditionPathExists=/dev/tty0
 
+# Limit repeated startup failures when DRM devices remain unavailable.
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
 [Service]
 # Requires systemd-notify.so Weston plugin.
 Type=notify
 EnvironmentFile=@sysconfdir@/default/weston
 ExecStart=@bindir@/weston --modules=systemd-notify.so
+
+# Retry failed starts to allow delayed DRM probing to complete.
+Restart=on-failure
+RestartSec=5s
 
 # Optional watchdog setup
 #TimeoutStartSec=60

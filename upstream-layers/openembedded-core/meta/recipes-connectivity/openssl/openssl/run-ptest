@@ -12,7 +12,7 @@ else
     # Skip test_quic_multistream as it has a 60s internal timeout per
     # operation that is too tight under QEMU emulation on loaded hosts,
     # causing intermittent failures (upstream: https://github.com/openssl/openssl/issues/27104)
-    TESTS="alltests -test_symbol_presence -test_quic_multistream"
+    TESTS="alltests -test_symbol_presence -test_quic_multistream @OPENSSL_PTEST_SKIP@"
 fi
 
 export TOP=.

@@ -5,7 +5,6 @@ require diffutils.inc
 
 SRC_URI = "${GNU_MIRROR}/diffutils/diffutils-${PV}.tar.xz \
            file://run-ptest \
-           file://0001-Skip-strip-trailing-cr-test-case.patch \
            file://CVE-2026-53910-01.patch \
            file://CVE-2026-53910-02.patch \
            "

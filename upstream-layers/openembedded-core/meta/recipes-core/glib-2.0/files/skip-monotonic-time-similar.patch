@@ -1,4 +1,4 @@
-From f663a6986d82001cc6f60c3625c3dc532651dcb1 Mon Sep 17 00:00:00 2001
+From 58f4c46c4c136bd332d7d22a91d0f3981675534e Mon Sep 17 00:00:00 2001
 From: Pratik Farkase <pratik.farkase@est.tech>
 Date: Wed, 5 Aug 2026 08:00:00 +0000
 Subject: [PATCH] Skip /monotonic-time-ns/similar test
@@ -19,10 +19,10 @@ Signed-off-by: Pratik Farkase <pratik.farkase@est.tech>
  1 file changed, 1 deletion(-)
 
 diff --git a/glib/tests/monotonic-time.c b/glib/tests/monotonic-time.c
-index 04ff898..dae0533 100644
+index b3d869e..c758a88 100644
 --- a/glib/tests/monotonic-time.c
 +++ b/glib/tests/monotonic-time.c
-@@ -153,7 +153,6 @@ main (int argc, char *argv[])
+@@ -159,7 +159,6 @@ main (int argc, char *argv[])
    g_test_add_func ("/monotonic-time-ns/increasing", test_increasing_ns);
    g_test_add_func ("/monotonic-time/usleep", test_usleep);
    g_test_add_func ("/monotonic-time-ns/usleep", test_usleep_ns);

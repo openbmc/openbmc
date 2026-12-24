@@ -19,9 +19,9 @@ OECMAKE_SOURCEPATH = "${S}/lld"
 EXTRA_OECMAKE += "-DLLVM_INCLUDE_TESTS=OFF -DLLVM_USE_SYMLINKS=ON \
                   -DLLVM_TABLEGEN_EXE=${STAGING_BINDIR_NATIVE}/llvm-tblgen"
 
-CLANG_ENABLE_TESTSUITE ??= "0"
+CLANG_ENABLE_TESTSUITE ??= False
 LLD_TESTSUITE_FLAGS = "-DLLVM_INCLUDE_TESTS=ON"
 
-EXTRA_OECMAKE:append:class-target = " ${@bb.utils.contains('CLANG_ENABLE_TESTSUITE', '1', d.getVar('LLD_TESTSUITE_FLAGS'), '', d)}"
+EXTRA_OECMAKE:append:class-target = " ${@d.getVar('LLD_TESTSUITE_FLAGS') if bb.utils.to_boolean(d.getVar('CLANG_ENABLE_TESTSUITE'), False) else ''}"
 
 BBCLASSEXTEND = "native nativesdk"

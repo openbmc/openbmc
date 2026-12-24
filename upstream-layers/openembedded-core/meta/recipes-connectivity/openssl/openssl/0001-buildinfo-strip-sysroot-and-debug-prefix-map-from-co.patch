@@ -1,4 +1,4 @@
-From 4df92463252f8f0695db0143d3a26566a1736b2c Mon Sep 17 00:00:00 2001
+From 277140430fd22fb62affe5d9675f963685765463 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Martin=20Hundeb=C3=B8ll?= <martin@geanix.com>
 Date: Tue, 6 Nov 2018 14:50:47 +0100
 Subject: [PATCH] buildinfo: strip sysroot and debug-prefix-map from compiler
@@ -34,10 +34,10 @@ Signed-off-by: Khem Raj <raj.khem@gmail.com>
  2 files changed, 16 insertions(+), 2 deletions(-)
 
 diff --git a/Configurations/unix-Makefile.tmpl b/Configurations/unix-Makefile.tmpl
-index f8a5b16..807439f 100644
+index e10d424..9d09eb0 100644
 --- a/Configurations/unix-Makefile.tmpl
 +++ b/Configurations/unix-Makefile.tmpl
-@@ -532,13 +532,27 @@ BIN_EX_LIBS=$(CNF_EX_LIBS) $(EX_LIBS)
+@@ -568,13 +568,27 @@ BIN_EX_LIBS=$(CNF_EX_LIBS) $(EX_LIBS)
  CMOCKA_LIBS={- $config{cmocka_libs} // '' -}
  DETOURS_LIBS={- $config{detours_libs} // '' -}
  

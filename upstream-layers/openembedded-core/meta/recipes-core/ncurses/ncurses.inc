@@ -24,7 +24,7 @@ CACHED_CONFIGUREVARS:append:linux = " cf_cv_working_poll=yes"
 # Whether to enable separate widec libraries; must be 'true' or 'false'
 #
 # TODO: remove this variable when widec is supported in every setup?
-ENABLE_WIDEC ?= "true"
+ENABLE_WIDEC ?= True
 
 # _GNU_SOURCE is required for widec stuff and is not detected automatically
 CPPFLAGS += "-D_GNU_SOURCE"
@@ -108,7 +108,7 @@ do_configure() {
 	( cd ${S}; gnu-configize --force )
 	ncurses_configure "narrowc" || \
 		return 1
-	! ${ENABLE_WIDEC} || \
+	! ${@'true' if d.getBool('ENABLE_WIDEC') else 'false'} || \
 		ncurses_configure "widec" "--enable-widec" "--without-progs"
 
 }
@@ -117,7 +117,7 @@ do_compile() {
         oe_runmake -C narrowc libs
         oe_runmake -C narrowc/progs
 
-        ! ${ENABLE_WIDEC} || \
+        ! ${@'true' if d.getBool('ENABLE_WIDEC') else 'false'} || \
             oe_runmake -C widec libs
 }
 
@@ -134,7 +134,7 @@ _unifdef_cleanup = " \
 do_test[depends] = "unifdef-native:do_populate_sysroot"
 do_test[dirs] = "${S}"
 do_test() {
-        ${ENABLE_WIDEC} || return 0
+        ${@'true' if d.getBool('ENABLE_WIDEC') else 'false'} || return 0
 
         # make sure that the narrow and widec header are compatible
         # and differ only in minor details.
@@ -179,7 +179,7 @@ do_install() {
         oe_runmake -C narrowc ${_install_cfgs} \
                 install.data
 
-        ! ${ENABLE_WIDEC} || \
+        ! ${@'true' if d.getBool('ENABLE_WIDEC') else 'false'} || \
             oe_runmake -C widec ${_install_cfgs} ${_install_opts}
 
         cd narrowc
@@ -210,7 +210,7 @@ do_install() {
             # case will skip this code
             mkdir -p ${D}${base_libdir}
             mv ${D}${libdir}/libncurses.so.* ${D}${base_libdir}
-            ! ${ENABLE_WIDEC} || \
+            ! ${@'true' if d.getBool('ENABLE_WIDEC') else 'false'} || \
                 mv ${D}${libdir}/libncursesw.so.* ${D}${base_libdir}
 
             mv ${D}${libdir}/libtinfo.so.* ${D}${base_libdir}

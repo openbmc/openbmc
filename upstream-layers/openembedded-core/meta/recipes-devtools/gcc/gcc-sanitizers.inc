@@ -50,8 +50,8 @@ do_install () {
     chown -R root:root ${D}
 }
 
-INHIBIT_DEFAULT_DEPS = "1"
-ALLOW_EMPTY:${PN} = "1"
+INHIBIT_DEFAULT_DEPS = True
+ALLOW_EMPTY:${PN} = True
 DEPENDS = "virtual/crypt gcc-runtime virtual/cross-cc"
 
 # used to fix ../../../../../../../../../work-shared/gcc-8.3.0-r0/gcc-8.3.0/libsanitizer/libbacktrace/../../libbacktrace/elf.c:772:21: error: 'st.st_mode' may be used uninitialized in this function [-Werror=maybe-uninitialized]

@@ -1,4 +1,5 @@
 PREFERRED_PROVIDER_virtual/bootloader ?= "u-boot"
+PREFERRED_PROVIDER_virtual/sbi ?= "opensbi"
 
 require conf/machine/include/qemu.inc
 require conf/machine/include/riscv/tune-riscv.inc
@@ -17,7 +18,7 @@ WKS_FILE ?= "qemuriscv.wks"
 
 MACHINE_EXTRA_RRECOMMENDS += " kernel-modules"
 
-EXTRA_IMAGEDEPENDS += "opensbi"
+EXTRA_IMAGEDEPENDS += "virtual/sbi"
 RISCV_SBI_PLAT ?= "generic"
 RISCV_SBI_PAYLOAD ?= "${KERNEL_IMAGETYPE}-${MACHINE}.bin"
 

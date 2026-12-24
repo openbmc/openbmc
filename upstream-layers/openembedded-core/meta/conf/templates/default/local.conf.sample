@@ -118,7 +118,7 @@ MACHINE ??= "qemux86-64"
 #  "tools-testapps"       - add useful testing tools (ts_print, aplay, arecord etc.)
 #  "allow-empty-password" - allow users to have an empty password
 #  "empty-root-password"  - the root user has no password set
-#  "allow-root-login      - the root user can login
+#  "allow-root-login"     - the root user can login
 # There are other features that can be used here too, see
 # meta/classes-recipe/image.bbclass and
 # meta/classes-recipe/core-image.bbclass for more details.
@@ -145,7 +145,7 @@ USER_CLASSES ?= "buildstats"
 # run tests against any SDK that are built. To enable this uncomment these lines.
 # See meta/classes-recipe/test{image,sdk}.bbclass for further details.
 #IMAGE_CLASSES += "testimage testsdk"
-#TESTIMAGE_AUTO:qemuall = "1"
+#TESTIMAGE_AUTO:qemuall = True
 
 #
 # Interactive shell configuration
@@ -213,7 +213,7 @@ BB_DISKMON_DIRS ??= "\
 # will then speed up the builds by not having to build things if they are present in the
 # cache. It assumes you can download something faster than you can build it which will
 # depend on your network.
-# OE_FRAGMENTS += "core/yocto/sstate-mirror-cdn"
+# OE_FRAGMENTS += "oe-core/yocto/sstate-mirror-cdn"
 
 #
 # Qemu configuration

@@ -10,14 +10,14 @@ IMAGE_TYPEDEP:container = "tar.bz2"
 
 python __anonymous() {
     if "container" in d.getVar("IMAGE_FSTYPES") and \
-       d.getVar("IMAGE_CONTAINER_NO_DUMMY") != "1" and \
+       not bb.utils.to_boolean(d.getVar("IMAGE_CONTAINER_NO_DUMMY"), False) and \
        "linux-dummy" not in d.getVar("PREFERRED_PROVIDER_virtual/kernel"):
         msg = '"container" is in IMAGE_FSTYPES, but ' \
               'PREFERRED_PROVIDER_virtual/kernel is not "linux-dummy". ' \
               'Unless a particular kernel is needed, using linux-dummy will ' \
               'prevent a kernel from being built, which can reduce ' \
               'build times. If you don\'t want to use "linux-dummy", set ' \
-              '"IMAGE_CONTAINER_NO_DUMMY" to "1".'
+              '"IMAGE_CONTAINER_NO_DUMMY" to True.'
 
         # Raising skip recipe was Paul's clever idea. It causes the error to
         # only be shown for the recipes actually requested to build, rather

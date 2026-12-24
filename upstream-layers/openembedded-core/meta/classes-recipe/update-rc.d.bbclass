@@ -117,7 +117,7 @@ python populate_packages_updatercd () {
 
     # Check that this class isn't being inhibited (generally, by
     # systemd.bbclass) before doing any work.
-    if not d.getVar("INHIBIT_UPDATERCD_BBCLASS"):
+    if not bb.utils.to_boolean(d.getVar("INHIBIT_UPDATERCD_BBCLASS"), False):
         pkgs = d.getVar('INITSCRIPT_PACKAGES')
         if pkgs == None:
             pkgs = d.getVar('UPDATERCPN')

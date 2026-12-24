@@ -5,10 +5,10 @@ inherit allarch
 
 PACKAGES = "${PN}-rootfs ${PN}-delayed-a ${PN}-delayed-b ${PN}-rootfs-failing"
 
-ALLOW_EMPTY:${PN}-rootfs = "1"
-ALLOW_EMPTY:${PN}-delayed-a = "1"
-ALLOW_EMPTY:${PN}-delayed-b = "1"
-ALLOW_EMPTY:${PN}-rootfs-failing = "1"
+ALLOW_EMPTY:${PN}-rootfs = True
+ALLOW_EMPTY:${PN}-delayed-a = True
+ALLOW_EMPTY:${PN}-delayed-b = True
+ALLOW_EMPTY:${PN}-rootfs-failing = True
 
 RDEPENDS:${PN}-delayed-a = "${PN}-rootfs"
 RDEPENDS:${PN}-delayed-b = "${PN}-delayed-a"

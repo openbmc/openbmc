@@ -53,11 +53,6 @@ if [ "$INST_ARCH" != "$SDK_ARCH" ]; then
 	fi
 fi
 
-if ! xz -V > /dev/null 2>&1; then
-	echo "Error: xz is required for installation of this SDK, please install it first"
-	exit 1
-fi
-
 SDK_BUILD_PATH="@SDKPATH@"
 DEFAULT_INSTALL_DIR="@SDKPATHINSTALL@"
 SUDO_EXEC=""
@@ -114,6 +109,10 @@ while getopts ":yd:npDRSl" OPT; do
 	esac
 done
 
+if [ $verbose = 1 ] ; then
+	set -x
+fi
+
 payload_offset=$(($(grep -na -m1 "^MARKER:$" "$0"|cut -d':' -f1) + 1))
 if [ "$listcontents" = "1" ] ; then
     if [ @SDK_ARCHIVE_TYPE@ = "zip" ]; then
@@ -132,10 +131,6 @@ fi
 titlestr="@SDK_TITLE@ installer version @SDK_VERSION@"
 printf "%s\n" "$titlestr"
 printf "%${#titlestr}s\n" | tr " " "="
-
-if [ $verbose = 1 ] ; then
-	set -x
-fi
 
 @SDK_PRE_INSTALL_COMMAND@
 

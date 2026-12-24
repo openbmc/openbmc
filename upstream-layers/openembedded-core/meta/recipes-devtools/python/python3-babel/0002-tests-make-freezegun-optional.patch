@@ -1,0 +1,129 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tim Orling <tim.orling@konsulko.com>
+Date: Fri, 27 Nov 2026 13:35:47 -0800
+Subject: [PATCH] tests: Make freezegun optional
+
+tests/conftest.py imports freezegun at module level, so the whole test
+suite fails at collection when freezegun is not installed, although
+only a few tests freeze the time.
+
+Import freezegun optionally and skip only the tests that need it, as is
+already done for pytz, jinja2 and setuptools: the frozen_time fixture,
+the frozen part of test_format_time, test_parse_date_two_digit_year,
+and the frontend merge and concat modules, whose autouse fixtures
+freeze the time for every test.
+
+This lets downstream builds run the test suite where freezegun is not
+packaged, such as the OpenEmbedded on-target tests.
+
+Upstream-Status: Submitted [https://github.com/python-babel/babel/pull/1509]
+AI-Generated: Uses Claude Code (Claude Opus 5.5)
+Signed-off-by: Tim Orling <tim.orling@konsulko.com>
+---
+ tests/conftest.py                      | 8 +++++++-
+ tests/messages/frontend/test_concat.py | 3 ++-
+ tests/messages/frontend/test_merge.py  | 3 ++-
+ tests/test_dates.py                    | 9 ++++++++-
+ 4 files changed, 19 insertions(+), 4 deletions(-)
+
+diff --git a/tests/conftest.py b/tests/conftest.py
+index e1819ff..2146ef5 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -2,7 +2,11 @@ import datetime
+ import zoneinfo
+ 
+ import pytest
+-from freezegun import freeze_time
++
++try:
++    from freezegun import freeze_time
++except ModuleNotFoundError:
++    freeze_time = None
+ 
+ try:
+     import pytz
+@@ -39,5 +43,7 @@ FROZEN_DATETIME = datetime.datetime(1994, 11, 11, 00, 00)
+ 
+ @pytest.fixture
+ def frozen_time() -> datetime.datetime:
++    if freeze_time is None:
++        pytest.skip("freezegun is not installed")
+     with freeze_time(FROZEN_DATETIME) as frozen:
+         yield frozen.time_to_freeze
+diff --git a/tests/messages/frontend/test_concat.py b/tests/messages/frontend/test_concat.py
+index e55fbc1..4673629 100644
+--- a/tests/messages/frontend/test_concat.py
++++ b/tests/messages/frontend/test_concat.py
+@@ -17,13 +17,14 @@ import pathlib
+ import sys
+ 
+ import pytest
+-from freezegun import freeze_time
+ 
+ from babel.messages import Catalog, frontend, pofile
+ from babel.messages.frontend import OptionError
+ from tests.messages.consts import TEST_PROJECT_DISTRIBUTION_DATA
+ from tests.messages.utils import Distribution, run_command, write_po_file
+ 
++freeze_time = pytest.importorskip("freezegun").freeze_time
++
+ 
+ @pytest.fixture(autouse=True)
+ def frozen_time():
+diff --git a/tests/messages/frontend/test_merge.py b/tests/messages/frontend/test_merge.py
+index 61c98f1..dc490b5 100644
+--- a/tests/messages/frontend/test_merge.py
++++ b/tests/messages/frontend/test_merge.py
+@@ -17,13 +17,14 @@ import shutil
+ import sys
+ 
+ import pytest
+-from freezegun import freeze_time
+ 
+ from babel.messages import Catalog, frontend, pofile
+ from babel.messages.frontend import OptionError
+ from tests.messages.consts import TEST_PROJECT_DISTRIBUTION_DATA
+ from tests.messages.utils import Distribution, run_command, write_po_file
+ 
++freeze_time = pytest.importorskip("freezegun").freeze_time
++
+ 
+ @pytest.fixture(autouse=True)
+ def frozen_time():
+diff --git a/tests/test_dates.py b/tests/test_dates.py
+index d9813b8..60435b4 100644
+--- a/tests/test_dates.py
++++ b/tests/test_dates.py
+@@ -13,9 +13,13 @@
+ import calendar
+ from datetime import date, datetime, time, timedelta
+ 
+-import freezegun
+ import pytest
+ 
++try:
++    import freezegun
++except ModuleNotFoundError:
++    freezegun = None
++
+ from babel import Locale, dates
+ from babel.dates import NO_INHERITANCE_MARKER, UTC, _localize, parse_pattern
+ from babel.util import FixedOffsetTimezone
+@@ -663,6 +667,8 @@ def test_format_time(timezone_getter):
+     custom = dates.format_time(t, "hh 'o''clock' a, zzzz", tzinfo=eastern, locale='en')
+     assert custom == "09 o'clock AM, Eastern Daylight Time"
+ 
++    if freezegun is None:
++        pytest.skip("freezegun is not installed")
+     with freezegun.freeze_time("2023-01-01"):
+         t = time(15, 30)
+         paris = dates.format_time(t, format='full', tzinfo=paris, locale='fr_FR')
+@@ -730,6 +736,7 @@ def test_parse_date():
+     ('2090-06-01', '10', 2110),
+     ('2090-06-01', '11', 2011),
+ ])
++@pytest.mark.skipif(freezegun is None, reason="freezegun is not installed")
+ def test_parse_date_two_digit_year(today, yy, expected):
+     with freezegun.freeze_time(today):
+         assert dates.parse_date(f'1/1/{yy}', locale='en_US').year == expected

@@ -1,0 +1,29 @@
+From 52614a2915561e7528ce632496542d68be801757 Mon Sep 17 00:00:00 2001
+From: Alexander Kanavin <alex@linutronix.de>
+Date: Tue, 8 Dec 2026 11:00:34 +0100
+Subject: [PATCH] tests/zstdless.sh: suppress non-zero exit code when reading a
+ non-existent file
+
+Newer versions of less started returning one in this case, and the test
+started failing with an unexpected exit code:
+https://github.com/gwsw/less/commit/7c85230feb5007ec37d930f465b53fb5336a634c
+
+Force it to zero, so that all versions of less are supported (and any possible
+future lines after the failing one are still executed).
+
+Upstream-Status: Submitted [https://github.com/meta/zstd/pull/5143]
+Signed-off-by: Alexander Kanavin <alex@linutronix.de>
+---
+ tests/cli-tests/cltools/zstdless.sh | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tests/cli-tests/cltools/zstdless.sh b/tests/cli-tests/cltools/zstdless.sh
+index a0697bde6..71fa0b9e0 100755
+--- a/tests/cli-tests/cltools/zstdless.sh
++++ b/tests/cli-tests/cltools/zstdless.sh
+@@ -7,4 +7,4 @@ zstdless file.zst
+ println "+ pass parameters"
+ zstdless -N file.zst # This parameter does not produce line #s when piped, but still serves to test that the flag went to less and not zstd
+ println "+ bad path"
+-zstdless bad.zst >&2
++zstdless bad.zst >&2 || true

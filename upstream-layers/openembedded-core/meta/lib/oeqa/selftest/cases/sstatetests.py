@@ -26,7 +26,7 @@ keep_temp_files = False
 class SStateBase(OESelftestTestCase):
 
     def setUpLocal(self):
-        super(SStateBase, self).setUpLocal()
+        super().setUpLocal()
         self.temp_sstate_location = None
         needed_vars = ['SSTATE_DIR', 'TCLIBC', 'TUNE_ARCH',
                        'TOPDIR', 'TARGET_VENDOR', 'TARGET_OS']
@@ -880,13 +880,11 @@ expected_sametmp_output, expected_difftmp_output)
     def test_image_minimal_vs_base_do_configure(self):
         change_bbtasks = ('zstd-native:do_configure',
 'texinfo-dummy-native:do_configure',
-'ldconfig-native:do_configure',
 'gettext-minimal-native:do_configure',
 'tzcode-native:do_configure',
 'makedevs-native:do_configure',
 'pigz-native:do_configure',
 'update-rc.d-native:do_configure',
-'unzip-native:do_configure',
 'gnu-config-native:do_configure')
 
         expected_output = ["Task {} couldn't be used from the cache because:".format(t) for t in change_bbtasks] + [

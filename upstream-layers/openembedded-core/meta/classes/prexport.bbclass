@@ -7,7 +7,7 @@
 PRSERV_DUMPOPT_VERSION = "${PRAUTOINX}"
 PRSERV_DUMPOPT_PKGARCH  = ""
 PRSERV_DUMPOPT_CHECKSUM = ""
-PRSERV_DUMPOPT_COL = "0"
+PRSERV_DUMPOPT_COL = False
 
 PRSERV_DUMPDIR ??= "${LOG_DIR}/db"
 PRSERV_DUMPFILE ??= "${PRSERV_DUMPDIR}/prserv.inc"
@@ -51,7 +51,7 @@ python prexport_handler () {
         import oe.prservice
         #dump meta info of tables
         d = e.data.createCopy()
-        d.setVar('PRSERV_DUMPOPT_COL', "1")
+        d.setVar('PRSERV_DUMPOPT_COL', True)
         retval = oe.prservice.prserv_dump_db(d)
         if not retval:
             bb.error("prexport_handler: export failed!")

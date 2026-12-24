@@ -24,7 +24,7 @@
 #    parameters in order to make it work, but it poses a restriction that package-management can't
 #    be used, becaause updating init manager would remove generated script
 # 2. If you are would like to keep original init as is, you can set
-#    OVERLAYFS_ETC_USE_ORIG_INIT_NAME = "0"
+#    OVERLAYFS_ETC_USE_ORIG_INIT_NAME = False
 #    Then generated init will be named /sbin/preinit and you would need to extend you kernel parameters
 #    manually in your bootloader configuration.
 #
@@ -32,16 +32,16 @@
 # overlay is out of scope of this class
 
 ROOTFS_POSTPROCESS_COMMAND += '${@bb.utils.contains("IMAGE_FEATURES", "overlayfs-etc", "create_overlayfs_etc_preinit", "", d)}'
-IMAGE_FEATURES_CONFLICTS_overlayfs-etc = "${@ 'package-management' if bb.utils.to_boolean(d.getVar('OVERLAYFS_ETC_USE_ORIG_INIT_NAME'), True) else ''}"
+IMAGE_FEATURES_CONFLICTS_overlayfs-etc = "${@ 'package-management' if d.getBool('OVERLAYFS_ETC_USE_ORIG_INIT_NAME', default=True) else ''}"
 
 OVERLAYFS_ETC_MOUNT_POINT ??= ""
 OVERLAYFS_ETC_FSTYPE ??= ""
 OVERLAYFS_ETC_DEVICE ??= ""
-OVERLAYFS_ETC_USE_ORIG_INIT_NAME ??= "1"
+OVERLAYFS_ETC_USE_ORIG_INIT_NAME ??= True
 OVERLAYFS_ETC_MOUNT_OPTIONS ??= "defaults"
 OVERLAYFS_ETC_INIT_TEMPLATE ??= "${COREBASE}/meta/files/overlayfs-etc-preinit.sh.in"
-OVERLAYFS_ETC_EXPOSE_LOWER ??= "0"
-OVERLAYFS_ETC_CREATE_MOUNT_DIRS ??= "1"
+OVERLAYFS_ETC_EXPOSE_LOWER ??= False
+OVERLAYFS_ETC_CREATE_MOUNT_DIRS ??= True
 
 do_rootfs[file-checksums] += "${OVERLAYFS_ETC_INIT_TEMPLATE}:True"
 
@@ -60,12 +60,12 @@ python create_overlayfs_etc_preinit() {
     with open(d.getVar("OVERLAYFS_ETC_INIT_TEMPLATE"), "r") as f:
         PreinitTemplate = f.read()
 
-    useOrigInit = oe.types.boolean(d.getVar('OVERLAYFS_ETC_USE_ORIG_INIT_NAME'))
+    useOrigInit = d.getBool('OVERLAYFS_ETC_USE_ORIG_INIT_NAME')
     preinitPath = oe.path.join(d.getVar("IMAGE_ROOTFS"), d.getVar("base_sbindir"), "preinit")
     initBaseName = oe.path.join(d.getVar("base_sbindir"), "init")
     origInitNameSuffix = ".orig"
-    exposeLower = oe.types.boolean(d.getVar('OVERLAYFS_ETC_EXPOSE_LOWER'))
-    createMoundDirs = oe.types.boolean(d.getVar('OVERLAYFS_ETC_CREATE_MOUNT_DIRS'))
+    exposeLower = d.getBool('OVERLAYFS_ETC_EXPOSE_LOWER')
+    createMoundDirs = d.getBool('OVERLAYFS_ETC_CREATE_MOUNT_DIRS')
 
     args = {
         'OVERLAYFS_ETC_MOUNT_POINT': overlayEtcMountPoint,

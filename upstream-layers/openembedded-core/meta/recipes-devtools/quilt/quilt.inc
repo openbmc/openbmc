@@ -20,10 +20,10 @@ SRC_URI[sha256sum] = "555ddffde22da3c86d1caf5a9c1fb8a152ac2b84730437bd39cc08849c
 
 inherit autotools-brokensep ptest
 
-INHIBIT_AUTOTOOLS_DEPS:class-native = "1"
+INHIBIT_AUTOTOOLS_DEPS:class-native = True
 PATCHTOOL:class-native = "patch"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 EXTRA_OECONF = "--with-perl='${USRBINPATH}/env perl' --with-patch=patch --without-sendmail"
 EXTRA_OECONF:append:class-native = " --disable-nls"
@@ -59,8 +59,8 @@ do_install:append:class-native () {
 }
 
 # The tests need to run as a non-root user, so pull in the ptest user
-DEPENDS:append:class-target = "${@bb.utils.contains('PTEST_ENABLED', '1', ' ptest-runner', '', d)}"
-PACKAGE_WRITE_DEPS += "${@bb.utils.contains('PTEST_ENABLED', '1', 'ptest-runner', '', d)}"
+DEPENDS:append:class-target = "${@' ptest-runner' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
+PACKAGE_WRITE_DEPS += "${@'ptest-runner' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
 do_install_ptest() {
 	install ${UNPACKDIR}/test.sh ${D}${PTEST_PATH}

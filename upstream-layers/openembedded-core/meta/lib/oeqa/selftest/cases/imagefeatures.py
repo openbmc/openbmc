@@ -278,7 +278,7 @@ SKIP_RECIPE[busybox] = "Don't build this"
       
         image = 'core-image-minimal'
         config = """
-IMAGE_GEN_DEBUGFS = "1"
+IMAGE_GEN_DEBUGFS = True
 IMAGE_FSTYPES_DEBUGFS = "tar.bz2 tar.bz2.sha256sum"
 """
         self.write_config(config)

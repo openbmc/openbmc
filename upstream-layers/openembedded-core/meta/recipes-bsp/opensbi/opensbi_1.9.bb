@@ -8,6 +8,8 @@ require opensbi-payloads.inc
 
 inherit deploy
 
+PROVIDES += "virtual/sbi"
+
 SRCREV = "cbf9f6734dd85a982c63e3cb5db7ffe09da839ca"
 SRC_URI = " \
             git://github.com/riscv/opensbi.git;branch=master;protocol=https;tag=v${PV} \

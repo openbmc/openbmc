@@ -15,7 +15,7 @@ SECTION = "x11/libs"
 
 DEPENDS = "util-macros-native gperf-native libxcb"
 
-SRC_URI = "http://xcb.freedesktop.org/dist/${BPN}-${PV}.tar.xz"
+SRC_URI = "https://xcb.freedesktop.org/dist/${BPN}-${PV}.tar.xz"
 
 inherit autotools pkgconfig features_check
 

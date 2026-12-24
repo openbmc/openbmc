@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+#
+# Try and find old syntax in layers for new boolean variables and flags.
+#
+# Copyright (C) 2026 Antonin Godard
+#
+# SPDX-License-Identifier: GPL-2.0-only
+#
+
+import argparse
+import os
+import re
+import sys
+
+VARIABLES = (
+    "ALLOW_EMPTY",
+    "BB_GENERATE_MIRROR_TARBALLS",
+    "BB_GENERATE_SHALLOW_TARBALLS",
+    "BB_GIT_SHALLOW",
+    "BB_LOG_HOST_STAT_ON_FAILURE",
+    "BB_LOG_HOST_STAT_ON_INTERVAL",
+    "BB_NO_NETWORK",
+    "BUILDHISTORY_COMMIT",
+    "BUILD_IMAGES_FROM_FEEDS",
+    "BUSYBOX_SPLIT_SUID",
+    "CARGO_DISABLE_BITBAKE_VENDORING",
+    "CARGO_INSTALL_LIBRARIES",
+    "CCACHE_DISABLE",
+    "CLANG_ENABLE_TESTSUITE",
+    "CLEANBROKEN",
+    "COPY_LIC_DIRS",
+    "COPY_LIC_MANIFEST",
+    "DEBIAN_NAMES",
+    "DEBIAN_NOAUTONAME",
+    "DEBUG_BUILD",
+    "ENABLE_BINARY_LOCALE_GENERATION",
+    "ENABLE_WIDEC",
+    "EXCLUDE_FROM_SHLIBS",
+    "EXCLUDE_FROM_WORLD",
+    "EXEWRAPPER_ENABLED",
+    "FIT_GENERATE_KEYS",
+    "FIT_KERNEL_SIGN_ENABLE",
+    "FIT_SIGN_INDIVIDUAL",
+    "GIDOCGEN_ENABLED",
+    "GI_DATA_ENABLED",
+    "GLIBC_SPLIT_LC_PACKAGES",
+    "GTKDOC_ENABLED",
+    "IMAGE_CONTAINER_NO_DUMMY",
+    "IMAGE_GEN_DEBUGFS",
+    "INCLUDE_PYCS",
+    "INC_IPK_IMAGE_GEN",
+    "INC_RPM_IMAGE_GEN",
+    "INHIBIT_AUTOTOOLS_DEPS",
+    "INHIBIT_DEFAULT_DEPS",
+    "INHIBIT_PACKAGE_DEBUG_SPLIT",
+    "INHIBIT_PACKAGE_STRIP",
+    "INHIBIT_SYSROOT_STRIP",
+    "INHIBIT_UPDATERCD_BBCLASS",
+    "INITRAMFS_IMAGE_BUNDLE",
+    "IPK_HIERARCHICAL_FEED",
+    "KCONFIG_CONFIG_ENABLE_MENUCONFIG",
+    "KERNELDEV_VERSIONED_PACKAGE",
+    "KERNEL_DEBUG",
+    "KERNEL_DEBUG_TIMESTAMPS",
+    "KERNEL_DEVICETREE_BUNDLE",
+    "KERNEL_DTBVENDORED",
+    "KERNEL_IMAGETYPE_SYMLINK",
+    "KERNEL_VERSION_SANITY_SKIP",
+    "LICENSE_CREATE_PACKAGE",
+    "LOCALE_GENERATION_WITH_CROSS-LOCALEDEF",
+    "MODULE_TARBALL_DEPLOY",
+    "NO32LIBS",
+    "NOAUTOPACKAGEDEBUG",
+    "NPM_INSTALL_DEV",
+    "OVERLAYFS_ETC_CREATE_MOUNT_DIRS",
+    "OVERLAYFS_ETC_EXPOSE_LOWER",
+    "OVERLAYFS_ETC_USE_ORIG_INIT_NAME",
+    "PACKAGEGROUP_DISABLE_COMPLEMENTARY",
+    "PACKAGE_DEBUG_STATIC_SPLIT",
+    "PACKAGE_STRIP_STATIC",
+    "PRSERV_DUMPOPT_COL",
+    "PTEST_ENABLED",
+    "PTEST_EXPECT_FAILURE",
+    "QEMU_USE_KVM",
+    "REMOVE_LIBTOOL_LA",
+    "ROOTLESS_X",
+    "RPM_EXTRA_PKGDATA",
+    "SANITY_USE_EVENTS",
+    "SBOM_CVE_CHECK_SHOW_WARNINGS",
+    "SDK_CUSTOM_TEMPLATECONF",
+    "SDK_INCLUDE_NATIVESDK",
+    "SDK_INCLUDE_PKGDATA",
+    "SDK_INCLUDE_TOOLCHAIN",
+    "SDK_RELOCATE_AFTER_INSTALL",
+    "SKIP_LDCONFIG_POSTINST_FRAGMENT",
+    "SPDX_DEPLOY_ALLOW_EMPTY",
+    "SPDX_INCLUDE_BITBAKE_PARENT_BUILD",
+    "SPDX_INCLUDE_BUILD_VARIABLES",
+    "SPDX_INCLUDE_COMPILED_SOURCES",
+    "SPDX_INCLUDE_KERNEL_CONFIG",
+    "SPDX_INCLUDE_PACKAGECONFIG",
+    "SPDX_INCLUDE_SOURCES",
+    "SPDX_INCLUDE_TIMESTAMPS",
+    "SPDX_PRETTY",
+    "SPL_SIGN_CONF",
+    "SPL_SIGN_ENABLE",
+    "SPL_SIGN_INDIVIDUAL",
+    "SSTATE_HASHEQUIV_REPORT_TASKDATA",
+    "SSTATE_SKIP_CREATION",
+    "SSTATE_VERIFY_SIG",
+    "TESTIMAGE_AUTO",
+    "TEST_EXPORT_SDK_ENABLED",
+    "UBOOT_FITIMAGE_ENABLE",
+    "UBOOT_FIT_ARM_TRUSTED_FIRMWARE",
+    "UBOOT_FIT_GENERATE_KEYS",
+    "UBOOT_FIT_TEE",
+    "UBOOT_INITIAL_ENV_BINARY",
+    "UBOOT_INITIAL_ENV_BINARY_REDUND",
+    "UBOOT_SIGN_ENABLE",
+    "UPSTREAM_CHECK_COMMITS",
+    "UPSTREAM_VERSION_UNKNOWN",
+    "USE_DEPMOD",
+)
+
+# specific flags that have been converted
+FLAGS_SPECIFIC = (
+    "ARCHIVER_MODE[diff]",
+    "ARCHIVER_MODE[dumpdata]",
+    "ARCHIVER_MODE[recipe]",
+)
+
+# general flags that have been converted
+FLAGS_GENERIC = (
+    "[export]",
+    "[fakeroot]",
+    "[func]",
+    "[manualfakeroot]",
+    "[network]",
+    "[nodeprrecs]",
+    "[noexec]",
+    "[nostamp]",
+    "[python]",
+    "[quieterrors]",
+    "[selfstamp]",
+    "[task]",
+    "[unexport]",
+)
+
+_COMMON_RE = (r"\s*"
+              r"(?P<op>(?:\?\?|\?|:|\+|\.)?=)"
+              r"\s*"
+              r"(?P<quote>[\"'])(?P<val>[^\"']*)(?P=quote)")
+
+# Variables may have overrides, e.g. ALLOW_EMPTY:${PN} = "1"
+OLD_SYNTAX_EXACT_RE = re.compile(
+    r"\s*(?:export\s+)?"
+    rf"(?P<expr>(?:{'|'.join([re.escape(expr) for expr in VARIABLES])})(?::[^\s\[=?:+.]+)*"
+    rf"|{'|'.join([re.escape(expr) for expr in FLAGS_SPECIFIC])})" + _COMMON_RE
+)
+
+OLD_SYNTAX_FLAGS_RE = re.compile(
+    rf"\s*(?P<expr>{'|'.join([r'[^\s]+' + re.escape(expr) for expr in FLAGS_GENERIC])})" + _COMMON_RE
+)
+
+
+def parse_arguments() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Identify string variables")
+
+    parser.add_argument("--skip-ext",
+                        action="append",
+                        default=[],
+                        help="Additional file suffixes to skip when processing (e.g. '.foo')")
+
+    parser.add_argument("--path",
+                        action="append",
+                        default=None,
+                        dest="paths",
+                        help="Paths to walk in, can be specified multiple times (default: cwd)")
+
+    return parser.parse_args()
+
+
+def old_syntax(line: str):
+    for r in [OLD_SYNTAX_EXACT_RE, OLD_SYNTAX_FLAGS_RE]:
+        m = re.match(r, line)
+        if m:
+            expr, val = m.group("expr"), m.group("val")
+            if "PACKAGECONFIG" in expr:
+                # PACKAGECONFIG options can be anything, including our converted flags, skip
+                continue
+            if val.startswith("${@"):
+                # skip values starting with Python expressions
+                continue
+            if re.match(r'^\$\{[A-Z_]+\}$', val):
+                # skip values that are references to other variables
+                continue
+            return expr, m.group("op"), val
+
+    return None, None, None
+
+
+def try_guess_newval(val: str):
+    if val in ("y", "yes", "1", "true"):
+        return "True"
+    elif val in ("", "n", "no", "0", "false"):
+        return "False"
+
+    return None
+
+
+def processfile(fn: str):
+    try:
+        with open(fn, "r") as f:
+            for i, line in enumerate(f.readlines()):
+                expr, op, val = old_syntax(line)
+                if not expr:
+                    continue
+
+                newval = try_guess_newval(val)
+                if newval:
+                    print(f"{fn}:{i + 1}: convert to '{expr} {op} {newval}'")
+                    continue
+
+                print(f"{fn}:{i + 1}: convert to '{expr} {op} True' or '{expr} {op} False'")
+    except UnicodeDecodeError:
+        pass
+
+
+def main():
+    args = parse_arguments()
+
+    ourname = os.path.basename(sys.argv[0])
+    skip_ext = [".html", ".patch", ".m4", ".diff"] + args.skip_ext
+
+    if not args.paths:
+        args.paths = [os.getcwd()]
+
+    print("WARNING: this script can make mistakes! Review the output carefully"
+          " and otherwise see the migration guide for the full list of converted"
+          " variables and flags: "
+          "https://docs.yoctoproject.org/dev/migration-guides/migration-6.2.html")
+
+    for p in args.paths:
+        print(f"Processing directory '{p}'")
+        for root, _, files in os.walk(p):
+            for file in files:
+                if file == ourname:
+                    continue
+                fn = os.path.join(root, file)
+                if os.path.islink(fn):
+                    continue
+                if "/.git/" in fn or any(fn.endswith(ext) for ext in skip_ext):
+                    continue
+                processfile(fn)
+
+
+if __name__ == "__main__":
+    main()

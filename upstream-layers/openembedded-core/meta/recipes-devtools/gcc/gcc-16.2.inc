@@ -75,6 +75,13 @@ SRC_URI = "${BASEURI} \
            file://0001-mapper-localhost-might-not-be-known.patch \
            file://0001-Fix-check-for-working-assembler-gdwarf-4-option.patch \
 	   file://0026-CVE-2026-102010.patch \
+	   file://0027-CVE-2026-125709.patch \
+	   file://0028-CVE-2026-115456.patch \
+	   file://0029-CVE-2026-114691.patch \
+	   file://0030-CVE-2026-115455.patch \
+	   file://0031-arm-Limit-NEON-vector-misalignment-handling-to-vecto.patch \
+	   file://0032-arm-Make-parsecpu.awk-output-independent-of-the-awk-.patch \
+	   file://0032-ext-dce-Mark-all-spanned-hard-registers-live-for-mul.patch \
 "
 
 UNPACKDIR = "${TMPDIR}/work-shared/gcc-${PV}-${PR}/sources"

@@ -29,7 +29,7 @@ def walk_error(err):
 
 
 def set_timestamp_now(d, o, prop):
-    if d.getVar("SPDX_INCLUDE_TIMESTAMPS") == "1":
+    if bb.utils.to_boolean(d.getVar("SPDX_INCLUDE_TIMESTAMPS"), False):
         setattr(o, prop, datetime.now(timezone.utc))
     else:
         # Doing this helps to validated that the property actually exists, and
@@ -137,7 +137,7 @@ def add_package_files(
         bb.note(f"Skip {topdir}")
         return spdx_files, set()
 
-    check_compiled_sources = d.getVar("SPDX_INCLUDE_COMPILED_SOURCES") == "1"
+    check_compiled_sources = bb.utils.to_boolean(d.getVar("SPDX_INCLUDE_COMPILED_SOURCES"), False)
     if check_compiled_sources:
         compiled_sources, types = oe.spdx_common.get_compiled_sources(d)
         bb.debug(1, f"Total compiled files: {len(compiled_sources)}")
@@ -463,6 +463,19 @@ def enrich_source_package(d, dl, fd, file_name, primary_purpose):
             )
 
 
+def set_package_identity(d, dl, fd):
+    """Set name, version and PURL of a download that names a package.
+
+    Fetchers of package registries (crate, gomod, npm) know which package
+    a URL downloads, see FetchMethod.package_identity() in bitbake.
+    """
+    identity = fd.method.package_identity(fd, d)
+    if identity:
+        dl.name = identity.name
+        dl.software_packageVersion = identity.version
+        dl.software_packageUrl = identity.purl
+
+
 def add_download_files(d, objset):
     inputs = set()
     release_date = get_release_date(d)
@@ -528,6 +541,7 @@ def add_download_files(d, objset):
             )
 
             enrich_source_package(d, dl, fd, file_name, primary_purpose)
+            set_package_identity(d, dl, fd)
 
             if release_date is not None:
                 dl.releaseTime = release_date
@@ -583,11 +597,11 @@ def add_custom_annotations(d, objset, obj):
         )
 
 
-def set_purls(spdx_package, purls):
+def set_purls(spdx_package, purls, dependency_purls=()):
     if purls:
         spdx_package.software_packageUrl = purls[0]
 
-    for p in sorted(set(purls)):
+    for p in sorted(set(purls) | set(dependency_purls)):
         spdx_package.externalIdentifier.append(
             oe.spdx30.ExternalIdentifier(
                 externalIdentifierType=oe.spdx30.ExternalIdentifierType.packageUrl,
@@ -942,7 +956,7 @@ def create_spdx(d):
     pn = d.getVar("PN")
     deploydir = Path(d.getVar("SPDXDEPLOY"))
     spdx_workdir = Path(d.getVar("SPDXWORK"))
-    include_sources = d.getVar("SPDX_INCLUDE_SOURCES") == "1"
+    include_sources = bb.utils.to_boolean(d.getVar("SPDX_INCLUDE_SOURCES"), False)
     is_native = get_is_native(d)
 
     recipe, recipe_objset = load_recipe_spdx(d)
@@ -964,6 +978,14 @@ def create_spdx(d):
 
     source_files = add_download_files(d, build_objset)
     build_inputs |= source_files
+
+    # The output packages inherit the PURLs of the downloads they are built
+    # from, as the code of statically linked dependencies is in them.
+    dependency_purls = {
+        dl.software_packageUrl
+        for dl in source_files
+        if getattr(dl, "software_packageUrl", None)
+    }
 
     recipe_spdx_license = add_license_expression(
         d, build_objset, d.getVar("LICENSE"), license_data, [recipe_objset]
@@ -1078,7 +1100,7 @@ def create_spdx(d):
                 or ""
             ).split()
 
-            set_purls(spdx_package, purls)
+            set_purls(spdx_package, purls, dependency_purls)
 
             pkg_objset.new_scoped_relationship(
                 [oe.sbom30.get_element_link_id(build)],
@@ -1234,7 +1256,7 @@ def create_spdx(d):
             sorted(build_inputs) + debug_source_ids,
         )
 
-    if d.getVar("SPDX_INCLUDE_PACKAGECONFIG", True) != "0":
+    if bb.utils.to_boolean(d.getVar("SPDX_INCLUDE_PACKAGECONFIG"), True):
         packageconfig = (d.getVar("PACKAGECONFIG") or "").split()
         all_features = set((d.getVarFlags("PACKAGECONFIG") or {}).keys())
         blacklisted_features = {"doc"}
@@ -1373,7 +1395,7 @@ def write_bitbake_spdx(d):
     invoked_by = objset.new_agent("SPDX_INVOKED_BY", add=False)
     on_behalf_of = objset.new_agent("SPDX_ON_BEHALF_OF", add=False)
 
-    if d.getVar("SPDX_INCLUDE_BITBAKE_PARENT_BUILD") == "1":
+    if bb.utils.to_boolean(d.getVar("SPDX_INCLUDE_BITBAKE_PARENT_BUILD")):
         # Since the Build objects are unique, we may as well set the creation
         # time to the current time instead of the fallback SDE
         objset.doc.creationInfo.created = datetime.now(timezone.utc)
@@ -1883,9 +1905,9 @@ def create_deploy_spdx(d, spdxdeploydir, artifactsdir, artifacts):
         files.add(f)
 
     if not files:
-        if (
-            d.getVar("SPDX_DEPLOY_ALLOW_EMPTY:task-" + d.getVar("BB_CURRENTTASK")) or ""
-        ) != "1":
+        if not bb.utils.to_boolean(
+            d.getVar("SPDX_DEPLOY_ALLOW_EMPTY:task-" + d.getVar("BB_CURRENTTASK")), False
+        ):
             bb.fatal(f"No deployed artifacts found in {artifactsdir}")
             return
 

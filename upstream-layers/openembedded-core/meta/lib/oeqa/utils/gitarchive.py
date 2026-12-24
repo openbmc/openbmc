@@ -100,6 +100,17 @@ def git_commit_data(repo, data_dir, branch, message, exclude, notes, log):
         if os.path.exists(tmp_index):
             os.unlink(tmp_index)
 
+def parse_ls_remote_tags(tags_refs, log):
+    """Parse <sha> <ref> lines from git ls-remote output into tag names"""
+    tags = []
+    for line in tags_refs.splitlines():
+        fields = line.split()
+        if len(fields) < 2 or not fields[1].startswith('refs/tags/'):
+            log.warning("Ignoring unparsable line from git ls-remote: '%s'", line)
+            continue
+        tags.append("".join(fields[1].split('/', 2)[2:]))
+    return tags
+
 def get_tags(repo, log, pattern=None, url=None):
     """ Fetch remote tags from current repository
 
@@ -115,8 +126,7 @@ def get_tags(repo, log, pattern=None, url=None):
     if pattern:
         cmd.append("refs/tags/"+pattern)
     try:
-        tags_refs = repo.run_cmd(cmd)
-        tags = ["".join(d.split()[1].split('/', 2)[2:]) for d in tags_refs.splitlines()]
+        tags = parse_ls_remote_tags(repo.run_cmd(cmd), log)
     except GitError as e:
         # If it fails, retry with repository url if one is provided
         if url:
@@ -125,8 +135,7 @@ def get_tags(repo, log, pattern=None, url=None):
             cmd.append(url)
             if pattern:
                 cmd.append(pattern)
-            tags_refs = repo.run_cmd(cmd)
-            tags = ["".join(d.split()[1].split('/', 2)[2:]) for d in tags_refs.splitlines()]
+            tags = parse_ls_remote_tags(repo.run_cmd(cmd), log)
         else:
             log.info("Read local tags only, some remote tags may be missed")
             cmd = ["tag"]

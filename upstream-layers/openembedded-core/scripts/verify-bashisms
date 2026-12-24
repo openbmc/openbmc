@@ -140,7 +140,7 @@ if __name__=='__main__':
                 pns.add(realfn)
                 data = tinfoil.parse_recipe_file(realfn)
                 for key in data.keys():
-                    if data.getVarFlag(key, "func") and not data.getVarFlag(key, "python"):
+                    if data.getBoolFlag(key, "func") and not data.getBoolFlag(key, "python"):
                         script = data.getVar(key, False)
                         if script:
                             filename = data.getVarFlag(key, "filename")

@@ -76,7 +76,7 @@ CHECK_TARGETS ??= "binutils gas ld"
 
 do_check[dirs] = "${B} ${B}/binutils/testsuite ${B}/gas/testsuite ${B}/ld/testsuite"
 do_check[prefuncs] += "check_prepare"
-do_check[nostamp] = "1"
+do_check[nostamp] = True
 do_check() {
     export LC_ALL=C
 

@@ -18,7 +18,7 @@ inherit autotools lib_package manpages python3native pkgconfig upstream-stable-r
 include lttng-platforms.inc
 
 EXTRA_OECONF = "--disable-numa"
-CPPFLAGS:append:arm = "${@oe.utils.vartrue('DEBUG_BUILD', '-DUATOMIC_NO_LINK_ERROR', '', d)}"
+CPPFLAGS:append:arm = "${@'-DUATOMIC_NO_LINK_ERROR' if d.getBool('DEBUG_BUILD') else ''}"
 
 DEPENDS = "liburcu util-linux"
 RDEPENDS:${PN}-bin = "python3-core"

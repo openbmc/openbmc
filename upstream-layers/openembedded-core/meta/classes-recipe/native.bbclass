@@ -9,7 +9,7 @@ inherit relocatable
 
 # Native packages are built indirectly via dependency,
 # no need for them to be a direct target of 'world'
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 PACKAGE_ARCH = "${BUILD_ARCH}"
 
@@ -47,7 +47,7 @@ STAGING_BINDIR_CROSS = "${STAGING_BINDIR_NATIVE}"
 TOOLCHAIN_OPTIONS = ""
 
 # Don't build ptest natively
-PTEST_ENABLED = "0"
+PTEST_ENABLED = False
 
 # Don't use site files for native builds
 export CONFIG_SITE = "${COREBASE}/meta/site/native"
@@ -102,8 +102,8 @@ STAGING_DIR_TARGET = ""
 EXTRA_NATIVE_PKGCONFIG_PATH ?= ""
 PKG_CONFIG_PATH .= "${EXTRA_NATIVE_PKGCONFIG_PATH}"
 PKG_CONFIG_SYSROOT_DIR = ""
-PKG_CONFIG_SYSTEM_LIBRARY_PATH[unexport] = "1"
-PKG_CONFIG_SYSTEM_INCLUDE_PATH[unexport] = "1"
+PKG_CONFIG_SYSTEM_LIBRARY_PATH[unexport] = True
+PKG_CONFIG_SYSTEM_INCLUDE_PATH[unexport] = True
 
 # we dont want libc-*libc to kick in for native recipes
 LIBCOVERRIDE = ""
@@ -117,7 +117,7 @@ PATH:prepend = "${COREBASE}/scripts/native-intercept:"
 # reused if we manipulate the paths.
 SSTATE_SCAN_CMD ?= "${SSTATE_SCAN_CMD_NATIVE}"
 
-INHIBIT_SYSROOT_STRIP ??= ""
+INHIBIT_SYSROOT_STRIP ??= False
 
 python native_virtclass_handler () {
     import re
@@ -144,7 +144,7 @@ python native_virtclass_handler () {
     for varname in ["RDEPENDS", "RRECOMMENDS", "RSUGGESTS", "RPROVIDES", "RREPLACES"]:
         d.setVarFilter(varname, "native_filter(val, '" + pn + "', '" + bpn + "')")
 
-    # We need to handle things like ${@bb.utils.contains('PTEST_ENABLED', '1', '${PN}-ptest', '', d)}
+    # We need to handle things like ${@'${PN}-ptest' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}
     # and not pass ${PN}-test since in the native case it would be ignored. This does mean we ignore
     # anonymous python derived PACKAGES entries.
     for pkg in re.split(r"\${@(?:{.*?}|.)+?}|\s", d.getVar("PACKAGES", False)):
@@ -204,8 +204,8 @@ python native_add_do_populate_sysroot_deps () {
     taskdepdata = d.getVar("BB_TASKDEPDATA", False)
     pn = d.getVar("PN")
     deps = {
-        dep[0]:dep[6] for dep in taskdepdata.values() if
-            dep[1] == current_task and dep[0] != pn
+        dep.pn:dep.unihash for dep in taskdepdata.values() if
+            dep.taskname == current_task and dep.pn != pn
     }
 
     d.setVar("HASHEQUIV_EXTRA_SIGDATA", "\n".join("%s: %s" % (k, deps[k]) for k in sorted(deps.keys())))

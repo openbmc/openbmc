@@ -14,7 +14,7 @@ DEPENDS = "glib-2.0 xz zstd"
 
 inherit gobject-introspection gtk-doc meson ptest-gnome lib_package pkgconfig
 
-PACKAGECONFIG ??= "${@bb.utils.contains('PTEST_ENABLED', '1', 'tests', '', d)}"
+PACKAGECONFIG ??= "${@'tests' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 PACKAGECONFIG[tests] = "-Dtests=true,-Dtests=false"
 
 GTKDOC_MESON_OPTION = "gtkdoc"

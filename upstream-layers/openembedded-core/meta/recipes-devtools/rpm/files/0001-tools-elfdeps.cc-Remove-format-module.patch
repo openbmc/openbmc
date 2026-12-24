@@ -1,4 +1,4 @@
-From 3536ef6bb74144cf9dce10200cd62c2ad9f7cae4 Mon Sep 17 00:00:00 2001
+From 49235434d3568077036b0c00edb9b7f3131337ed Mon Sep 17 00:00:00 2001
 From: Robert Yang <liezhi.yang@windriver.com>
 Date: Thu, 15 Jan 2026 19:36:17 -0800
 Subject: [PATCH] tools/elfdeps.cc: Remove format module
@@ -14,7 +14,7 @@ Signed-off-by: Sumanth Gavini <sumanth.gavini@windriver.com>
  1 file changed, 1 insertion(+), 2 deletions(-)
 
 diff --git a/tools/elfdeps.cc b/tools/elfdeps.cc
-index 17884b24e..33ff8d740 100644
+index 109f7883a..0eecc76b7 100644
 --- a/tools/elfdeps.cc
 +++ b/tools/elfdeps.cc
 @@ -1,6 +1,5 @@
@@ -33,6 +33,3 @@ index 17884b24e..33ff8d740 100644
  	addDep(deps, dep);
      }
  }
--- 
-2.49.0
-

@@ -14,7 +14,7 @@ RDEPENDS:mtd-utils-tests += "bash"
 PV = "2.1.4"
 
 SRCREV = "c7f1bfa44a84d02061787e2f6093df5cc40b9f5c"
-SRC_URI = "git://git.infradead.org/mtd-utils.git;branch=master \
+SRC_URI = "git://git.infraroot.at/mtd-utils.git;protocol=https;branch=master \
            file://0001-tests-Remove-unused-linux-fs.h-header-from-includes.patch \
            "
 
@@ -72,4 +72,4 @@ BBCLASSEXTEND = "native nativesdk"
 # git/.compr.c.dep:47: *** missing separator.  Stop.
 PARALLEL_MAKE = ""
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

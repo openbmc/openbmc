@@ -68,7 +68,7 @@ SECURITY_NOPIE_CFLAGS ??= ""
 
 # go can't be built with ccache:
 # gcc: fatal error: no input files
-CCACHE_DISABLE ?= "1"
+CCACHE_DISABLE ?= True
 
 def go_map_arch(a, d):
     arch = oe.go.map_arch(a)

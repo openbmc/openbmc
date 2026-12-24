@@ -24,7 +24,7 @@ import scriptpath
 scriptpath.add_oe_lib_path()
 scriptpath.add_bitbake_lib_path()
 
-from checklayer import LayerType, detect_layers, add_layers, add_layer_dependencies, get_layer_dependencies, get_signatures, check_bblayers, sanity_check_layers
+from checklayer import detect_layers, add_layers, add_layer_dependencies, get_layer_dependencies, get_signatures, check_bblayers, sanity_check_layers
 from oeqa.utils.commands import get_bb_vars
 
 PROGNAME = 'yocto-check-layer'
@@ -32,37 +32,20 @@ CASES_PATHS = [os.path.join(os.path.abspath(os.path.dirname(__file__)),
                 'lib', 'checklayer', 'cases')]
 logger = scriptutils.logger_create(PROGNAME, stream=sys.stdout)
 
-def test_layer(td, layer, test_software_layer_signatures, run_tests):
+def test_layer(td, layer, run_tests):
     from checklayer.context import CheckLayerTestContext
     logger.info("Starting to analyze: %s" % layer['name'])
     logger.info('Distro: %s' % td['bbvars']["DISTRO"])
     logger.info("----------------------------------------------------------------------")
 
-    tc = CheckLayerTestContext(td=td, logger=logger, layer=layer, test_software_layer_signatures=test_software_layer_signatures)
+    tc = CheckLayerTestContext(td=td, logger=logger, layer=layer)
     tc.loadTests(CASES_PATHS, modules=run_tests, modules_required=run_tests)
     return tc.runTests()
 
 def dump_layer_debug(layer):
     logger.debug("Found layer %s (%s)" % (layer["name"], layer["path"]))
-    collections = layer.get("collections", {})
-    if collections:
-        logger.debug("%s collections: %s" % (layer["name"], ", ".join(collections)))
-
-def validate_layers(layers):
-    valid_layers = []
-    for layer in layers:
-        if layer['type'] == LayerType.ERROR_BSP_DISTRO:
-            logger.error("%s: Can't be DISTRO and BSP type at the same time."\
-                     " Both conf/distro and conf/machine folders were found."\
-                     % layer['name'])
-        elif layer['type'] == LayerType.ERROR_NO_LAYER_CONF:
-            logger.info("%s: Doesn't have conf/layer.conf file, so ignoring"\
-                     % layer['name'])
-        else:
-            logger.info("%s: %s, %s" % (layer['name'], layer['type'],
-                layer['path']))
-            valid_layers.append(layer)
-    return valid_layers
+    if "layername" in layer:
+        logger.debug("%s layer name: %s" % (layer["name"], layer["layername"]))
 
 def main():
     parser = argparse.ArgumentParser(
@@ -80,12 +63,6 @@ def main():
             help='List of MACHINEs to be used during testing', action='store')
     parser.add_argument('--additional-layers', nargs="+",
             help='List of additional layers to add during testing', action='store')
-    group = parser.add_mutually_exclusive_group()
-    group.add_argument('--with-software-layer-signature-check', action='store_true', dest='test_software_layer_signatures',
-                       default=True,
-                       help='check that software layers do not change signatures (on by default)')
-    group.add_argument('--without-software-layer-signature-check', action='store_false', dest='test_software_layer_signatures',
-                       help='disable signature checking for software layers')
     parser.add_argument('--run-tests', nargs='+', metavar='TEST', default=[],
             help='Tests to run, as <module>[.<class>[.<name>]] (default: all)')
     parser.add_argument('-n', '--no-auto', help='Disable auto layer discovery',
@@ -143,7 +120,8 @@ def main():
         return 1
 
     logger.info("Detected layers:")
-    layers = validate_layers(layers)
+    for layer in layers:
+        logger.info("%s: %s" % (layer['name'], layer['path']))
     # Keep dep_layers in sync when it previously shared the layers list.
     if not args.dependency:
         dep_layers = layers
@@ -176,24 +154,25 @@ def main():
     results = collections.OrderedDict()
     results_status = collections.OrderedDict()
 
-    layers_tested = 0
     for layer in layers:
-        if layer['type'] in (LayerType.ERROR_NO_LAYER_CONF, LayerType.ERROR_BSP_DISTRO):
+        if not layer["is_valid"]:
+            logger.info('Skipping invalid layer %s.' % layer['name'])
+            results[layer['path']] = None
+            results_status[layer['path']] = 'FAIL (Invalid layer)'
             continue
 
         # Reset to a clean backup copy for each run
         shutil.copyfile(bblayersconf + '.backup', bblayersconf)
 
-        if layer['type'] not in (LayerType.CORE, ) and check_bblayers(bblayersconf, layer['path'], logger):
+        if layer['layername'] != "oe-core" and check_bblayers(bblayersconf, layer['path'], logger):
             logger.info("%s already in %s. To capture initial signatures, layer under test should not present "
                "in BBLAYERS. Please remove %s from BBLAYERS." % (layer['name'], bblayersconf, layer['name']))
-            results[layer['name']] = None
-            results_status[layer['name']] = 'SKIPPED (Layer under test should not present in BBLAYERS)'
+            results[layer['path']] = None
+            results_status[layer['path']] = 'SKIPPED (Layer under test should not present in BBLAYERS)'
             continue
 
         logger.info('')
-        logger.info("Setting up for %s(%s), %s" % (layer['name'], layer['type'],
-            layer['path']))
+        logger.info("Setting up for %s, %s" % (layer['name'], layer['path']))
 
         missing_dependencies = not add_layer_dependencies(bblayersconf, layer, dep_layers, logger)
         if not missing_dependencies:
@@ -203,17 +182,15 @@ def main():
                     break
         if missing_dependencies:
             logger.info('Skipping %s due to missing dependencies.' % layer['name'])
-            results[layer['name']] = None
-            results_status[layer['name']] = 'SKIPPED (Missing dependencies)'
-            layers_tested = layers_tested + 1
+            results[layer['path']] = None
+            results_status[layer['path']] = 'SKIPPED (Missing dependencies)'
             continue
 
         if any(map(lambda additional_layer: not add_layers(bblayersconf, [additional_layer], logger),
                    additional_layers)):
             logger.info('Skipping %s due to missing additional layers.' % layer['name'])
-            results[layer['name']] = None
-            results_status[layer['name']] = 'SKIPPED (Missing additional layers)'
-            layers_tested = layers_tested + 1
+            results[layer['path']] = None
+            results_status[layer['path']] = 'SKIPPED (Missing additional layers)'
             continue
 
         logger.info('Getting initial bitbake variables ...')
@@ -228,33 +205,32 @@ def main():
                     raise RuntimeError(error)
         except RuntimeError as e:
             logger.info(str(e))
-            results[layer['name']] = None
-            results_status[layer['name']] = 'FAIL (Generating world signatures)'
-            layers_tested = layers_tested + 1
+            results[layer['path']] = None
+            results_status[layer['path']] = 'FAIL (Generating world signatures)'
             continue
         td['machines'] = args.machines
 
         if not add_layers(bblayersconf, [layer], logger):
             logger.info('Skipping %s ???.' % layer['name'])
-            results[layer['name']] = None
-            results_status[layer['name']] = 'SKIPPED (Unknown)'
-            layers_tested = layers_tested + 1
+            results[layer['path']] = None
+            results_status[layer['path']] = 'SKIPPED (Unknown)'
             continue
 
-        result = test_layer(td, layer, args.test_software_layer_signatures, args.run_tests)
-        results[layer['name']] = result
-        results_status[layer['name']] = 'PASS' if results[layer['name']].wasSuccessful() else 'FAIL'
-        layers_tested = layers_tested + 1
+        result = test_layer(td, layer, args.run_tests)
+        results[layer['path']] = result
+        results_status[layer['path']] = 'PASS' if results[layer['path']].wasSuccessful() else 'FAIL'
 
+    # Every layer gets a result, and only succeed if all of them passed.
+    # ret = 1 is used for initialization errors.
     ret = 0
-    if layers_tested:
-        logger.info('')
-        logger.info('Summary of results:')
-        logger.info('')
-        for layer_name in results_status:
-            logger.info('%s ... %s' % (layer_name, results_status[layer_name]))
-            if not results[layer_name] or not results[layer_name].wasSuccessful():
-                ret = 2 # ret = 1 used for initialization errors
+    logger.info('')
+    logger.info('Summary of results:')
+    logger.info('')
+    for layer in layers:
+        path = layer['path']
+        logger.info('%s ... %s' % (layer['name'], results_status[path]))
+        if not results[path] or not results[path].wasSuccessful():
+            ret = 2
 
     cleanup_bblayers(None, None)
 

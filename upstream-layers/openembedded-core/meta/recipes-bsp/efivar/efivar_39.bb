@@ -8,7 +8,6 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=6626bb1e20189cfa95f2c508ba286393"
 COMPATIBLE_HOST = "(i.86|x86_64|arm|aarch64|riscv64).*-linux"
 
 SRC_URI = "git://github.com/rhinstaller/efivar.git;branch=main;protocol=https;tag=${PV} \
-           file://0001-docs-do-not-build-efisecdb-manpage.patch \
            file://0002-efivarfs-backport-patch-to-update-file-variable-store-on-SetVariableRT.patch \
            file://0003-fix-march-issue-for-ppc64le.patch \
            "
@@ -17,6 +16,9 @@ SRCREV = "c47820c37ac26286559ec004de07d48d05f3308c"
 inherit pkgconfig
 
 export CCLD_FOR_BUILD = "${BUILD_CCLD}"
+
+# efisecdb.1 needs mandoc, which oe-core does not have
+EXTRA_OEMAKE += "MAN1TARGETS=efivar.1"
 
 do_compile() {
     oe_runmake ERRORS= HOST_CFLAGS="${BUILD_CFLAGS}" HOST_LDFLAGS="${BUILD_LDFLAGS}"
@@ -30,4 +32,4 @@ BBCLASSEXTEND = "native"
 
 RRECOMMENDS:${PN}:class-target = "kernel-module-efivarfs"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True

@@ -63,7 +63,7 @@ PACKAGECONFIG[manpages] = "--enable-manpages,--disable-manpages,python3-docutils
 SRC_URI = "${KERNELORG_MIRROR}/linux/bluetooth/bluez-${PV}.tar.xz \
            file://init \
            file://run-ptest \
-           file://0001-tests-add-a-target-for-building-tests-without-runnin.patch \
+           file://0001-avdtp-Fix-use-after-free-in-connection_lost.patch \
            "
 S = "${UNPACKDIR}/bluez-${PV}"
 
@@ -141,14 +141,14 @@ def get_noinst_tools_paths (d, bb, tools):
 FILES:${PN}-noinst-tools = "${@get_noinst_tools_paths(d, bb, d.getVar('NOINST_TOOLS'))}"
 
 RDEPENDS:${PN}-testtools += "python3-core python3-dbus"
-RDEPENDS:${PN}-testtools += "${@bb.utils.contains('GI_DATA_ENABLED', 'True', 'python3-pygobject', '', d)}"
+RDEPENDS:${PN}-testtools += "${@'python3-pygobject' if d.getBool('GI_DATA_ENABLED') else ''}"
 
 SYSTEMD_SERVICE:${PN} = "${@bb.utils.contains('PACKAGECONFIG', 'systemd', 'bluetooth.service', '', d)}"
 INITSCRIPT_PACKAGES = "${PN}"
 INITSCRIPT_NAME:${PN} = "bluetooth"
 
 do_compile_ptest() {
-	oe_runmake buildtests
+	oe_runmake $(makefile-getvar ${B}/Makefile TESTS)
 }
 
 do_install_ptest() {

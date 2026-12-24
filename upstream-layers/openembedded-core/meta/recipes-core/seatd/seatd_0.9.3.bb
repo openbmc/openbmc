@@ -44,6 +44,6 @@ GROUPADD_PARAM:${PN} = "-r seat"
 
 INITSCRIPT_NAME = "seatd"
 INITSCRIPT_PARAMS = "start 9 5 2 . stop 20 0 1 6 ."
-INHIBIT_UPDATERCD_BBCLASS = "${@oe.utils.conditional('VIRTUAL-RUNTIME_init_manager', 'systemd', '1', '', d)}"
+INHIBIT_UPDATERCD_BBCLASS = "${@oe.utils.conditional('VIRTUAL-RUNTIME_init_manager', 'systemd', 'True', 'False', d)}"
 
 SYSTEMD_SERVICE:${PN} = "seatd.service"

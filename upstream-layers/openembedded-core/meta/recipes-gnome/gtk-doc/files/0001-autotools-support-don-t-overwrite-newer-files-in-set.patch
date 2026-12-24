@@ -1,0 +1,47 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jaipaul Cheernam <jaipaul.cheernam@est.tech>
+Date: Tue, 1 Dec 2026 11:47:20 +0000
+Subject: [PATCH] autotools support: don't overwrite newer files in setup-build
+
+In out-of-tree builds, setup-build overwrites configure-generated files
+(e.g. version.xml) with older tarball copies, so make install rebuilds
+the docs again. Only copy when the destination is missing or older.
+
+Use test -nt rather than the cp -u suggested in the issue, as -u is
+GNU-only and not available on macOS and the BSDs.
+
+Closes https://gitlab.gnome.org/GNOME/gtk-doc/-/issues/43
+
+Upstream-Status: Submitted [https://gitlab.gnome.org/GNOME/gtk-doc/-/merge_requests/106]
+Signed-off-by: Jaipaul Cheernam <jaipaul.cheernam@est.tech>
+---
+ buildsystems/autotools/gtk-doc.make         | 2 ++
+ buildsystems/autotools/gtk-doc.no-xslt.make | 2 ++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/buildsystems/autotools/gtk-doc.make b/buildsystems/autotools/gtk-doc.make
+index fb2e7e2..a1eb7fb 100644
+--- a/buildsystems/autotools/gtk-doc.make
++++ b/buildsystems/autotools/gtk-doc.make
+@@ -112,6 +112,8 @@ setup-build.stamp:
+ 	      destdir=`dirname $(abs_builddir)/$$file`; \
+ 	      test -d "$$destdir" || mkdir -p "$$destdir"; \
+ 	      test -f $(abs_srcdir)/$$file && \
++	        { test ! -f $(abs_builddir)/$$file || \
++	          test $(abs_srcdir)/$$file -nt $(abs_builddir)/$$file; } && \
+ 	        cp -pf $(abs_srcdir)/$$file $(abs_builddir)/$$file || true; \
+ 	    done; \
+ 	  fi; \
+diff --git a/buildsystems/autotools/gtk-doc.no-xslt.make b/buildsystems/autotools/gtk-doc.no-xslt.make
+index 5a4b895..18dad69 100644
+--- a/buildsystems/autotools/gtk-doc.no-xslt.make
++++ b/buildsystems/autotools/gtk-doc.no-xslt.make
+@@ -112,6 +112,8 @@ setup-build.stamp:
+ 	      destdir=`dirname $(abs_builddir)/$$file`; \
+ 	      test -d "$$destdir" || mkdir -p "$$destdir"; \
+ 	      test -f $(abs_srcdir)/$$file && \
++	        { test ! -f $(abs_builddir)/$$file || \
++	          test $(abs_srcdir)/$$file -nt $(abs_builddir)/$$file; } && \
+ 	        cp -pf $(abs_srcdir)/$$file $(abs_builddir)/$$file || true; \
+ 	    done; \
+ 	  fi; \

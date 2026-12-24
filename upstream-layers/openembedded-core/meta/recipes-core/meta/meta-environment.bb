@@ -1,7 +1,7 @@
 SUMMARY = "Package of environment files for SDK"
 LICENSE = "MIT"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 MODIFYTOS = "0"
 

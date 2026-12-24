@@ -1,0 +1,41 @@
+From 9b8dab93661798cba9f6a25e2779efd5e8fe2e95 Mon Sep 17 00:00:00 2001
+From: Chris Mayo <aklhfex@gmail.com>
+Date: Mon, 23 Nov 2026 19:24:25 +0000
+Subject: [PATCH] gstsink: Fix building for Wayland only
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+gtk/media/gtkgstsink.c: In function ‘gtk_gst_sink_initialize_gl’:
+gtk/media/gtkgstsink.c:895:25: error: implicit declaration of function ‘gst_gl_display_egl_from_gl_display’; did you mean ‘gst_gl_display_filter_gl_api’? [-Wimplicit-function-declaration]
+  895 |           display_ptr = gst_gl_display_egl_from_gl_display (self->gst_display);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                         gst_gl_display_filter_gl_api
+
+Fixes:
+d4fa0b3ba61c ("gstreamer: mark EGL display as foreign", 2026-10-22)
+
+Part-of: <https://gitlab.gnome.org/GNOME/gtk/-/merge_requests/10772>
+
+Upstream-Status: Backport [https://gitlab.gnome.org/GNOME/gtk/-/commit/9b8dab93661798cba9f6a25e2779efd5e8fe2e95]
+Signed-off-by: Jaipaul Cheernam <jaipaul.cheernam@est.tech>
+---
+ gtk/media/gtkgstsink.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/gtk/media/gtkgstsink.c b/gtk/media/gtkgstsink.c
+index 22ca97d702c..973dac393db 100644
+--- a/gtk/media/gtkgstsink.c
++++ b/gtk/media/gtkgstsink.c
+@@ -45,7 +45,7 @@
+ #include <gst/d3d12/gstd3d12.h>
+ #endif
+ 
+-#if GST_GL_HAVE_PLATFORM_EGL && (GST_GL_HAVE_WINDOW_WIN32 || GST_GL_HAVE_WINDOW_X11)
++#if GST_GL_HAVE_PLATFORM_EGL && (GST_GL_HAVE_WINDOW_WAYLAND || GST_GL_HAVE_WINDOW_WIN32 || GST_GL_HAVE_WINDOW_X11)
+ #include <gst/gl/egl/gstgldisplay_egl.h>
+ #endif
+ 
+-- 
+GitLab
+

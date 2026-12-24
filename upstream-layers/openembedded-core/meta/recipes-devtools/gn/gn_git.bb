@@ -4,14 +4,14 @@ LICENSE = "BSD-3-Clause"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=0fca02217a5d49a14dfe2d11837bb34d"
 
 DEPENDS += "ninja-native"
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 SRC_URI = "git://gn.googlesource.com/gn;protocol=https;branch=main \
 "
-SRCREV = "cfcd774b98f3433e18b722f9a7ff06119825b8eb"
+SRCREV = "7a47910abe409c182157155f733ce531710787b0"
 PV = "0+git"
 
-BB_GIT_SHALLOW = ""
+BB_GIT_SHALLOW = False
 
 B = "${WORKDIR}/build"
 
@@ -27,6 +27,7 @@ def gn_platform(variable, d):
 
 do_configure[cleandirs] += "${B}"
 do_configure() {
+    export LD="${CXX}"
     python3 ${S}/build/gen.py \
         --platform=${@gn_platform("TARGET_OS", d)} \
         --out-path=${B} \
@@ -50,5 +51,3 @@ do_install() {
 BBCLASSEXTEND = "native"
 
 COMPATIBLE_HOST = "^(?!riscv32).*"
-
-CFLAGS:append:toolchain-gcc = " -Wno-error=maybe-uninitialized"

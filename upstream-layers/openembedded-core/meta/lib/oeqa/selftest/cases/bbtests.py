@@ -7,6 +7,7 @@
 import os
 import re
 
+import bb.utils
 import oeqa.utils.ftools as ftools
 from oeqa.utils.commands import runCmd, bitbake, get_bb_var, get_bb_vars
 
@@ -130,6 +131,21 @@ class BitbakeTests(OESelftestTestCase):
         self.assertTrue('Task dependencies saved to \'task-depends.dot\'' in result.output, msg = "No task dependency \"task-depends.dot\" file was generated for the given task target. bitbake output: %s" % result.output)
         self.assertIn(recipe, ftools.read_file(os.path.join(self.builddir, 'task-depends.dot')))
 
+    def test_deploy_image_version_suffix_sde(self):
+        self.write_recipeinc('emptytest', '''
+inherit deploy image-artifact-names
+IMAGE_VERSION_SUFFIX = "-${DATETIME}"
+SOURCE_DATE_EPOCH = "1234567890"
+''')
+
+        # Commit 0e2fbdb32bae ("image-artifact-names: Use SOURCE_DATE_EPOCH when
+        # making reproducible builds for deploy") intended "-${DATETIME}" to use
+        # SOURCE_DATE_EPOCH for recipes inheriting deploy.
+        self.assertEqual(get_bb_var('IMAGE_VERSION_SUFFIX', 'emptytest'), '-20090213233130')
+
+        self.append_recipeinc('emptytest', 'IMAGE_VERSION_SUFFIX = "-custom"')
+        self.assertEqual(get_bb_var('IMAGE_VERSION_SUFFIX', 'emptytest'), '-custom')
+
     def test_image_manifest(self):
         bitbake('core-image-minimal')
         bb_vars = get_bb_vars(["DEPLOY_DIR_IMAGE", "IMAGE_LINK_NAME"], "core-image-minimal")
@@ -181,6 +197,17 @@ SSTATE_DIR = \"${TOPDIR}/download-selftest\"
     def test_just_parse(self):
         result = runCmd('bitbake -p')
         self.assertEqual(0, result.status, "errors encountered when parsing recipes. %s" % result.output)
+
+    def test_restrictive_umask(self):
+        # Tasks run with BB_DEFAULT_UMASK, so the user's umask must not matter.
+        # Stop a running server so that a new one inherits the umask.
+        runCmd('bitbake -m')
+        self.addCleanup(runCmd, 'bitbake -m')
+        with bb.utils.umask(0o077):
+            bitbake('selftest-hello -c cleansstate')
+            bitbake('selftest-hello -c compile')
+        binary = os.path.join(get_bb_var('B', 'selftest-hello'), 'helloworld')
+        self.assertEqual(os.stat(binary).st_mode & 0o777, 0o755)
 
     def test_version(self):
         result = runCmd('bitbake -s | grep wget')
@@ -375,7 +402,7 @@ require conf/distro/include/no-gplv3.inc
         self.write_config('PV:pn-gitunpackoffline:append = "+${UNDEFVAL}"')
         result = bitbake('{}'.format(recipe_name), ignore_status=True)
         self.assertGreater(result.status, 0, "Build should have failed if ${ is in the path")
-        self.assertTrue(re.search("ERROR: Directory name /.* contains unexpanded bitbake variable. This may cause build failures and WORKDIR polution",
+        self.assertTrue(re.search("ERROR: Directory name /.* contains unexpanded bitbake variable. This may cause build failures and WORKDIR pollution",
                                   result.output), msg = "mkdirhier with unexpanded variable should have failed: %s" % result.output)
 
     def test_bb_env_bb_getvar_equality(self):

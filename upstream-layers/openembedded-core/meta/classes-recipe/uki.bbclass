@@ -80,8 +80,12 @@ UKI_CONFIG_FILE ?= "${UNPACKDIR}/uki.conf"
 UKI_FILENAME ?= "uki.efi"
 UKI_KERNEL_FILENAME ?= "${KERNEL_IMAGETYPE}"
 UKI_CMDLINE ?= "rootwait root=LABEL=root"
+UKI_OS_RELEASE ?= "${RECIPE_SYSROOT}${prefix}/lib/os-release"
 KERNEL_DEVICETREE ??= ""
 UKI_DEVICETREE ?= "${KERNEL_DEVICETREE}"
+# .hwids directory, empty for none. systemd's tables (only aa64 for now):
+# ${STAGING_LIBDIR_NATIVE}/systemd/boot/hwids/${EFI_ARCH}
+UKI_HWIDS ?= ""
 # secure boot keys and cert, needs sbsign-tools-native (meta-secure-core)
 #UKI_SB_KEY ?= ""
 #UKI_SB_CERT ?= ""
@@ -151,16 +155,25 @@ python do_uki() {
     if cmdline:
         ukify_cmd += " --cmdline='%s'" % (cmdline)
 
-    # dtb
-    uki_devicetree = d.getVar('UKI_DEVICETREE')
-    if uki_devicetree:
-        for dtb in uki_devicetree.split():
-            # DTBs are without sub-directories in deploy_dir
-            dtb_name = os.path.basename(dtb)
-            dtb_path = "%s/%s" % (deploy_dir_image, dtb_name)
-            if not os.path.exists(dtb_path):
-                bb.fatal(f"ERROR: cannot find {dtb_path}.")
-            ukify_cmd += " --devicetree %s" % (dtb_path)
+    # dtb, overlays cannot be used as the base devicetree. With several dtbs,
+    # systemd-stub picks the first one matching the firmware's "compatible".
+    uki_devicetree = [dtb for dtb in (d.getVar('UKI_DEVICETREE') or "").split()
+                      if not dtb.endswith('.dtbo')]
+    dtb_option = "--devicetree" if len(uki_devicetree) == 1 else "--devicetree-auto"
+    for dtb in uki_devicetree:
+        # DTBs are without sub-directories in deploy_dir
+        dtb_name = os.path.basename(dtb)
+        dtb_path = "%s/%s" % (deploy_dir_image, dtb_name)
+        if not os.path.exists(dtb_path):
+            bb.fatal(f"ERROR: cannot find {dtb_path}.")
+        ukify_cmd += " %s %s" % (dtb_option, dtb_path)
+
+    # hwids, always set as ukify otherwise takes the build host's. This
+    # overrides HWIDs= in UKI_CONFIG_FILE and --hwids in UKIFY_CMD.
+    hwids = (d.getVar('UKI_HWIDS') or "").strip()
+    if hwids and not os.path.isdir(hwids):
+        bb.fatal(f"ERROR: cannot find UKI_HWIDS directory {hwids}.")
+    ukify_cmd += " --hwids='%s'" % (hwids)
 
     # custom config for ukify
     if os.path.exists(d.getVar('UKI_CONFIG_FILE')):
@@ -171,8 +184,10 @@ python do_uki() {
         (d.getVar("RECIPE_SYSROOT_NATIVE"), d.getVar("prefix"))
 
     # version
-    ukify_cmd += " --os-release=@%s%s/lib/os-release" % \
-        (d.getVar("RECIPE_SYSROOT"), d.getVar("prefix"))
+    os_release = d.getVar('UKI_OS_RELEASE')
+    if not os_release or not os.path.exists(os_release):
+        bb.fatal("ERROR: cannot find os-release %s" % (os_release))
+    ukify_cmd += " --os-release=@%s" % (os_release)
 
     # TODO: tpm2 measure for secure boot, depends on systemd-native and TPM tooling
     # needed in systemd > 254 to fulfill ConditionSecurity=measured-uki

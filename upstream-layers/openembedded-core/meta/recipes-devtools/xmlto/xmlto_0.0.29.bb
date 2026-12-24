@@ -11,7 +11,7 @@ SRC_URI = "git://codeberg.org/xmlto/xmlto.git;protocol=https;branch=master;tag=$
 
 inherit autotools
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 DEPENDS = "libxml2-native libxslt-native flex-native docbook-xml-dtd4-native docbook-xsl-stylesheets-native"
 

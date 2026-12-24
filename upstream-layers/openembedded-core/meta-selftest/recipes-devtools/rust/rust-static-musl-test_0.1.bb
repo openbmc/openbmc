@@ -17,4 +17,4 @@ inherit cargo
 
 COMPATIBLE_HOST = ".*-musl.*"
 
-SSTATE_SKIP_CREATION = "1"
+SSTATE_SKIP_CREATION = True

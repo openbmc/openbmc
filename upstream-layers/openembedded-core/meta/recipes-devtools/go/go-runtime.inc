@@ -62,7 +62,7 @@ do_install() {
 
 }
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 FILES:${PN} = "${libdir}/go/pkg/${TARGET_GOTUPLE}_dynlink/*${SOLIBSDEV}"
 FILES:${PN}-dev = "${libdir}/go/src ${libdir}/go/pkg/include \
                    ${libdir}/go/pkg/${TARGET_GOTUPLE}_dynlink/*.shlibname \
@@ -87,8 +87,8 @@ FILES:${PN}-staticdev = "${libdir}/go/pkg/${TARGET_GOTUPLE}"
 # runtime are also required in -dev.
 INSANE_SKIP:${PN}-dev = "staticdev file-rdeps arch"
 
-INHIBIT_PACKAGE_STRIP = "1"
-INHIBIT_PACKAGE_DEBUG_SPLIT = "1"
-INHIBIT_SYSROOT_STRIP = "1"
+INHIBIT_PACKAGE_STRIP = True
+INHIBIT_PACKAGE_DEBUG_SPLIT = True
+INHIBIT_SYSROOT_STRIP = True
 
 BBCLASSEXTEND = "nativesdk"

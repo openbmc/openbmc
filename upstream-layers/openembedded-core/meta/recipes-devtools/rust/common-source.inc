@@ -9,7 +9,7 @@
 do_fetch() {
         :
 }
-do_fetch[noexec] = "1"
+do_fetch[noexec] = True
 deltask do_unpack
 deltask do_patch
 

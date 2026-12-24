@@ -24,7 +24,7 @@ class Registry(oe.classutils.ClassRegistry):
     command = None
 
     def __init__(cls, name, bases, attrs):
-        super(Registry, cls).__init__(name.lower(), bases, attrs)
+        super().__init__(name.lower(), bases, attrs)
 
     @property
     def implemented(cls):
@@ -245,13 +245,13 @@ def spawn(name, sh_cmd, title=None, env=None, d=None):
     try:
         sh_cmd = bb.utils.which(os.getenv('PATH'), "oe-gnome-terminal-phonehome") + " " + pidfile + " " + sh_cmd
         pipe = terminal(sh_cmd, title, env, d)
+        start_time = time.time()
         output = pipe.communicate()[0]
         if output:
             output = output.decode("utf-8")
         if pipe.returncode != 0:
             raise ExecutionError(sh_cmd, pipe.returncode, output)
 
-        start_time = time.time()
         while os.stat(pidfile).st_size <= 0:
             time.sleep(0.01)
             continue

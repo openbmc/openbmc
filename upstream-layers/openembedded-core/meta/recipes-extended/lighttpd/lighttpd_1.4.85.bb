@@ -10,7 +10,7 @@ SECTION = "net"
 RDEPENDS:${PN} = "lighttpd-module-dirlisting"
 RRECOMMENDS:${PN} = "lighttpd-module-accesslog"
 
-SRC_URI = "http://download.lighttpd.net/lighttpd/releases-1.4.x/lighttpd-${PV}.tar.xz \
+SRC_URI = "https://download.lighttpd.net/lighttpd/releases-1.4.x/lighttpd-${PV}.tar.xz \
            file://index.html.lighttpd \
            file://lighttpd.conf \
            file://lighttpd \

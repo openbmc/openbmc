@@ -8,7 +8,6 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=b234ee4d69f5fce4486a80fdaf4a4263 \
 
 SRC_URI = "${KERNELORG_MIRROR}/software/network/ethtool/ethtool-${PV}.tar.gz \
            file://run-ptest \
-           file://avoid_parallel_tests.patch \
            "
 
 SRC_URI[sha256sum] = "b2f2f1e94c3b6e35715d969185a0208d411586d88f49ccbad740063e51720f94"
@@ -17,7 +16,7 @@ UPSTREAM_CHECK_URI = "https://www.kernel.org/pub/software/network/ethtool/"
 
 inherit autotools ptest bash-completion pkgconfig
 
-RDEPENDS:${PN}-ptest += "make bash"
+RDEPENDS:${PN}-ptest += "bash"
 
 PACKAGECONFIG ?= "netlink pretty-dump"
 PACKAGECONFIG[netlink] = "--enable-netlink,--disable-netlink,libmnl,"
@@ -26,15 +25,14 @@ PACKAGECONFIG[pretty-dump] = "--enable-pretty-dump,--disable-pretty-dump"
 FILES:${PN} += "${datadir}/metainfo/org.kernel.software.network.ethtool.metainfo.xml"
 
 do_compile_ptest() {
-   oe_runmake buildtest-TESTS
+   # Build the test programs without running them
+   oe_runmake check TESTS=
 }
 
 do_install_ptest () {
-   cp ${B}/Makefile                 ${D}${PTEST_PATH}
    install ${B}/test-cmdline        ${D}${PTEST_PATH}
    if ${@bb.utils.contains('PACKAGECONFIG', 'netlink', 'false', 'true', d)}; then
        install ${B}/test-features       ${D}${PTEST_PATH}
    fi
    install ${B}/ethtool             ${D}${PTEST_PATH}/ethtool
-   sed -i 's/^Makefile/_Makefile/'  ${D}${PTEST_PATH}/Makefile
 }

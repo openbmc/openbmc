@@ -1,4 +1,4 @@
-INHIBIT_SYSROOT_STRIP = "1"
+INHIBIT_SYSROOT_STRIP = True
 
 PACKAGES = "${PN}-dbg sln nscd ldconfig ldd ldso tzcode glibc-thread-db ${PN}-pic libmemusage malloc-debug libnss-db ${PN}-pcprofile libsotruss ${PN} ${PN}-utils glibc-extra-nss ${PN}-dev ${PN}-staticdev ${PN}-doc ${PN}-src"
 
@@ -271,7 +271,7 @@ stash_locale_package_cleanup() {
 }
 
 python populate_packages:prepend () {
-    if d.getVar('DEBIAN_NAMES'):
+    if bb.utils.to_boolean(d.getVar('DEBIAN_NAMES'), False):
         pkgs = d.getVar('PACKAGES').split()
         bpn = d.getVar('BPN')
         prefix = d.getVar('MLPREFIX') or ""
@@ -300,7 +300,7 @@ pkg_postinst:nscd () {
 }
 
 # Avoid loop dependencies between /bin/sh and libc.so.6
-SKIP_LDCONFIG_POSTINST_FRAGMENT:${PN} = "1"
+SKIP_LDCONFIG_POSTINST_FRAGMENT:${PN} = True
 do_package[vardeps] += "SKIP_LDCONFIG_POSTINST_FRAGMENT:${PN}"
 
 CONFFILES:nscd = "${sysconfdir}/nscd.conf"

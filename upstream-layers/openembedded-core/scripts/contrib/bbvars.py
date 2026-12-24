@@ -114,7 +114,7 @@ def main():
         def bbvars_update(data):
             if prog.match(data):
                 bbvars.add(data)
-            if tinfoil.config_data.getVarFlag(data, 'python'):
+            if tinfoil.config_data.getBoolFlag(data, 'func') and tinfoil.config_data.getBoolFlag(data, 'python'):
                 try:
                     parser.parse_python(tinfoil.config_data.getVar(data))
                 except bb.data_smart.ExpansionError:

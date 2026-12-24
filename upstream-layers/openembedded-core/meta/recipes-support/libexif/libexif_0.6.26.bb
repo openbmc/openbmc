@@ -8,7 +8,6 @@ LICENSE = "LGPL-2.1-only"
 LIC_FILES_CHKSUM = "file://COPYING;md5=243b725d71bb5df4a1e5920b344b86ad"
 
 SRC_URI = "${GITHUB_BASE_URI}/download/v${PV}/libexif-${PV}.tar.xz \
-           file://0001-Add-serial-tests-config-needed-by-ptest.patch \
            file://run-ptest \
            "
 
@@ -19,7 +18,7 @@ inherit autotools gettext github-releases ptest
 EXTRA_OECONF += "--disable-docs"
 
 do_compile_ptest() {
-    oe_runmake -C test buildtest-TESTS
+    oe_runmake -C test $(makefile-getvar ${B}/test/Makefile check_PROGRAMS)
 }
 
 do_install_ptest() {

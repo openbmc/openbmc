@@ -1,4 +1,4 @@
-From ad530868e37f09e9236c085d25a834304750704b Mon Sep 17 00:00:00 2001
+From c85bc74fe93abff176376d149f171ddc2ea0d98c Mon Sep 17 00:00:00 2001
 From: Changqing Li <changqing.li@windriver.com>
 Date: Thu, 7 May 2020 17:40:58 +0800
 Subject: [PATCH] lib/transaction.cc: fix file conflicts for MIPS64 N32
@@ -36,7 +36,7 @@ Signed-off-by: Sumanth Gavini <sumanth.gavini@windriver.com>
  1 file changed, 12 insertions(+), 1 deletion(-)
 
 diff --git a/lib/transaction.cc b/lib/transaction.cc
-index de7cdabb2..697268733 100644
+index 4d8ba53af..edb2e3c23 100644
 --- a/lib/transaction.cc
 +++ b/lib/transaction.cc
 @@ -375,7 +375,18 @@ static int handleColorConflict(rpmts ts,

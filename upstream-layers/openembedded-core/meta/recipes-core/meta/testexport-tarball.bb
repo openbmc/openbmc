@@ -24,7 +24,7 @@ SDK_TITLE = "Testexport tools"
 
 RDEPENDS = "${TOOLCHAIN_HOST_TASK}"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 inherit populate_sdk
 inherit toolchain-scripts-base
@@ -66,4 +66,4 @@ create_sdk_files:append () {
 TOOLCHAIN_NEED_CONFIGSITE_CACHE = ""
 
 # The recipe doesn't need any default deps
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True

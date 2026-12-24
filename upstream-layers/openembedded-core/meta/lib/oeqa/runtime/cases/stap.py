@@ -21,7 +21,7 @@ class StapTest(OERuntimeTestCase):
         parallel_make = "-j %d" % (pmv) if pmv else ""
 
         try:
-            cmd = 'make %s -C /usr/src/kernel scripts prepare' % (parallel_make)
+            cmd = 'make %s -C /usr/src/kernel modules_prepare' % (parallel_make)
             status, output = self.target.run(cmd, 900)
             self.assertEqual(status, 0, msg='\n'.join([cmd, output]))
 

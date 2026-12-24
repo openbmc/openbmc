@@ -7,7 +7,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=a64dc8efc3c40d0502ad372f810700e4"
 
 DEPENDS = "boost log4cplus openssl"
 
-SRC_URI = "http://ftp.isc.org/isc/kea/${PV}/${BP}.tar.xz \
+SRC_URI = "https://ftp.isc.org/isc/kea/${PV}/${BP}.tar.xz \
            file://kea-dhcp4.service \
            file://kea-dhcp6.service \
            file://kea-dhcp-ddns.service \
@@ -22,7 +22,7 @@ SRC_URI = "http://ftp.isc.org/isc/kea/${PV}/${BP}.tar.xz \
            "
 SRC_URI[sha256sum] = "3478220be62b3aa361a2c7f97d5d2989b934f7864e82d4bd17056e1e208b9735"
 
-inherit meson pkgconfig systemd update-rc.d upstream-version-is-even python3-dir
+inherit meson pkgconfig systemd update-rc.d upstream-version-is-even python3-dir useradd
 
 EXTRA_OEMESON += "-Dcrypto=openssl -Drunstatedir=${runtimedir} -Dkrb5=disabled -Dnetconf=disabled"
 
@@ -31,6 +31,11 @@ INITSCRIPT_PARAMS = "defaults 30"
 
 SYSTEMD_SERVICE:${PN} = "kea-dhcp4.service kea-dhcp6.service kea-dhcp-ddns.service"
 SYSTEMD_AUTO_ENABLE = "disable"
+
+# The systemd services and sysvinit scripts run the daemons as this
+# unprivileged user
+USERADD_PACKAGES = "${PN}"
+USERADD_PARAM:${PN} = "--system --home-dir ${localstatedir}/lib/kea --no-create-home --shell /bin/false --user-group kea"
 
 DEBUG_OPTIMIZATION:remove:mips = " -Og"
 DEBUG_OPTIMIZATION:append:mips = " -O"
@@ -77,6 +82,12 @@ do_install:append() {
             ${D}${systemd_system_unitdir}/kea-dhcp*service
     fi
 
+    # The daemons run as kea and the config-write control command rewrites
+    # the config file, or writes a new one, in ${sysconfdir}/kea
+    chown root:kea ${D}${sysconfdir}/kea ${D}${sysconfdir}/kea/*.conf
+    chmod 0770 ${D}${sysconfdir}/kea
+    chmod 0660 ${D}${sysconfdir}/kea/*.conf
+
     sed -i -e "s:${B}:@abs_top_builddir_placeholder@:g" \
            -e "s:${S}:@abs_top_srcdir_placeholder@:g" \
            ${D}${sbindir}/kea-admin
@@ -95,8 +106,12 @@ CONFFILES:${PN} = "${sysconfdir}/kea/kea-ctrl-agent.conf \
                    ${sysconfdir}/kea/kea-dhcp6.conf \
                   "
 
+# The sysvinit scripts use setpriv to drop privileges
+RDEPENDS:${PN} += "${@bb.utils.contains('DISTRO_FEATURES', 'sysvinit', 'util-linux-setpriv', '', d)}"
+
+# kea-shell is a Python script importing the modules in this package
 PACKAGES =+ "${PN}-python"
-FILES:${PN}-python = "${PYTHON_SITEPACKAGES_DIR}"
+FILES:${PN}-python = "${PYTHON_SITEPACKAGES_DIR} ${sbindir}/kea-shell"
 RDEPENDS:${PN}-python = "python3"
 
 FILES:${PN} += "${libdir}/hooks/*.so"

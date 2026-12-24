@@ -19,7 +19,7 @@ CVE_PRODUCT = "libatomic_ops"
 
 S = "${UNPACKDIR}/libatomic_ops-${PV}"
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 inherit autotools pkgconfig github-releases ptest
 

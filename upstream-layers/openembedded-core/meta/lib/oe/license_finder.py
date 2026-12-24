@@ -55,7 +55,8 @@ def _crunch_known_licenses(d):
             md5sums[md5value] = fn
             # Also hash a "crunched" version
             md5value = _crunch_license(path)
-            md5sums[md5value] = fn
+            if md5value:
+                md5sums[md5value] = fn
 
     return md5sums
 
@@ -114,6 +115,11 @@ def _crunch_license(licfile):
             line = line.replace("{", "[").replace("}", "]")
             if line:
                 lictext.append(line)
+
+    # Only titles, copyright lines or URLs: there is no license text to
+    # compare, and an empty text would match every other empty text
+    if not lictext:
+        return None
 
     m = hashlib.md5()
     try:

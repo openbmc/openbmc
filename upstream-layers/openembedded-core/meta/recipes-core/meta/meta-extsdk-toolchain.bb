@@ -18,7 +18,7 @@ do_locked_sigs[sstate-inputdirs] = "${LOCKED_SIGS_INDIR}"
 do_locked_sigs[sstate-outputdirs] = "${STAGING_DIR}/${PACKAGE_ARCH}/${PN}/locked-sigs"
 # If a taskhash changes we need to use the latest hash changes. With unihash we may not rebuild.
 # eSDK which uses this is nostamp anyway
-do_locked_sigs[nostamp] = "1"
+do_locked_sigs[nostamp] = True
 
 python do_locked_sigs() {
     import oe.copy_buildsystem

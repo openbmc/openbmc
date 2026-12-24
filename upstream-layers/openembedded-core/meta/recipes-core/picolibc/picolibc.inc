@@ -7,12 +7,13 @@ SECTION = "libs"
 # are GPLv2 and GeneratePicolibcCrossFile.sh is AGPL3 but not part of the artifacts.
 LICENSE = "BSD-2-Clause AND BSD-3-Clause"
 LIC_FILES_CHKSUM = " \
-		file://COPYING.picolibc;md5=e44132dded508048efb22b15ccd40d7d \
+		file://COPYING.picolibc;md5=3e890b5a298befbadf25f805ad23f341 \
 		"
 
-BASEVER = "1.8.11"
+BASEVER = "1.8.12"
 PV = "${BASEVER}+git"
 SRC_URI = "git://github.com/picolibc/picolibc.git;protocol=https;branch=main"
-SRCREV = "f7edb0869e64b9d687f46961adeef7154921fe92"
+SRCREV = "2ae376c6cdf4fef90ca2388ecf7a07457fa63cff"
+UPSTREAM_CHECK_GITTAGREGEX = "^(?P<pver>\d+(\.\d+)+)$"
 
 B = "${WORKDIR}/build"

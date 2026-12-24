@@ -4,4 +4,4 @@ include test_recipe.inc
 # is successful since test_recipe.inc has not yet been modified.
 LICENSE = ""
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

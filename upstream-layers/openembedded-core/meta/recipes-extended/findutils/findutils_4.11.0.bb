@@ -13,7 +13,7 @@ PACKAGECONFIG[selinux] = "--with-selinux,--without-selinux,libselinux"
 EXTRA_OECONF += "ac_cv_path_SORT=${bindir}/sort"
 
 # need od from coreutils for -t option
-RDEPENDS:${PN}-ptest += "bash sed grep coreutils"
+RDEPENDS:${PN}-ptest += "sed grep coreutils"
 
 do_install:append() {
 	rmdir ${D}${localstatedir}

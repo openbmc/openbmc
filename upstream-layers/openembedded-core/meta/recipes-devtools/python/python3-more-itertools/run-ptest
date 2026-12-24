@@ -1,5 +1,7 @@
 #!/bin/sh
 
 # test_concurrent_consumers is a 100-thread stress test that times out under
-# qemu TCG emulation (~1700s on riscv), skip it
-pytest --automake -k 'not test_concurrent_consumers'
+# qemu TCG emulation (~1700s on riscv), skip it.
+# test_primes has a very long duration as well (~172s vs next closest
+# test_roundtrip at ~12s on a 12-core Ryzen 7900), so disable it
+pytest --automake -k 'not test_concurrent_consumers and not test_primes'

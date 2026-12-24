@@ -268,6 +268,28 @@ def filedeprunner(pkg, pkgfiles, rpmdeps, pkgdest):
     return (pkg, provides, requires)
 
 
+# The perl_* helpers were written with the help of an AI tool (Claude Code).
+def perl_generator(d, script, files, env=None):
+    """
+    Run perl.prov or perl.req (perl-generators-native) over files and return
+    the dependency names reported, without versions.
+    """
+    script = os.path.join(d.getVar("STAGING_LIBDIR_NATIVE"), "rpm", script)
+    deps = []
+    for i in range(0, len(files), 500):
+        output = subprocess.check_output([script] + files[i:i + 500], text=True, env=env)
+        deps += [line.split(" ", 1)[0] for line in output.splitlines()]
+    return deps
+
+def perl_requires(d, files, env=None):
+    """
+    Return the perl(Module::Name) requirements of files. Same filtering as
+    filedeprunner(), plus perl version requirements and Win32 modules.
+    """
+    return set(dep for dep in perl_generator(d, "perl.req", files, env)
+               if dep.startswith("perl(") and not dep.endswith(".pl)")
+               and not dep.startswith(("perl(:", "perl(VMS::", "perl(Mac::", "perl(Win32")))
+
 def read_shlib_providers(d):
     import re
 
@@ -1107,8 +1129,8 @@ def process_split_and_strip_files(d):
     libdir = os.path.abspath(dvar + os.sep + d.getVar("libdir"))
     baselibdir = os.path.abspath(dvar + os.sep + d.getVar("base_libdir"))
     skipfiles = (d.getVar("INHIBIT_PACKAGE_STRIP_FILES") or "").split()
-    if (d.getVar('INHIBIT_PACKAGE_STRIP') != '1' or \
-            d.getVar('INHIBIT_PACKAGE_DEBUG_SPLIT') != '1'):
+    if (not bb.utils.to_boolean(d.getVar('INHIBIT_PACKAGE_STRIP')) or \
+            not d.getBool('INHIBIT_PACKAGE_DEBUG_SPLIT')):
         checkelf = {}
         checkelflinks = {}
         checkstatic = {}
@@ -1239,11 +1261,11 @@ def process_split_and_strip_files(d):
     #
     # First lets process debug splitting
     #
-    if (d.getVar('INHIBIT_PACKAGE_DEBUG_SPLIT') != '1'):
+    if (not d.getBool('INHIBIT_PACKAGE_DEBUG_SPLIT')):
         results = oe.utils.multiprocess_launch(splitdebuginfo, list(elffiles), d, extraargs=(dvar, dv, d))
 
         if dv["srcdir"] and not hostos.startswith("mingw"):
-            if (d.getVar('PACKAGE_DEBUG_STATIC_SPLIT') == '1'):
+            if bb.utils.to_boolean(d.getVar('PACKAGE_DEBUG_STATIC_SPLIT')):
                 results.extend(oe.utils.multiprocess_launch(splitstaticdebuginfo, staticlibs, d, extraargs=(dvar, dv, d)))
             else:
                 results.extend((file, source_info(file, d)) for file in staticlibs)
@@ -1271,7 +1293,7 @@ def process_split_and_strip_files(d):
                     if not os.access(fpath, os.R_OK):
                         #bb.note("Link %s -> %s" % (fpath, ftarget))
                         os.link(ftarget, fpath)
-                elif (d.getVar('PACKAGE_DEBUG_STATIC_SPLIT') == '1'):
+                elif bb.utils.to_boolean(d.getVar('PACKAGE_DEBUG_STATIC_SPLIT')):
                     deststatic = dv["staticlibdir"] + os.path.dirname(src) + dv["staticdir"] + "/" + os.path.basename(file) + dv["staticappend"]
                     fpath = dvar + deststatic
                     ftarget = dvar + dv["staticlibdir"] + os.path.dirname(target) + dv["staticdir"] + "/" + os.path.basename(target) + dv["staticappend"]
@@ -1324,14 +1346,14 @@ def process_split_and_strip_files(d):
     #
     # Now lets go back over things and strip them
     #
-    if (d.getVar('INHIBIT_PACKAGE_STRIP') != '1'):
+    if not bb.utils.to_boolean(d.getVar('INHIBIT_PACKAGE_STRIP')):
         strip = d.getVar("STRIP")
         sfiles = []
         for file in elffiles:
             elf_file = int(elffiles[file])
             #bb.note("Strip %s" % file)
             sfiles.append((file, elf_file, strip))
-        if (d.getVar('PACKAGE_STRIP_STATIC') == '1' or d.getVar('PACKAGE_DEBUG_STATIC_SPLIT') == '1'):
+        if bb.utils.to_boolean(d.getVar('PACKAGE_STRIP_STATIC')) or bb.utils.to_boolean(d.getVar('PACKAGE_DEBUG_STATIC_SPLIT')):
             for f in staticlibs:
                 sfiles.append((f, 16, strip))
 
@@ -1360,7 +1382,7 @@ def populate_packages(d):
     bb.utils.mkdirhier(outdir)
     os.chdir(dvar)
 
-    autodebug = not (d.getVar("NOAUTOPACKAGEDEBUG") or False)
+    autodebug = not bb.utils.to_boolean(d.getVar("NOAUTOPACKAGEDEBUG"), False)
 
     split_source_package = (d.getVar('PACKAGE_DEBUG_SPLIT_STYLE') == 'debug-with-srcpkg')
 
@@ -1614,7 +1636,7 @@ def process_filedeps(pkgfiles, d):
 def process_shlibs(pkgfiles, d):
     cpath = oe.cachedpath.CachedPath()
 
-    exclude_shlibs = d.getVar('EXCLUDE_FROM_SHLIBS', False)
+    exclude_shlibs = bb.utils.to_boolean(d.getVar('EXCLUDE_FROM_SHLIBS', False), False)
     if exclude_shlibs:
         bb.note("not generating shlibs")
         return
@@ -1806,7 +1828,7 @@ def process_shlibs(pkgfiles, d):
                         shlib_provider[s[0]] = {}
                     shlib_provider[s[0]][s[1]] = (pkg, pkgver)
         if needs_ldconfig and \
-                not bb.utils.to_boolean(d.getVar('SKIP_LDCONFIG_POSTINST_FRAGMENT:%s' % pkg)):
+                not d.getBool('SKIP_LDCONFIG_POSTINST_FRAGMENT:%s' % pkg):
             bb.debug(1, 'adding ldconfig call to postinst for %s' % pkg)
             postinst = d.getVar('pkg_postinst:%s' % pkg)
             if not postinst:
@@ -2082,7 +2104,7 @@ def process_depchains(pkgfiles, d):
 
     for suffix in pkgs:
         for pkg in pkgs[suffix]:
-            if d.getVarFlag('RRECOMMENDS:' + pkg, 'nodeprrecs'):
+            if d.getBoolFlag('RRECOMMENDS:' + pkg, 'nodeprrecs'):
                 continue
             (base, func) = pkgs[suffix][pkg]
             if suffix == "-dev":

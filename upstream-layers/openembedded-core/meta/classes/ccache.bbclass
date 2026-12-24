@@ -12,7 +12,7 @@
 #
 # - Disable ccache for a recipe
 #   Add the following line to the recipe if it can't be built with ccache:
-#   CCACHE_DISABLE = "1"
+#   CCACHE_DISABLE = True
 #
 # - Share ccache files between different builds
 #   Set CCACHE_TOP_DIR to a shared dir
@@ -51,7 +51,7 @@ python() {
     Enable ccache for the recipe
     """
     pn = d.getVar('PN')
-    if (not bb.utils.to_boolean(d.getVar('CCACHE_DISABLE')) and
+    if (not d.getBool('CCACHE_DISABLE') and
         ("ccache" in d.getVar("HOSTTOOLS").split() or
         pn in d.getVar('CCACHE_NATIVE_RECIPES_ALLOWED') or
         not bb.data.inherits_class("native", d))):
@@ -71,4 +71,4 @@ python do_cleanccache() {
         bb.note("%s doesn't exist" % ccache_dir)
 }
 addtask cleanall after do_cleanccache
-do_cleanccache[nostamp] = "1"
+do_cleanccache[nostamp] = True

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MIT
 #
 
-SSTATE_VERSION = "14"
+SSTATE_VERSION = "15"
 
 SSTATE_ZSTD_CLEVEL ??= "8"
 
@@ -69,7 +69,7 @@ SSTATE_ALLOW_OVERLAP_FILES += "${DEPLOY_DIR_IMAGE}/microcode"
 
 SSTATE_SCAN_FILES ?= "*.la *-config *_config postinst-*"
 SSTATE_SCAN_CMD ??= 'find ${SSTATE_BUILDDIR} \( -name "${@"\" -o -name \"".join(d.getVar("SSTATE_SCAN_FILES").split())}" \) -type f'
-SSTATE_SCAN_CMD_NATIVE ??= 'grep -Irl -e ${RECIPE_SYSROOT} -e ${RECIPE_SYSROOT_NATIVE} -e ${HOSTTOOLS_DIR} ${SSTATE_BUILDDIR}'
+SSTATE_SCAN_CMD_NATIVE ??= 'grep -Irl -e ${RECIPE_SYSROOT} -e ${RECIPE_SYSROOT_NATIVE} -e ${RECIPE_HOSTTOOLS_DIR} -e ${HOSTTOOLS_DIR} ${SSTATE_BUILDDIR}'
 SSTATE_HASHEQUIV_FILEMAP ?= " \
     populate_sysroot:*/postinst-useradd-*:${TMPDIR} \
     populate_sysroot:*/postinst-useradd-*:${COREBASE} \
@@ -99,7 +99,7 @@ SSTATECREATEFUNCS[vardeps] = "SSTATE_SCAN_FILES"
 SSTATEPOSTCREATEFUNCS = ""
 SSTATEPREINSTFUNCS = ""
 SSTATEPOSTUNPACKFUNCS = "sstate_hardcode_path_unpack"
-EXTRA_STAGING_FIXMES ?= "HOSTTOOLS_DIR"
+EXTRA_STAGING_FIXMES ?= "RECIPE_HOSTTOOLS_DIR HOSTTOOLS_DIR"
 
 # Check whether sstate exists for tasks that support sstate and are in the
 # locked signatures file.
@@ -114,7 +114,7 @@ SIGGEN_LOCKEDSIGS_TASKSIG_CHECK ?= "error"
 SSTATE_SIG_KEY ?= ""
 SSTATE_SIG_PASSPHRASE ?= ""
 # Whether to verify the GnUPG signatures when extracting sstate archives
-SSTATE_VERIFY_SIG ?= "0"
+SSTATE_VERIFY_SIG ?= False
 # List of signatures to consider valid.
 SSTATE_VALID_SIGS ??= ""
 SSTATE_VALID_SIGS[vardepvalue] = ""
@@ -124,7 +124,7 @@ SSTATE_HASHEQUIV_METHOD[doc] = "The fully-qualified function used to calculate \
     the output hash for a task, which in turn is used to determine equivalency. \
     "
 
-SSTATE_HASHEQUIV_REPORT_TASKDATA ?= "0"
+SSTATE_HASHEQUIV_REPORT_TASKDATA ?= False
 SSTATE_HASHEQUIV_REPORT_TASKDATA[doc] = "Report additional useful data to the \
     hash equivalency server, such as PN, PV, taskname, etc. This information \
     is very useful for developers looking at task data, but may leak sensitive \
@@ -155,8 +155,8 @@ python () {
         postfuncs = (d.getVarFlag(task, 'postfuncs') or "").split()
         newpostfuncs = [p for p in postfuncs if "buildhistory" not in p] + ["sstate_task_postfunc"] + [p for p in postfuncs if "buildhistory" in p]
         d.setVarFlag(task, 'postfuncs', " ".join(newpostfuncs))
-        d.setVarFlag(task, 'network', '1')
-        d.setVarFlag(task + "_setscene", 'network', '1')
+        d.setVarFlag(task, 'network', True)
+        d.setVarFlag(task + "_setscene", 'network', True)
 }
 
 def sstate_init(task, d):
@@ -353,7 +353,7 @@ def sstate_installpkg(ss, d):
     d.setVar("SSTATE_CURRTASK", ss['task'])
     sstatefetch = d.getVar('SSTATE_PKGNAME')
     sstatepkg = d.getVar('SSTATE_PKG')
-    verify_sig = bb.utils.to_boolean(d.getVar("SSTATE_VERIFY_SIG"), False)
+    verify_sig = d.getBool("SSTATE_VERIFY_SIG")
 
     if not os.path.exists(sstatepkg) or (verify_sig and not os.path.exists(sstatepkg + '.sig')):
         pstaging_fetch(sstatefetch, d)
@@ -456,7 +456,7 @@ python sstate_hardcode_path_unpack () {
 def sstate_clean_cachefile(ss, d):
     import oe.path
 
-    if d.getVarFlag('do_%s' % ss['task'], 'task'):
+    if d.getBoolFlag('do_%s' % ss['task'], 'task'):
         d.setVar("SSTATE_PATH_CURRTASK", ss['task'])
         sstatepkgfile = d.getVar('SSTATE_PATHSPEC')
         bb.note("Removing %s" % sstatepkgfile)
@@ -683,7 +683,7 @@ def sstate_package(ss, d):
     d.setVar('SSTATE_BUILDDIR', sstatebuild)
     d.setVar('SSTATE_INSTDIR', sstatebuild)
 
-    if d.getVar('SSTATE_SKIP_CREATION') == '1':
+    if d.getBool('SSTATE_SKIP_CREATION'):
         return
 
     sstate_create_package = ['sstate_report_unihash', 'sstate_create_and_sign_package']
@@ -741,7 +741,7 @@ def pstaging_fetch(sstatefetch, d):
     # we will build the package
     uris = ['file://{0};downloadfilename={0}'.format(sstatefetch),
             'file://{0}.siginfo;downloadfilename={0}.siginfo'.format(sstatefetch)]
-    if bb.utils.to_boolean(d.getVar("SSTATE_VERIFY_SIG"), False):
+    if d.getBool("SSTATE_VERIFY_SIG"):
         uris += ['file://{0}.sig;downloadfilename={0}.sig'.format(sstatefetch)]
 
     with bb.utils.umask(bb.utils.to_filemode(d.getVar("OE_SHARED_UMASK"))):
@@ -829,7 +829,7 @@ python sstate_create_and_sign_package () {
         return False
 
     sign_pkg = (
-        bb.utils.to_boolean(d.getVar("SSTATE_VERIFY_SIG")) and
+        d.getBool("SSTATE_VERIFY_SIG") and
         bool(d.getVar("SSTATE_SIG_KEY"))
     )
 

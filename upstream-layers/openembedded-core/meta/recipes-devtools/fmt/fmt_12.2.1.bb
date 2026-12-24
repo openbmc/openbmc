@@ -15,7 +15,7 @@ SRCREV = "208219daff58f2a7438f6931cc2ddc358acf33ef"
 inherit cmake ptest
 
 EXTRA_OECMAKE += "-DBUILD_SHARED_LIBS=ON"
-EXTRA_OECMAKE += "${@bb.utils.contains('PTEST_ENABLED', '1', '-DFMT_TEST=ON', '', d)}"
+EXTRA_OECMAKE += "${@'-DFMT_TEST=ON' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else ''}"
 
 do_install_ptest(){
 	for t in ${B}/bin/*-test; do

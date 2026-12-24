@@ -15,7 +15,7 @@ SRC_URI = "git://git.yoctoproject.org/${BPN};branch=master;protocol=https \
            file://psplash-systemd.service \
            file://fb.rules \
            ${SPLASH_IMAGES}"
-UPSTREAM_CHECK_COMMITS = "1"
+UPSTREAM_CHECK_COMMITS = True
 
 SPLASH_IMAGES = "file://psplash-poky-img.png;outsuffix=default"
 

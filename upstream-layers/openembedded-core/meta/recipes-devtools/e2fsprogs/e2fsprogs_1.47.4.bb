@@ -1,9 +1,7 @@
 require e2fsprogs.inc
 
-SRC_URI += "file://remove.ldconfig.call.patch \
-           file://run-ptest \
+SRC_URI += "file://run-ptest \
            file://ptest.patch \
-           file://mkdir_p.patch \
            file://0001-lib-Fix-parallel-library-build-ordering.patch \
            "
 SRC_URI:append:class-native = " \
@@ -25,8 +23,10 @@ CFLAGS:append:riscv32 = " -D_FILE_OFFSET_BITS=64"
 PACKAGECONFIG ??= ""
 PACKAGECONFIG[fuse] = '--enable-fuse2fs,--disable-fuse2fs,fuse'
 
+# Don't run ldconfig from make install, whether or not the build host has it
+CACHED_CONFIGUREVARS += "ac_cv_path_LDCONFIG=:"
 # Fix e2fsprogs-native do_compile error with old kernel such as 5.10
-CACHED_CONFIGUREVARS:class-native = "ac_cv_header_linux_fsverity_h=no"
+CACHED_CONFIGUREVARS:append:class-native = " ac_cv_header_linux_fsverity_h=no"
 
 # make locale rules sometimes fire, sometimes don't as git doesn't preserve
 # file mktime. Touch the files introducing non-determinism to the build

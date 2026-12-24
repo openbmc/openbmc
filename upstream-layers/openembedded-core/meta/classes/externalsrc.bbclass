@@ -89,12 +89,12 @@ python () {
         d.setVar('SRC_URI', ' '.join(local_srcuri))
 
         # sstate is never going to work for external source trees, disable it
-        d.setVar('SSTATE_SKIP_CREATION', '1')
+        d.setVar('SSTATE_SKIP_CREATION', True)
 
         if d.getVar('CONFIGUREOPT_DEPTRACK') == '--disable-dependency-tracking':
             d.setVar('CONFIGUREOPT_DEPTRACK', '')
 
-        tasks = filter(lambda k: d.getVarFlag(k, "task"), d.keys())
+        tasks = filter(lambda k: d.getBoolFlag(k, "task"), d.keys())
 
         for task in tasks:
             if os.path.realpath(d.getVar('S')) == os.path.realpath(d.getVar('B')):
@@ -203,12 +203,12 @@ python externalsrc_compile_prefunc() {
 }
 
 do_buildclean[dirs] = "${S} ${B}"
-do_buildclean[nostamp] = "1"
+do_buildclean[nostamp] = True
 do_buildclean[doc] = "Call 'make clean' or equivalent in ${B}"
 externalsrc_do_buildclean() {
 	if [ -e Makefile -o -e makefile -o -e GNUmakefile ]; then
 		rm -f ${@' '.join([x.split(':')[0] for x in (d.getVar('EXTERNALSRC_SYMLINKS') or '').split()])}
-		if [ "${CLEANBROKEN}" != "1" ]; then
+		if [ "${@d.getBool('CLEANBROKEN')}" != "True" ]; then
 			oe_runmake clean || die "make failed"
 		fi
 	else

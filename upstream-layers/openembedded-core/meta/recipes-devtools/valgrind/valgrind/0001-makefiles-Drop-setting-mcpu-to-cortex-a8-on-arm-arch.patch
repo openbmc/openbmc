@@ -1,4 +1,4 @@
-From 95f0afde244178821847030ea3efd1996c9f9142 Mon Sep 17 00:00:00 2001
+From 13fbad7ac3f51c0674a5cfac51e2b2c45d7f90a1 Mon Sep 17 00:00:00 2001
 From: Khem Raj <raj.khem@gmail.com>
 Date: Thu, 20 Apr 2017 10:11:16 -0700
 Subject: [PATCH] makefiles: Drop setting -mcpu to cortex-a8 on arm

@@ -1,0 +1,227 @@
+From 0125320cabfb2cb6fb27099b575de36f9a1d160d Mon Sep 17 00:00:00 2001
+From: Tyler Baker <tyler.baker@oss.qualcomm.com>
+Date: Thu, 3 Dec 2026 00:23:56 +0000
+Subject: [PATCH] Bug 519254 - arm64: decode STLUR and LDAPUR
+
+With RETAA and RETAB decoded, the same ld.so dies next on an FEAT_LRCPC2
+unscaled-offset store-release:
+
+  disInstr(arm64): unhandled instruction 0xD9008001
+
+(stlur x1, [x0, #8]). Valgrind decodes LDAR, STLR and LDAPR, but not
+STLUR{B,H}, LDAPUR{B,H} and LDAPURS{B,H,W}.
+
+Decode them like LDAR, STLR and LDAPR: base plus signed 9-bit offset,
+alignment check, fence after the load or before the store. LDAPURS
+sign-extends to 64 bits for Xt, and to 32 bits zero-extended to 64 for
+Wt.
+
+Add none/tests/arm64/lrcpc2, covering every form, negative offsets and
+SP as the base; its expected output comes from FEAT_LRCPC2 hardware.
+
+https://bugs.kde.org/show_bug.cgi?id=519254
+
+Upstream-Status: Submitted [https://bugs.kde.org/show_bug.cgi?id=519254]
+
+Notes: Drop the NEWS and .gitignore changes for the release tarball
+
+Signed-off-by: Tyler Baker <tyler.baker@oss.qualcomm.com>
+---
+ VEX/priv/guest_arm64_toIR.c        | 46 ++++++++++++++++++
+ none/tests/arm64/Makefile.am       |  2 +
+ none/tests/arm64/lrcpc2.c          | 77 ++++++++++++++++++++++++++++++
+ none/tests/arm64/lrcpc2.stdout.exp | 14 ++++++
+ none/tests/arm64/lrcpc2.vgtest     |  2 +
+ 5 files changed, 141 insertions(+)
+ create mode 100644 none/tests/arm64/lrcpc2.c
+ create mode 100644 none/tests/arm64/lrcpc2.stdout.exp
+ create mode 100644 none/tests/arm64/lrcpc2.vgtest
+
+diff --git a/VEX/priv/guest_arm64_toIR.c b/VEX/priv/guest_arm64_toIR.c
+index 048b68b..9d99537 100644
+--- a/VEX/priv/guest_arm64_toIR.c
++++ b/VEX/priv/guest_arm64_toIR.c
+@@ -7096,6 +7096,52 @@ Bool dis_ARM64_load_store(/*MB_OUT*/DisResult* dres, UInt insn,
+       return True;
+    }
+ 
++   /* ---------- STLUR{B,H}, LDAPUR{B,H}, LDAPURS{B,H,W} ---------- */
++   /* 31 29     23  21 20   11 9 4
++      sz 011001 00  0  imm9 00 n t   STLUR<sz>     Rt, [Xn|SP, #simm9]
++      sz 011001 01  0  imm9 00 n t   LDAPUR<sz>    Rt, [Xn|SP, #simm9]
++      sz 011001 10  0  imm9 00 n t   LDAPURS<sz>   Xt, [Xn|SP, #simm9]
++      sz 011001 11  0  imm9 00 n t   LDAPURS<sz>   Wt, [Xn|SP, #simm9]
++      LDAPURS to Xt exists for sz = 00, 01, 10; to Wt for sz = 00, 01.
++   */
++   if (INSN(29,24) == BITS6(0,1,1,0,0,1) && INSN(21,21) == 0
++       && INSN(11,10) == BITS2(0,0)) {
++      UInt szBlg2 = INSN(31,30);
++      UInt opc    = INSN(23,22);
++      ULong simm9 = sx_to_64(INSN(20,12), 9);
++      UInt nn     = INSN(9,5);
++      UInt tt     = INSN(4,0);
++      if (opc <= 1 || (opc == 2 && szBlg2 <= 2)
++          || (opc == 3 && szBlg2 <= 1)) {
++         UInt   szB  = 1 << szBlg2;
++         IRType ty   = integerIRTypeOfSize(szB);
++         Bool   isX  = opc == 2 || (opc != 3 && szB == 8);
++         const HChar* name[4] = { "stlur", "ldapur", "ldapurs", "ldapurs" };
++         const HChar* sfx = szBlg2 == 0 ? "b" : szBlg2 == 1 ? "h"
++                            : opc == 2 ? "w" : "";
++
++         IRTemp ea = newTemp(Ity_I64);
++         assign(ea, binop(Iop_Add64, getIReg64orSP(nn), mkU64(simm9)));
++         gen_SIGBUS_if_not_XX_aligned(ea, szB);
++
++         if (opc == 0) {
++            stmt(IRStmt_MBE(Imbe_Fence));
++            storeLE(mkexpr(ea), narrowFrom64(ty, getIReg64orZR(tt)));
++         } else {
++            IRExpr* res = loadLE(ty, mkexpr(ea));
++            res = opc == 1 ? widenUto64(ty, res) : widenSto64(ty, res);
++            if (opc == 3)
++               res = unop(Iop_32Uto64, unop(Iop_64to32, res));
++            putIReg64orZR(tt, res);
++            stmt(IRStmt_MBE(Imbe_Fence));
++         }
++         DIP("%s%s %s, [%s, #%lld]\n", name[opc], sfx,
++             nameIRegOrZR(isX, tt), nameIReg64orSP(nn), (Long)simm9);
++         return True;
++      }
++      /* else fall through */
++   }
++
+    /* The PRFM cases that follow are possibly allow Rt values (the
+       prefetch operation) which are not allowed by the documentation.
+       This should be looked into. */
+diff --git a/none/tests/arm64/Makefile.am b/none/tests/arm64/Makefile.am
+index b7b48f7..1f50f90 100644
+--- a/none/tests/arm64/Makefile.am
++++ b/none/tests/arm64/Makefile.am
+@@ -25,6 +25,7 @@ EXTRA_DIST = \
+ 	fp_and_simd_v82.stdout.exp fp_and_simd_v82.vgtest \
+ 	ldxp_stxp_basisimpl.stdout.exp ldxp_stxp_basisimpl.vgtest \
+ 	ldxp_stxp_fallbackimpl.stdout.exp ldxp_stxp_fallbackimpl.vgtest \
++	lrcpc2.stdout.exp lrcpc2.vgtest \
+ 	pac_ret.stdout.exp pac_ret.vgtest \
+ 	sha512_v82.stdout.exp sha512_v82.vgtest \
+ 	v8crypto.stdout.exp v8crypto.vgtest
+@@ -40,6 +41,7 @@ check_PROGRAMS = \
+ 	memory_test \
+ 	fmadd_sub \
+ 	ldxp_stxp \
++	lrcpc2 \
+ 	pac_ret
+ 
+ if BUILD_ARMV8_CRC_TESTS
+diff --git a/none/tests/arm64/lrcpc2.c b/none/tests/arm64/lrcpc2.c
+new file mode 100644
+index 0000000..f753b82
+--- /dev/null
++++ b/none/tests/arm64/lrcpc2.c
+@@ -0,0 +1,77 @@
++/* Load-acquire RCpc and store-release with an unscaled offset (FEAT_LRCPC2,
++   Armv8.4-A), as emitted by GCC for C11 atomics at -march=armv8.4-a and
++   later.  The instructions are emitted as words so that no assembler
++   support for them is needed. */
++
++#include <stdio.h>
++#include <string.h>
++
++static unsigned char buf[32] __attribute__((aligned(16)));
++
++static void fill(void)
++{
++   for (int i = 0; i < 32; i++)
++      buf[i] = 0x80 + i;
++}
++
++#define LOAD(name, word)                                       \
++   do {                                                        \
++      unsigned long out;                                       \
++      fill();                                                  \
++      __asm__ __volatile__(                                    \
++         "mov x1, #0x5555\n"                                   \
++         "movk x1, #0x5555, lsl #48\n"                         \
++         "mov x2, %1\n"                                        \
++         ".inst " #word "\n"                                   \
++         "mov %0, x1\n"                                        \
++         : "=r"(out) : "r"(buf + 16) : "x1", "x2", "memory");  \
++      printf("%-24s %016lx\n", name, out);                     \
++   } while (0)
++
++#define STORE(name, word)                                      \
++   do {                                                        \
++      memset(buf, 0, sizeof(buf));                             \
++      __asm__ __volatile__(                                    \
++         "mov x2, %1\n"                                        \
++         "mov x1, %0\n"                                        \
++         ".inst " #word "\n"                                   \
++         : : "r"(0x0123456789abcdefUL), "r"(buf + 16)          \
++         : "x1", "x2", "memory");                              \
++      printf("%-24s", name);                                   \
++      for (int i = 8; i < 24; i++)                             \
++         printf(" %02x", buf[i]);                              \
++      printf("\n");                                            \
++   } while (0)
++
++int main(void)
++{
++   LOAD("ldapurb w1, [x2, #-7]", 0x195f9041);
++   LOAD("ldapurh w1, [x2, #-6]", 0x595fa041);
++   LOAD("ldapur w1, [x2, #4]", 0x99404041);
++   LOAD("ldapur x1, [x2, #-8]", 0xd95f8041);
++   LOAD("ldapursb x1, [x2, #-1]", 0x199ff041);
++   LOAD("ldapursb w1, [x2, #-1]", 0x19dff041);
++   LOAD("ldapursh x1, [x2, #-2]", 0x599fe041);
++   LOAD("ldapursh w1, [x2, #-2]", 0x59dfe041);
++   LOAD("ldapursw x1, [x2, #-4]", 0x999fc041);
++   STORE("stlurb w1, [x2, #-5]", 0x191fb041);
++   STORE("stlurh w1, [x2, #2]", 0x59002041);
++   STORE("stlur w1, [x2, #4]", 0x99004041);
++   STORE("stlur x1, [x2, #-8]", 0xd91f8041);
++
++   /* SP as the base register. */
++   {
++      unsigned long out;
++      __asm__ __volatile__(
++         "sub sp, sp, #32\n"
++         "mov x1, %1\n"
++         ".inst 0xd90083e1\n"    /* stlur x1, [sp, #8] */
++         "mov x1, #0\n"
++         ".inst 0xd94083e1\n"    /* ldapur x1, [sp, #8] */
++         "add sp, sp, #32\n"
++         "mov %0, x1\n"
++         : "=r"(out) : "r"(0xfedcba9876543210UL) : "x1", "memory");
++      printf("%-24s %016lx\n", "stlur/ldapur [sp, #8]", out);
++   }
++   return 0;
++}
+diff --git a/none/tests/arm64/lrcpc2.stdout.exp b/none/tests/arm64/lrcpc2.stdout.exp
+new file mode 100644
+index 0000000..d7fd423
+--- /dev/null
++++ b/none/tests/arm64/lrcpc2.stdout.exp
+@@ -0,0 +1,14 @@
++ldapurb w1, [x2, #-7]    0000000000000089
++ldapurh w1, [x2, #-6]    0000000000008b8a
++ldapur w1, [x2, #4]      0000000097969594
++ldapur x1, [x2, #-8]     8f8e8d8c8b8a8988
++ldapursb x1, [x2, #-1]   ffffffffffffff8f
++ldapursb w1, [x2, #-1]   00000000ffffff8f
++ldapursh x1, [x2, #-2]   ffffffffffff8f8e
++ldapursh w1, [x2, #-2]   00000000ffff8f8e
++ldapursw x1, [x2, #-4]   ffffffff8f8e8d8c
++stlurb w1, [x2, #-5]     00 00 00 ef 00 00 00 00 00 00 00 00 00 00 00 00
++stlurh w1, [x2, #2]      00 00 00 00 00 00 00 00 00 00 ef cd 00 00 00 00
++stlur w1, [x2, #4]       00 00 00 00 00 00 00 00 00 00 00 00 ef cd ab 89
++stlur x1, [x2, #-8]      ef cd ab 89 67 45 23 01 00 00 00 00 00 00 00 00
++stlur/ldapur [sp, #8]    fedcba9876543210
+diff --git a/none/tests/arm64/lrcpc2.vgtest b/none/tests/arm64/lrcpc2.vgtest
+new file mode 100644
+index 0000000..eb62167
+--- /dev/null
++++ b/none/tests/arm64/lrcpc2.vgtest
+@@ -0,0 +1,2 @@
++prog: lrcpc2
++vgopts: -q

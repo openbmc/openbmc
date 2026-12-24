@@ -26,17 +26,17 @@ export GOHOSTARCH = "${BUILD_GOARCH}"
 export GOHOSTOS = "${BUILD_GOOS}"
 export GOWORK = "off"
 
-GOARM[export] = "0"
+GOARM[export] = False
 GOARM:arm:class-target = "${TARGET_GOARM}"
-GOARM:arm:class-target[export] = "1"
+GOARM:arm:class-target[export] = True
 
-GO386[export] = "0"
+GO386[export] = False
 GO386:x86:class-target = "${TARGET_GO386}"
-GO386:x86:class-target[export] = "1"
+GO386:x86:class-target[export] = True
 
-GOMIPS[export] = "0"
+GOMIPS[export] = False
 GOMIPS:mips:class-target = "${TARGET_GOMIPS}"
-GOMIPS:mips:class-target[export] = "1"
+GOMIPS:mips:class-target[export] = True
 
 DEPENDS_GOLANG:class-target = "virtual/${TUNE_PKGARCH}-go virtual/${TARGET_PREFIX}go-runtime"
 DEPENDS_GOLANG:class-native = "go-native"

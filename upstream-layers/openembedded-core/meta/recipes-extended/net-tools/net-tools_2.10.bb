@@ -10,7 +10,6 @@ SRCREV = "80d7b95067f1f22fece9537dea6dff53081f4886"
 SRC_URI = "git://git.code.sf.net/p/net-tools/code;protocol=https;branch=master;tag=v${PV} \
     file://net-tools-config.h \
     file://net-tools-config.make \
-    file://Add_missing_headers.patch \
     file://CVE-2025-46836-01.patch \
     file://CVE-2025-46836-02.patch \
 "

@@ -80,8 +80,7 @@ sysroot_stage_all() {
 }
 
 python sysroot_strip () {
-    inhibit_sysroot = d.getVar('INHIBIT_SYSROOT_STRIP')
-    if inhibit_sysroot and oe.types.boolean(inhibit_sysroot):
+    if d.getBool('INHIBIT_SYSROOT_STRIP'):
         return
 
     dstdir = d.getVar('SYSROOT_DESTDIR')
@@ -180,7 +179,7 @@ def staging_processfixme(fixme, target, recipesysroot, recipesysrootnative, d):
     if not fixme:
         return
     cmd = "sed -e 's:^[^/]*/:%s/:g' %s | xargs sed -i -e 's:FIXMESTAGINGDIRTARGET:%s:g; s:FIXMESTAGINGDIRHOST:%s:g'" % (target, " ".join(fixme), recipesysroot, recipesysrootnative)
-    for fixmevar in ['PSEUDO_SYSROOT', 'HOSTTOOLS_DIR', 'PKGDATA_DIR', 'PSEUDO_LOCALSTATEDIR', 'LOGFIFO']:
+    for fixmevar in ['PSEUDO_SYSROOT', 'RECIPE_HOSTTOOLS_DIR', 'HOSTTOOLS_DIR', 'PKGDATA_DIR', 'PSEUDO_LOCALSTATEDIR', 'LOGFIFO']:
         fixme_path = d.getVar(fixmevar)
         cmd += " -e 's:FIXME_%s:%s:g'" % (fixmevar, fixme_path)
     bb.debug(2, cmd)
@@ -297,10 +296,10 @@ python extend_recipe_sysroot() {
     owntaskdeps = []
     for dep in taskdepdata:
         data = taskdepdata[dep]
-        if data[1] == mytaskname and data[0] == pn:
+        if data.taskname == mytaskname and data.pn == pn:
             start = dep
-        elif data[0] == pn:
-            owntaskdeps.append(data[1])
+        elif data.pn == pn:
+            owntaskdeps.append(data.taskname)
     if start is None:
         bb.fatal("Couldn't find ourself in BB_TASKDEPDATA?")
 
@@ -323,8 +322,8 @@ python extend_recipe_sysroot() {
     def print_dep_tree(deptree):
         data = ""
         for dep in deptree:
-            deps = "    " + "\n    ".join(deptree[dep][3]) + "\n"
-            data = data + "%s:\n  %s\n  %s\n%s  %s\n  %s\n" % (deptree[dep][0], deptree[dep][1], deptree[dep][2], deps, deptree[dep][4], deptree[dep][5])
+            deps = "    " + "\n    ".join(deptree[dep].deps) + "\n"
+            data = data + "%s:\n  %s\n  %s\n%s  %s\n  %s\n" % (deptree[dep].pn, deptree[dep].taskname, deptree[dep].fn, deps, deptree[dep].provides, deptree[dep].taskhash)
         return data
 
     #bb.note("Full dep tree is:\n%s" % print_dep_tree(taskdepdata))
@@ -334,7 +333,7 @@ python extend_recipe_sysroot() {
     # If start is an sstate task (like do_package) we need to add in its direct dependencies
     # else the code below won't recurse into them.
     for dep in set(start):
-        for dep2 in setscenedeps[dep][3]:
+        for dep2 in setscenedeps[dep].deps:
             start.add(dep2)
         start.remove(dep)
 
@@ -343,28 +342,28 @@ python extend_recipe_sysroot() {
     # Create collapsed do_populate_sysroot -> do_populate_sysroot tree
     for dep in taskdepdata:
         data = setscenedeps[dep]
-        if data[1] not in sstatetasks:
+        if data.taskname not in sstatetasks:
             for dep2 in setscenedeps:
                 data2 = setscenedeps[dep2]
-                if dep in data2[3]:
-                    data2[3].update(setscenedeps[dep][3])
-                    data2[3].remove(dep)
+                if dep in data2.deps:
+                    data2.deps.update(setscenedeps[dep].deps)
+                    data2.deps.remove(dep)
             if dep in start:
-                start.update(setscenedeps[dep][3])
+                start.update(setscenedeps[dep].deps)
                 start.remove(dep)
             del setscenedeps[dep]
 
     # Remove circular references
     for dep in setscenedeps:
-        if dep in setscenedeps[dep][3]:
-            setscenedeps[dep][3].remove(dep)
+        if dep in setscenedeps[dep].deps:
+            setscenedeps[dep].deps.remove(dep)
 
     #bb.note("Computed dep tree is:\n%s" % print_dep_tree(setscenedeps))
     #bb.note(" start is %s" % str(start))
 
     # Direct dependencies should be present and can be depended upon
     for dep in sorted(set(start)):
-        if setscenedeps[dep][1] == "do_populate_sysroot":
+        if setscenedeps[dep].taskname == "do_populate_sysroot":
             if dep not in configuredeps:
                 configuredeps.append(dep)
     bb.note("Direct dependencies are %s" % str(configuredeps))
@@ -379,23 +378,23 @@ python extend_recipe_sysroot() {
         new = []
         for dep in next:
             data = setscenedeps[dep]
-            for datadep in data[3]:
+            for datadep in data.deps:
                 if datadep in done:
                     continue
                 taskdeps = {}
-                taskdeps[dep] = setscenedeps[dep][:2]
-                taskdeps[datadep] = setscenedeps[datadep][:2]
+                taskdeps[dep] = (setscenedeps[dep].pn, setscenedeps[dep].taskname)
+                taskdeps[datadep] = (setscenedeps[datadep].pn, setscenedeps[datadep].taskname)
                 retval = setscene_depvalid(datadep, taskdeps, [], d, msgbuf)
                 if retval:
                     msgbuf.append("Skipping setscene dependency %s for installation into the sysroot" % datadep)
                     continue
                 done.append(datadep)
                 new.append(datadep)
-                if datadep not in configuredeps and setscenedeps[datadep][1] == "do_populate_sysroot":
+                if datadep not in configuredeps and setscenedeps[datadep].taskname == "do_populate_sysroot":
                     configuredeps.append(datadep)
-                    msgbuf.append("Adding dependency on %s" % setscenedeps[datadep][0])
+                    msgbuf.append("Adding dependency on %s" % setscenedeps[datadep].pn)
                 else:
-                    msgbuf.append("Following dependency on %s" % setscenedeps[datadep][0])
+                    msgbuf.append("Following dependency on %s" % setscenedeps[datadep].pn)
         next = new
 
     # This logging is too verbose for day to day use sadly
@@ -452,8 +451,8 @@ python extend_recipe_sysroot() {
 
     installed = []
     for dep in configuredeps:
-        c = setscenedeps[dep][0]
-        if mytaskname in ["do_sdk_depends", "do_populate_sdk_ext"] and c.endswith("-initial"):
+        c = setscenedeps[dep].pn
+        if mytaskname in ["do_sdk_depends", "do_populate_sdk_ext"] and c.endswith(("-initial", "-initial-native")):
             bb.note("Skipping initial setscene dependency %s for installation into the sysroot" % c)
             continue
         installed.append(c)
@@ -500,18 +499,18 @@ python extend_recipe_sysroot() {
 
     # Handle all removals first since files may move between recipes
     for dep in configuredeps:
-        c = setscenedeps[dep][0]
+        c = setscenedeps[dep].pn
         if c not in installed:
             continue
-        taskhash = setscenedeps[dep][5]
-        taskmanifest = depdir + "/" + c + "." + taskhash
+        unihash = setscenedeps[dep].unihash
+        taskmanifest = depdir + "/" + c + "." + unihash
 
         if os.path.exists(depdir + "/" + c):
             lnk = os.readlink(depdir + "/" + c)
-            if lnk == c + "." + taskhash and os.path.exists(depdir + "/" + c + ".complete"):
+            if lnk == c + "." + unihash and os.path.exists(depdir + "/" + c + ".complete"):
                 continue
             else:
-                bb.note("%s exists in sysroot, but is stale (%s vs. %s), removing." % (c, lnk, c + "." + taskhash))
+                bb.note("%s exists in sysroot, but is stale (%s vs. %s), removing." % (c, lnk, c + "." + unihash))
                 sstate_clean_manifest(depdir + "/" + lnk, d, canrace=True, prefix=workdir)
                 os.unlink(depdir + "/" + c)
                 if os.path.lexists(depdir + "/" + c + ".complete"):
@@ -522,23 +521,23 @@ python extend_recipe_sysroot() {
     binfiles = {}
     # Now handle installs
     for dep in sorted(configuredeps):
-        c = setscenedeps[dep][0]
+        c = setscenedeps[dep].pn
         if c not in installed:
             continue
-        taskhash = setscenedeps[dep][5]
-        taskmanifest = depdir + "/" + c + "." + taskhash
+        unihash = setscenedeps[dep].unihash
+        taskmanifest = depdir + "/" + c + "." + unihash
 
         if os.path.exists(depdir + "/" + c):
             lnk = os.readlink(depdir + "/" + c)
-            if lnk == c + "." + taskhash and os.path.exists(depdir + "/" + c + ".complete"):
+            if lnk == c + "." + unihash and os.path.exists(depdir + "/" + c + ".complete"):
                 msg_exists.append(c)
                 continue
 
         msg_adding.append(c)
 
-        os.symlink(c + "." + taskhash, depdir + "/" + c)
+        os.symlink(c + "." + unihash, depdir + "/" + c)
 
-        manifest, d2 = oe.sstatesig.find_sstate_manifest(c, setscenedeps[dep][2], "populate_sysroot", d, multilibs)
+        manifest, d2 = oe.sstatesig.find_sstate_manifest(c, setscenedeps[dep].fn, "populate_sysroot", d, multilibs)
         if d2 is not d:
             # If we don't do this, the recipe sysroot will be placed in the wrong WORKDIR for multilibs
             # We need a consistent WORKDIR for the image
@@ -633,7 +632,7 @@ python extend_recipe_sysroot() {
         bb.note("Running postinst {}, output:\n{}".format(p, subprocess.check_output([p], stderr=subprocess.STDOUT)))
 
     for dep in manifests:
-        c = setscenedeps[dep][0]
+        c = setscenedeps[dep].pn
         os.symlink(manifests[dep], depdir + "/" + c + ".complete")
 
     with open(taskindex, "w") as f:
@@ -695,8 +694,8 @@ python target_add_sysroot_deps () {
     taskdepdata = d.getVar("BB_TASKDEPDATA", False)
     deps = {}
     for dep in taskdepdata.values():
-        if dep[1] == "do_populate_sysroot" and not dep[0].endswith(("-native", "-initial")) and "-cross-" not in dep[0] and dep[0] != pn:
-            deps[dep[0]] = dep[6]
+        if dep.taskname == "do_populate_sysroot" and not dep.pn.endswith(("-native", "-initial")) and "-cross-" not in dep.pn and dep.pn != pn:
+            deps[dep.pn] = dep.unihash
 
     d.setVar("HASHEQUIV_EXTRA_SIGDATA", "\n".join("%s: %s" % (k, deps[k]) for k in sorted(deps.keys())))
 }

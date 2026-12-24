@@ -1,4 +1,4 @@
-From 99d02b8e8ce2c93c10a7924cd7571b76b0f45eb1 Mon Sep 17 00:00:00 2001
+From 9bb255b6523127e1c4eefff6f03e6f3430741c52 Mon Sep 17 00:00:00 2001
 From: Alexander Kanavin <alex@linutronix.de>
 Date: Wed, 29 Nov 2023 14:06:15 +0100
 Subject: [PATCH] CMakeLists.txt: look for lua with pkg-config rather than
@@ -13,10 +13,10 @@ Signed-off-by: Alexander Kanavin <alex@linutronix.de>
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 9a3aba071..08dabffd3 100644
+index 439d32ffa..5588cee87 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -196,7 +196,7 @@ set(REQFUNCS
+@@ -203,7 +203,7 @@ set(REQFUNCS
  )
  
  find_package(PkgConfig REQUIRED)

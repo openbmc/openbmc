@@ -4,7 +4,6 @@ LICENSE = "DocBook-XML"
 LIC_FILES_CHKSUM = "file://COPYING;md5=6beadd98f9c54ab0c387e14211ee4d0e"
 
 SRC_URI = "${SOURCEFORGE_MIRROR}/docbook/docbook-xsl-${PV}.tar.bz2 \
-           file://docbook-xsl-stylesheets-no-bashism-in-docbook-xsl-up.patch \
            file://1c41ae5ae3d4816687467712580d5f05957b3b88.patch \
 "
 

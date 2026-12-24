@@ -13,20 +13,20 @@ TOOLCHAIN_HOST_TASK_ESDK = " \
     meta-environment-extsdk-${MACHINE} \
     "
 
-SDK_RELOCATE_AFTER_INSTALL:task-populate-sdk-ext = "0"
+SDK_RELOCATE_AFTER_INSTALL:task-populate-sdk-ext = False
 
 SDK_EXT = ""
 SDK_EXT:task-populate-sdk-ext = "-ext"
 
 # Options are full or minimal
 SDK_EXT_TYPE ?= "full"
-SDK_INCLUDE_PKGDATA ?= "0"
-SDK_INCLUDE_TOOLCHAIN ?= "${@'1' if d.getVar('SDK_EXT_TYPE') == 'full' else '0'}"
-SDK_INCLUDE_NATIVESDK ?= "0"
+SDK_INCLUDE_PKGDATA ?= False
+SDK_INCLUDE_TOOLCHAIN ?= "${@'True' if d.getVar('SDK_EXT_TYPE') == 'full' else 'False'}"
+SDK_INCLUDE_NATIVESDK ?= False
 SDK_INCLUDE_BUILDTOOLS ?= '1'
 
 SDK_RECRDEP_TASKS ?= ""
-SDK_CUSTOM_TEMPLATECONF ?= "0"
+SDK_CUSTOM_TEMPLATECONF ?= False
 
 ESDK_LOCALCONF_ALLOW ?= ""
 ESDK_LOCALCONF_REMOVE ?= "CONF_VERSION \
@@ -55,14 +55,14 @@ def get_sdk_install_targets(d, images_only=False):
         tasklist = bb.build.tasksbetween('do_image_complete', 'do_build', d)
         tasklist.remove('do_build')
         for v in depd.values():
-            if v[1] in tasklist:
-                if v[0] not in sdk_install_targets:
-                    sdk_install_targets += ' {}'.format(v[0])
+            if v.taskname in tasklist:
+                if v.pn not in sdk_install_targets:
+                    sdk_install_targets += ' {}'.format(v.pn)
 
     if not images_only:
-        if d.getVar('SDK_INCLUDE_PKGDATA') == '1':
+        if bb.utils.to_boolean(d.getVar('SDK_INCLUDE_PKGDATA'), False):
             sdk_install_targets += ' meta-world-pkgdata:do_allpackagedata'
-        if d.getVar('SDK_INCLUDE_TOOLCHAIN') == '1':
+        if bb.utils.to_boolean(d.getVar('SDK_INCLUDE_TOOLCHAIN'), False):
             sdk_install_targets += ' meta-extsdk-toolchain:do_populate_sysroot'
 
     return sdk_install_targets
@@ -292,7 +292,7 @@ def write_local_conf(d, baseoutpath, derivative, core_meta_subdir, uninative_che
     import shutil
 
     #check if custome templateconf path is set
-    use_custom_templateconf = d.getVar('SDK_CUSTOM_TEMPLATECONF')
+    use_custom_templateconf = bb.utils.to_boolean(d.getVar('SDK_CUSTOM_TEMPLATECONF'), False)
 
     env_passthrough = (d.getVar('BB_ENV_PASSTHROUGH_ADDITIONS') or '').split()
     env_passthrough_values = {}
@@ -419,7 +419,7 @@ def write_local_conf(d, baseoutpath, derivative, core_meta_subdir, uninative_che
         import oe.prservice
         #dump meta info of tables
         localdata = d.createCopy()
-        localdata.setVar('PRSERV_DUMPOPT_COL', "1")
+        localdata.setVar('PRSERV_DUMPOPT_COL', True)
         localdata.setVar('PRSERV_DUMPDIR', os.path.join(baseoutpath, 'conf'))
         localdata.setVar('PRSERV_DUMPFILE', '${PRSERV_DUMPDIR}/prserv.inc')
 
@@ -433,7 +433,7 @@ def write_local_conf(d, baseoutpath, derivative, core_meta_subdir, uninative_che
         oe.prservice.prserv_export_tofile(localdata, metainfo, datainfo, True)
 
     # Use templateconf.cfg file from builddir if exists
-    if os.path.exists(builddir + '/conf/templateconf.cfg') and use_custom_templateconf == '1':
+    if os.path.exists(builddir + '/conf/templateconf.cfg') and use_custom_templateconf:
         shutil.copyfile(builddir + '/conf/templateconf.cfg', baseoutpath + '/conf/templateconf.cfg')
     else:
         # Write a templateconf.cfg
@@ -464,7 +464,7 @@ def prepare_locked_cache(d, baseoutpath, derivative, conf_initpath):
     sigfile = d.getVar('WORKDIR') + '/locked-sigs.inc'
     lockedsigs_pruned = baseoutpath + '/conf/locked-sigs.inc'
     #nativesdk-only sigfile to merge into locked-sigs.inc
-    sdk_include_nativesdk = (d.getVar("SDK_INCLUDE_NATIVESDK") == '1')
+    sdk_include_nativesdk = bb.utils.to_boolean(d.getVar("SDK_INCLUDE_NATIVESDK"), False)
     nativesigfile = d.getVar('WORKDIR') + '/locked-sigs_nativesdk.inc'
     nativesigfile_pruned = d.getVar('WORKDIR') + '/locked-sigs_nativesdk_pruned.inc'
 
@@ -492,7 +492,7 @@ def prepare_locked_cache(d, baseoutpath, derivative, conf_initpath):
     # uninative.bbclass sets NATIVELSBSTRING to 'universal'
     fixedlsbstring = "universal" if bb.data.inherits_class('uninative', d) else ""
 
-    sdk_include_toolchain = (d.getVar('SDK_INCLUDE_TOOLCHAIN') == '1')
+    sdk_include_toolchain = bb.utils.to_boolean(d.getVar('SDK_INCLUDE_TOOLCHAIN'), False)
     sdk_ext_type = d.getVar('SDK_EXT_TYPE')
     if (sdk_ext_type != 'minimal' or sdk_include_toolchain or derivative) and not sdk_include_nativesdk:
         # Create the filtered task list used to generate the sstate cache shipped with the SDK
@@ -502,7 +502,7 @@ def prepare_locked_cache(d, baseoutpath, derivative, conf_initpath):
         tasklistfn = None
 
     # Add packagedata if enabled
-    if d.getVar('SDK_INCLUDE_PKGDATA') == '1':
+    if bb.utils.to_boolean(d.getVar('SDK_INCLUDE_PKGDATA'), False):
         lockedsigs_base = d.getVar('WORKDIR') + '/locked-sigs-base.inc'
         lockedsigs_copy = d.getVar('WORKDIR') + '/locked-sigs-copy.inc'
         shutil.move(lockedsigs_pruned, lockedsigs_base)
@@ -783,7 +783,7 @@ fakeroot python do_populate_sdk_ext() {
     d.setVar('SDKDEPLOYDIR', '${SDKEXTDEPLOYDIR}')
     # ESDKs have a libc from the buildtools so ensure we don't ship linguas twice
     d.delVar('SDKIMAGE_LINGUAS')
-    if d.getVar("SDK_INCLUDE_NATIVESDK") == '1':
+    if bb.utils.to_boolean(d.getVar("SDK_INCLUDE_NATIVESDK"), False):
         generate_nativesdk_lockedsigs(d)
     populate_sdk_common(d)
 }
@@ -824,8 +824,8 @@ do_populate_sdk_ext[dirs] = "${@d.getVarFlag('do_populate_sdk', 'dirs', False)}"
 
 do_populate_sdk_ext[depends] = "${@d.getVarFlag('do_populate_sdk', 'depends', False)} \
                                 ${@'buildtools-tarball:do_populate_sdk' if d.getVar('SDK_INCLUDE_BUILDTOOLS') == '1' else ''} \
-                                ${@'meta-world-pkgdata:do_collect_packagedata' if d.getVar('SDK_INCLUDE_PKGDATA') == '1' else ''} \
-                                ${@'meta-extsdk-toolchain:do_locked_sigs' if d.getVar('SDK_INCLUDE_TOOLCHAIN') == '1' else ''}"
+                                ${@'meta-world-pkgdata:do_collect_packagedata' if bb.utils.to_boolean(d.getVar('SDK_INCLUDE_PKGDATA'), False) else ''} \
+                                ${@'meta-extsdk-toolchain:do_locked_sigs' if bb.utils.to_boolean(d.getVar('SDK_INCLUDE_TOOLCHAIN'), False) else ''}"
 
 # We must avoid depending on do_build here if rm_work.bbclass is active,
 # because otherwise do_rm_work may run before do_populate_sdk_ext itself.
@@ -841,12 +841,12 @@ do_populate_sdk_ext[vardeps] += "copy_buildsystem \
 # Since any change in the metadata of any layer should cause a rebuild of the
 # sdk(since the layers are put in the sdk) set the task to nostamp so it
 # always runs.
-do_populate_sdk_ext[nostamp] = "1"
+do_populate_sdk_ext[nostamp] = True
 
 SDKEXTDEPLOYDIR = "${WORKDIR}/deploy-${PN}-populate-sdk-ext"
 
 SSTATETASKS += "do_populate_sdk_ext"
-SSTATE_SKIP_CREATION:task-populate-sdk-ext = '1'
+SSTATE_SKIP_CREATION:task-populate-sdk-ext = True
 do_populate_sdk_ext[cleandirs] = "${SDKEXTDEPLOYDIR}"
 do_populate_sdk_ext[sstate-inputdirs] = "${SDKEXTDEPLOYDIR}"
 do_populate_sdk_ext[sstate-outputdirs] = "${SDK_DEPLOY}"

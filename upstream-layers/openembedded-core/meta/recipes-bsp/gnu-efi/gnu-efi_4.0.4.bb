@@ -51,7 +51,7 @@ EXTRA_OEMAKE = "'V=1' 'ARCH=${@gnu_efi_arch(d)}' \
 
 # gnu-efi's Makefile treats prefix as toolchain prefix, so don't
 # export it.
-prefix[unexport] = "1"
+prefix[unexport] = True
 
 do_install() {
         oe_runmake install INSTALLROOT="${D}"

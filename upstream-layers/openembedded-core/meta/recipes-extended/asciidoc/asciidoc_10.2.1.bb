@@ -19,7 +19,7 @@ DEPENDS = "libxml2-native libxslt-native docbook-xml-dtd4-native docbook-xsl-sty
 export SGML_CATALOG_FILES = "file://${STAGING_ETCDIR_NATIVE}/xml/catalog"
 
 inherit setuptools3
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 BBCLASSEXTEND = "native nativesdk"
 

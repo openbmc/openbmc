@@ -72,9 +72,11 @@ def getResult(patch, mergepatch, logfile=None):
                     commit=PatchtestParser.basecommit,
                     branch=PatchtestParser.basebranch,
                 )
-            except:
-                logger.error(traceback.print_exc())
+            except Exception:
+                traceback.print_exc()
+                logger.error('patchtest: failed to set up the repo')
                 self.repo_error = True
+                self.test_error = True
                 self.stop()
                 return
 
@@ -89,8 +91,11 @@ def getResult(patch, mergepatch, logfile=None):
         def addFailure(self, test, err):
             self.test_failure = True
             desc = _format_test_description(test)
-            issue = json.loads(str(err[1]))["issue"]
+            parsed = json.loads(str(err[1]))
+            issue = parsed["issue"]
             _write_patchtest_result('{}: {}: {} ({})'.format(self.fail, desc, issue, test.id()), logfile)
+            for key, val in parsed.get('data') or []:
+                _write_patchtest_result('    {}: {}'.format(key, val), logfile)
 
         def addSuccess(self, test):
             desc = _format_test_description(test)
@@ -184,7 +189,10 @@ def main():
                     return 1
 
     if os.path.isdir(patch_path):
-        patch_list = [os.path.join(patch_path, filename) for filename in sorted(os.listdir(patch_path))]
+        # Skip results logged by an earlier run with --log-results
+        patch_list = [os.path.join(patch_path, filename)
+                      for filename in sorted(os.listdir(patch_path))
+                      if not filename.endswith('.testresult')]
     else:
         patch_list = [patch_path]
 
@@ -206,16 +214,17 @@ def main():
             break
 
         if os.path.getsize(patch) == 0:
-            logger.error('patchtest: patch is empty')
-            signal.signal(signal.SIGINT, previous_sigint)
-            return 1
+            logger.error('patchtest: patch %s is empty' % patch)
+            ret = 1
+            continue
 
         logger.info('Testing patch %s' % patch)
 
         log_path = None
         if PatchtestParser.log_results:
             log_path = patch + ".testresult"
-            with open(log_path, "a") as f:
+            # Start a new file, so that results from an earlier run aren't kept
+            with open(log_path, "w") as f:
                 f.write("Patchtest results for patch '%s':\n\n" % patch)
 
         try:

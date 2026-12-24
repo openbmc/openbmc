@@ -3,7 +3,7 @@ PN = "packagegroup-go-cross-canadian-${MACHINE}"
 
 inherit cross-canadian packagegroup
 
-PACKAGEGROUP_DISABLE_COMPLEMENTARY = "1"
+PACKAGEGROUP_DISABLE_COMPLEMENTARY = True
 
 GO = "go-cross-canadian-${TRANSLATED_TARGET_ARCH}"
 

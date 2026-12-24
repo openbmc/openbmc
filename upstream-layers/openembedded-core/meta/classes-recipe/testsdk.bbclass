@@ -21,6 +21,8 @@ TESTSDK_CLASS_NAME ?= "oeqa.sdk.testsdk.TestSDK"
 TESTSDKEXT_CLASS_NAME ?= "oeqa.sdkext.testsdk.TestSDKExt"
 TESTSDK_CASE_DIRS ?= "sdk"
 
+RECIPE_HOSTTOOLS += "ip ping ps scp ssh stty"
+
 def import_and_run(name, d):
     import importlib
 
@@ -39,18 +41,18 @@ python do_testsdk() {
     import_and_run('TESTSDK_CLASS_NAME', d)
 }
 addtask testsdk
-do_testsdk[nostamp] = "1"
-do_testsdk[network] = "1"
+do_testsdk[nostamp] = True
+do_testsdk[network] = True
 
 python do_testsdkext() {
     import_and_run('TESTSDKEXT_CLASS_NAME', d)
 }
 addtask testsdkext
-do_testsdkext[nostamp] = "1"
-do_testsdkext[network] = "1"
+do_testsdkext[nostamp] = True
+do_testsdkext[network] = True
 
 python () {
-    if oe.types.boolean(d.getVar("TESTIMAGE_AUTO") or "False"):
+    if d.getBool("TESTIMAGE_AUTO"):
         bb.build.addtask("testsdk", None, "do_populate_sdk", d)
         bb.build.addtask("testsdkext", None, "do_populate_sdk_ext", d)
 }
