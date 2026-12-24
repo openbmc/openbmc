@@ -14,6 +14,8 @@ XORGBUILDCLASS = "meson"
 
 PE = "1"
 
+SRC_URI += "file://CVE-2026-109908.patch"
+
 SRC_URI[sha256sum] = "9d8392705cb10803d5fe1d27d236cbab3f664e26841ce01916bbbe430cf273e2"
 
 BBCLASSEXTEND = "native"

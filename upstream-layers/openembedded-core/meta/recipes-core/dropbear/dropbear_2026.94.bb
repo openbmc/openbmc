@@ -19,6 +19,8 @@ RCONFLICTS:${PN} = "openssh-sshd openssh"
 
 SRC_URI = "http://matt.ucc.asn.au/dropbear/releases/dropbear-${PV}.tar.bz2 \
            file://0001-urandom-xauth-changes-to-options.h.patch \
+           file://CVE-2026-146431-1.patch \
+           file://CVE-2026-146431-2.patch \
            file://init \
            file://dropbearkey.service \
            file://dropbear@.service \
