@@ -38,4 +38,4 @@ INHIBIT_DEFAULT_DEPS = True
 PACKAGES += "mime-support"
 RPROVIDES:${PN} += "mime-support"
 RDEPENDS:mime-support += "${PN} mailcap"
-ALLOW_EMPTY:mime-support = "1"
+ALLOW_EMPTY:mime-support = True

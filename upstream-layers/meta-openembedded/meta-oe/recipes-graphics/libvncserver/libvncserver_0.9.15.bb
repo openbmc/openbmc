@@ -44,6 +44,8 @@ SRC_URI = "git://github.com/LibVNC/libvncserver;branch=master;protocol=https;tag
            file://CVE-2026-32854.patch \
            file://CVE-2026-32853.patch \
            file://CVE-2026-50538.patch \
+           file://CVE-2026-157866_1.patch \
+           file://CVE-2026-157866_2.patch \
 "
 SRCREV = "9b54b1ec32731bd23158ca014dc18014db4194c3"
 

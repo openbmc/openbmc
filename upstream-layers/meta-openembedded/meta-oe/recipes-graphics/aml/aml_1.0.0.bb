@@ -12,7 +12,7 @@ PACKAGECONFIG ??= ""
 PACKAGECONFIG[examples] = "-Dexamples=true,-Dexamples=false"
 
 PACKAGE_BEFORE_PN += "${PN}-examples"
-ALLOW_EMPTY:${PN}-examples = "1"
+ALLOW_EMPTY:${PN}-examples = True
 FILES:${PN}-examples = "${bindir}"
 
 inherit meson pkgconfig

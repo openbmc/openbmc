@@ -48,6 +48,6 @@ FILES:${PN} += "${systemd_system_unitdir} ${nonarch_libdir}/NetworkManager ${non
 FILES:${PN}-dbg += "${libdir}/${BPN}/*/plugins/.debug"
 FILES:${PN}-dracut = "${nonarch_libdir}/dracut/dracut.conf.d"
 FILES:${PN}-zsh-completion = "${datadir}/zsh/site-functions"
-ALLOW_EMPTY:${PN}-user = "1"
+ALLOW_EMPTY:${PN}-user = True
 
 RDEPENDS:${PN}-user = "util-linux-uuidgen"

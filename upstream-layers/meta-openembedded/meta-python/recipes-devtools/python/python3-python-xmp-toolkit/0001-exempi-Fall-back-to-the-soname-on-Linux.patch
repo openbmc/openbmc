@@ -1,0 +1,35 @@
+From 44d4767626d4c2bf83448a6a3cd6430ba08a75b5 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Fri, 25 Dec 2026 17:33:56 -0800
+Subject: [PATCH] exempi: Fall back to the soname on Linux
+
+ctypes.util.find_library() needs ldconfig, gcc or ld at run time. musl has
+no ldconfig cache, so on systems without a toolchain it always returns
+None and libxmp cannot be used. Let the dynamic loader find the library
+by its soname in that case.
+
+Upstream-Status: Pending
+AI-Generated: Uses Claude Code
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ libxmp/exempi.py | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/libxmp/exempi.py b/libxmp/exempi.py
+index 002d0fb..181d23e 100644
+--- a/libxmp/exempi.py
++++ b/libxmp/exempi.py
+@@ -59,6 +59,13 @@ def _load_exempi():
+                 # Homebrew standard location.
+                 path = '/opt/homebrew/lib/libexempi.dylib'
+             
++    if path is None and platform.system() == 'Linux':
++        try:
++            ctypes.CDLL('libexempi.so.8')
++            path = 'libexempi.so.8'
++        except OSError:
++            pass
++
+     if path is None:
+         raise ExempiLoadError('Exempi library not found.')
+ 

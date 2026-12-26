@@ -7,6 +7,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=a3da826da635201a80d2fb40f3034929"
 SRC_URI += " \
     git://github.com/asottile/covdefaults.git;branch=main;protocol=https \
     file://run-ptest \
+    file://0001-Support-Coverage-7.7.0-and-above.patch \
 "
 
 SRCREV = "007f5aff5d1c817883385a5f61f742dd11776dc6"

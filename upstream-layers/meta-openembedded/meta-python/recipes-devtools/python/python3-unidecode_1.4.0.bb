@@ -20,6 +20,7 @@ RDEPENDS:${PN}-ptest += " \
     python3-doctest \
     python3-unittest \
     python3-unittest-automake-output \
+    python3-codecs \
 "
 
 do_install_ptest() {

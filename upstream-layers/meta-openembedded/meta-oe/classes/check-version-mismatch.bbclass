@@ -1,8 +1,8 @@
 QEMU_OPTIONS = "-r ${OLDEST_KERNEL} ${@d.getVar("QEMU_EXTRAOPTIONS:tune-%s" % d.getVar('TUNE_PKGARCH')) or ""}"
 QEMU_OPTIONS[vardeps] += "QEMU_EXTRAOPTIONS:tune-${TUNE_PKGARCH}"
 
-ENABLE_VERSION_MISMATCH_CHECK ?= "${@'1' if bb.utils.contains('MACHINE_FEATURES', 'qemu-usermode', True, False, d) else '0'}"
-DEBUG_VERSION_MISMATCH_CHECK ?= "1"
+ENABLE_VERSION_MISMATCH_CHECK ?= "${@'True' if bb.utils.contains('MACHINE_FEATURES', 'qemu-usermode', True, False, d) else 'False'}"
+DEBUG_VERSION_MISMATCH_CHECK ?= True
 CHECK_VERSION_PV ?= ""
 
 DEPENDS:append:class-target = "${@' qemu-native' if bb.utils.to_boolean(d.getVar('ENABLE_VERSION_MISMATCH_CHECK')) else ''}"

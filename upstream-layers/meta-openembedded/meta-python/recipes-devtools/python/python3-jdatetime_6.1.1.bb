@@ -34,3 +34,5 @@ do_install_ptest() {
     install -d ${D}${PTEST_PATH}/tests
     cp -rf ${S}/tests/* ${D}${PTEST_PATH}/tests/
 }
+
+RDEPENDS:${PN}-ptest:append:libc-glibc = " locale-base-fa-ir"

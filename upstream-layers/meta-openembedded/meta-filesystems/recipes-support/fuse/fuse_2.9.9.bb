@@ -48,8 +48,8 @@ FILES:libulockmgr-dev += "${libdir}/libulock*.la"
 
 # Forbid auto-renaming to libfuse-utils
 FILES:fuse-utils = "${bindir} ${base_sbindir}"
-DEBIAN_NOAUTONAME:fuse-utils = "1"
-DEBIAN_NOAUTONAME:${PN}-dbg = "1"
+DEBIAN_NOAUTONAME:fuse-utils = True
+DEBIAN_NOAUTONAME:${PN}-dbg = True
 
 do_configure:prepend() {
     # Make this explicit so overriding base_sbindir propagates properly.

@@ -33,4 +33,4 @@ python populate_packages:prepend () {
 FILES:${PN} += "${datadir}/icons"
 
 PACKAGES_DYNAMIC += "^${PN}-.*"
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True

@@ -22,7 +22,7 @@ inherit cmake ptest
 EXTRA_OECMAKE += "${@'-DJSON_BuildTests=ON -DJSON_TestDataDirectory=${PTEST_PATH}/json_test_data' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), False) else '-DJSON_BuildTests=OFF'}"
 
 # nlohmann-json is a header only C++ library, so the main package will be empty.
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 RDEPENDS:${PN}-dev = ""
 RDEPENDS:${PN}-ptest = "perl locale-base-de-de"
 

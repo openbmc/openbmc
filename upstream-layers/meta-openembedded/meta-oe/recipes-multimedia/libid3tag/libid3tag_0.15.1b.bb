@@ -24,3 +24,5 @@ SRC_URI[sha256sum] = "63da4f6e7997278f8a3fef4c6a372d342f705051d1eeb6a46a86b03610
 S = "${UNPACKDIR}/libid3tag-${PV}"
 
 inherit autotools pkgconfig
+
+CVE_STATUS[CVE-2026-145361] = "not-applicable-platform: Issue only applied on Windows"

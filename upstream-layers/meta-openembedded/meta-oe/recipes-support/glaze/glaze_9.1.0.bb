@@ -23,6 +23,6 @@ EXTRA_OECMAKE = " \
 "
 
 # Glaze is a header-only C++ library, so the main package will be empty.
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 BBCLASSEXTEND = "native"

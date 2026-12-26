@@ -19,6 +19,6 @@ UPSTREAM_CHECK_REGEX = "/files/v(?P<pver>\d+(\.\d+)+)/"
 
 inherit cmake
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 BBCLASSEXTEND = "native nativesdk"

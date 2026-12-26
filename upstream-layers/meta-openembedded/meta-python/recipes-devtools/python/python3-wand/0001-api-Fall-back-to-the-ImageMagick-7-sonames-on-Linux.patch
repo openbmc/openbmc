@@ -1,0 +1,31 @@
+From c50e0d92bbfd35a3ba78744cfcf8eb9cf52674fa Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Fri, 25 Dec 2026 17:33:57 -0800
+Subject: [PATCH] api: Fall back to the ImageMagick 7 sonames on Linux
+
+ctypes.util.find_library() needs ldconfig, gcc or ld at run time. musl has
+no ldconfig cache, so on systems without a toolchain it always returns
+None and wand cannot be imported. Let the dynamic loader find the
+libraries by their sonames in that case.
+
+Upstream-Status: Pending
+AI-Generated: Uses Claude Code
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ wand/api.py | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/wand/api.py b/wand/api.py
+index e5acd22..cab345a 100644
+--- a/wand/api.py
++++ b/wand/api.py
+@@ -116,6 +116,9 @@ def library_paths():
+             if libmagick is not None:
+                 yield libwand, libmagick
+             yield libwand, libwand
++            if system == 'Linux':
++                yield ('libMagickWand{0}.so.10'.format(suffix),
++                       'libMagickCore{0}.so.10'.format(suffix))
+ 
+ 
+ def load_library():

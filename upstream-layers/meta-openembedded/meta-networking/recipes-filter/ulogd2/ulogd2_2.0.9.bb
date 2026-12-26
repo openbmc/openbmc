@@ -51,10 +51,10 @@ do_install:append () {
 }
 
 PACKAGES += "${PN}-plugins"
-ALLOW_EMPTY:${PN}-plugins = "1"
+ALLOW_EMPTY:${PN}-plugins = True
 
 PACKAGES_DYNAMIC += "^${PN}-plugin-.*$"
-NOAUTOPACKAGEDEBUG = "1"
+NOAUTOPACKAGEDEBUG = True
 
 CONFFILES:${PN} = "${sysconfdir}/ulogd.conf"
 RRECOMMENDS:${PN} += "${PN}-plugins"

@@ -54,7 +54,7 @@ SYSTEMD_AUTO_ENABLE:${PN}-server ?= "disable"
 
 SYSTEMD_SERVICE:${PN}-setupdb = "install_db.service"
 SYSTEMD_AUTO_ENABLE:${PN}-setupdb ?= "enable"
-ALLOW_EMPTY:${PN}-setupdb ?= "1"
+ALLOW_EMPTY:${PN}-setupdb ?= True
 FILES:${PN}-setupdb = "${sysconfdir}/init.d/install_db \
                        ${bindir}/mariadb-install-db \
                        ${bindir}/my_print_defaults \
@@ -209,7 +209,7 @@ RPROVIDES:${PN}-dbg += "libmysqlclient-r-dbg libmysqlclient-dbg"
 
 FILES:${PN} = " "
 RDEPENDS:${PN} = "${PN}-client ${PN}-server"
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 RDEPENDS:${PN}-client = "perl perl-module-getopt-long perl-module-file-temp \
     perl-module-fcntl perl-module-sys-hostname perl-module-ipc-open3 \

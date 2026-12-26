@@ -20,6 +20,7 @@ SRCREV = "83c6786e843795bef1667c178fd387cdafbc5d84"
 SRC_URI = "git://github.com/Kistler-Group/sdbus-cpp.git;protocol=https;branch=master;tag=v${PV} \
            file://0001-test-Fix-error-factory-test-for-musl-libc-compatibil.patch \
            file://0004-test-complete-awaitable-test-tasks-only-after-final-.patch \
+           file://0005-test-pass-1000-ms-to-the-operations-that-must-time-o.patch \
            file://run-ptest"
 
 UPSTREAM_CHECK_GITTAGREGEX = "^v(?P<pver>\d+(\.\d+)+)$"

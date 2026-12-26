@@ -13,7 +13,15 @@ if [ ! -d $sysblockdev ]; then
     exit 1
 fi
 
+# swapoff closes the device after writing, so udev may briefly hold it open
+# to re-probe it. Reset returns EBUSY until that finishes; retry for up to 5s.
 # zramctl -r is not suitable as it also removes the actual device. Recreating
 # it is non-trivial, especially if not /dev/zram0 is used...
-echo 1 > ${sysblockdev}/reset
-
+i=0
+until echo 1 > ${sysblockdev}/reset 2>/dev/null; do
+    i=$((i + 1))
+    if [ $i -ge 50 ]; then
+        echo 1 > ${sysblockdev}/reset
+    fi
+    sleep 0.1
+done

@@ -240,7 +240,7 @@ RDEPENDS:${PN}-pear = "${PN}"
 RDEPENDS:${PN}-cli = "${PN}"
 RDEPENDS:${PN}-modphp = "${PN} apache2"
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 INITSCRIPT_PACKAGES = "${PN}-fpm"
 inherit update-rc.d

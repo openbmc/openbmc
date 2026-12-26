@@ -36,6 +36,6 @@ PACKAGES =+ "openobex-apps"
 FILES:${PN}-apps = "${bindir}/*"
 FILES:${PN} += "${libdir}/lib*.so.*"
 FILES:${PN}-dev += "${bindir}/openobex-config"
-DEBIAN_NOAUTONAME:${PN}-apps = "1"
+DEBIAN_NOAUTONAME:${PN}-apps = True
 
 BBCLASSEXTEND = "native"

@@ -19,6 +19,7 @@ SRC_URI = " \
     git://github.com/Signalsmith-Audio/dsp.git;name=signalsmith-dsp;subdir=${S}/signalsmith-deps/dsp;protocol=https;nobranch=1 \
     git://github.com/Signalsmith-Audio/hilbert-iir.git;name=signalsmith-hilbert;subdir=${S}/signalsmith-deps/hilbert;protocol=https;nobranch=1 \
     file://0003-Use-ARM-NEON-accelaration-for-float-multithreaded-se.patch \
+    file://0004-cmake-keep-the-sndfile-features-given-when-cross-com.patch \
 "
 SRCREV_FORMAT = "fluidsynth"
 UPSTREAM_CHECK_GITTAGREGEX = "^v(?P<pver>\d+(\.\d+)+)$"
@@ -52,6 +53,6 @@ PACKAGECONFIG[profiling] = "-Denable-profiling=ON,-Denable-profiling=OFF"
 PACKAGECONFIG[pulseaudio] = "-Denable-pulseaudio=ON,-Denable-pulseaudio=OFF,libpulse"
 PACKAGECONFIG[readline] = "-Denable-readline=ON,-Denable-readline=OFF,readline"
 PACKAGECONFIG[sdl] = "-Denable-sdl3=ON,-Denable-sdl3=OFF,libsdl3"
-PACKAGECONFIG[sndfile] = "-Denable-libsndfile=ON,-Denable-libsndfile=OFF,libsndfile1"
+PACKAGECONFIG[sndfile] = "-Denable-libsndfile=ON -DSndFile_WITH_EXTERNAL_LIBS=ON,-Denable-libsndfile=OFF,libsndfile1"
 PACKAGECONFIG[systemd] = "-Denable-systemd=ON,-Denable-systemd=OFF,systemd"
 

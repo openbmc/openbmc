@@ -363,7 +363,7 @@ RDEPENDS:${PN}-client = "\
     ${PN}-pidl \
     "
 
-ALLOW_EMPTY:${PN}-client = "1"
+ALLOW_EMPTY:${PN}-client = True
 
 RDEPENDS:${PN}-server = "\
     ${PN} \
@@ -371,7 +371,7 @@ RDEPENDS:${PN}-server = "\
     registry-tools \
     "
 
-ALLOW_EMPTY:${PN}-server = "1"
+ALLOW_EMPTY:${PN}-server = True
 
 RDEPENDS:${PN}-test = "\
     ctdb-tests \
@@ -384,4 +384,4 @@ pkg_postinst:${PN}-common() {
     fi
 }
 
-ALLOW_EMPTY:${PN}-test = "1"
+ALLOW_EMPTY:${PN}-test = True

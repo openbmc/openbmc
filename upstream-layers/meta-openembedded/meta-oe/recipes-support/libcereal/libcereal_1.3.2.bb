@@ -47,7 +47,7 @@ do_install_ptest() {
     cp ${B}/unittests/test_*  ${D}${PTEST_PATH}/tests
 }
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 RDEPENDS:${PN}-dev = ""
 

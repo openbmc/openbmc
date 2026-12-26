@@ -24,7 +24,7 @@ PACKAGECONFIG[examples] = "-Dexamples=true,-Dexamples=false,libpng"
 PACKAGECONFIG[benchmarks] = "-Dbenchmarks=true,-Dbenchmarks=false,libpng"
 
 PACKAGE_BEFORE_PN += "${PN}-examples"
-ALLOW_EMPTY:${PN}-examples = "1"
+ALLOW_EMPTY:${PN}-examples = True
 FILES:${PN}-examples = "${bindir}"
 
 NEATVNC_EXAMPLES = "draw png-server"

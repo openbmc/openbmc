@@ -118,6 +118,6 @@ RDEPENDS:python3-pjsua2 = "python3-core"
 # Static libs only: everything lands in ${PN}-dev (headers, libpjproject.pc)
 # and ${PN}-staticdev (the .a files) by bitbake's own default FILES
 # patterns - ${PN} itself ships nothing.
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 CVE_STATUS[CVE-2026-26967] = "fixed-version: fixed in v2.17"

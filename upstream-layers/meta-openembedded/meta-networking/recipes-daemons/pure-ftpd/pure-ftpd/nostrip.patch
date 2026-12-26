@@ -1,4 +1,4 @@
-From ed60c2ad3a7ed9762fcb6a304c7f60544606baef Mon Sep 17 00:00:00 2001
+From c8ab85ae22cbe2fd601bb936841114e810524646 Mon Sep 17 00:00:00 2001
 From: Tudor Florea <tudor.florea@enea.com>
 Date: Tue, 4 Aug 2015 03:07:01 +0200
 Subject: [PATCH] Don't mess with CFLAGS and LDFLAGS when --with-minimal is
@@ -15,7 +15,7 @@ Signed-off-by: Tudor Florea <tudor.florea@enea.com>
  1 file changed, 2 deletions(-)
 
 diff --git a/configure.ac b/configure.ac
-index e578b2b..3874124 100644
+index 31fb3b0..bf7675b 100644
 --- a/configure.ac
 +++ b/configure.ac
 @@ -415,8 +415,6 @@ AC_ARG_WITH(minimal,

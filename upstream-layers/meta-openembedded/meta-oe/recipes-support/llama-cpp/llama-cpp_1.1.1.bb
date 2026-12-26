@@ -38,7 +38,7 @@ FILES:${PN}-server = "${bindir}/llama-server"
 FILES:${PN}-tools = "${bindir}/llama-*"
 FILES:${PN}-impl = "${libdir}/libllama-*-impl.so"
 
-DEBIAN_NOAUTONAME:${PN}-cli = "1"
-DEBIAN_NOAUTONAME:${PN}-server = "1"
-DEBIAN_NOAUTONAME:${PN}-tools = "1"
-DEBIAN_NOAUTONAME:${PN}-impl = "1"
+DEBIAN_NOAUTONAME:${PN}-cli = True
+DEBIAN_NOAUTONAME:${PN}-server = True
+DEBIAN_NOAUTONAME:${PN}-tools = True
+DEBIAN_NOAUTONAME:${PN}-impl = True

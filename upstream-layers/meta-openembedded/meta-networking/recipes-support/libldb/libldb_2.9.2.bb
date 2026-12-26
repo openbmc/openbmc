@@ -58,7 +58,7 @@ EXTRA_OECONF += "--disable-rpath \
 
 PACKAGES =+ "pyldb pyldb-dbg pyldb-dev"
 
-NOAUTOPACKAGEDEBUG = "1"
+NOAUTOPACKAGEDEBUG = True
 
 FILES:${PN} += "${libdir}/ldb/*"
 FILES:${PN}-dbg += "${bindir}/.debug/* \

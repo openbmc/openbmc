@@ -218,9 +218,9 @@ PACKAGES += "${PN}-libs ${PN}-mibs ${PN}-server ${PN}-client \
 # perl module
 PACKAGES += "${@bb.utils.contains('PACKAGECONFIG', 'perl', '${PN}-perl-modules', '', d)}"
 
-ALLOW_EMPTY:${PN} = "1"
-ALLOW_EMPTY:${PN}-server = "1"
-ALLOW_EMPTY:${PN}-libs = "1"
+ALLOW_EMPTY:${PN} = True
+ALLOW_EMPTY:${PN}-server = True
+ALLOW_EMPTY:${PN}-libs = True
 
 FILES:${PN}-perl-modules = "${libdir}/perl?/*"
 RDEPENDS:${PN}-perl-modules = "perl"

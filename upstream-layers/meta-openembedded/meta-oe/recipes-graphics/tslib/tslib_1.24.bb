@@ -64,10 +64,10 @@ do_install:append() {
 RPROVIDES:tslib-conf = "libts-0.0-conf"
 
 PACKAGES =+ "tslib-conf tslib-tests tslib-calibrate tslib-uinput"
-DEBIAN_NOAUTONAME:tslib-conf = "1"
-DEBIAN_NOAUTONAME:tslib-tests = "1"
-DEBIAN_NOAUTONAME:tslib-calibrate = "1"
-DEBIAN_NOAUTONAME:tslib-uinput = "1"
+DEBIAN_NOAUTONAME:tslib-conf = True
+DEBIAN_NOAUTONAME:tslib-tests = True
+DEBIAN_NOAUTONAME:tslib-calibrate = True
+DEBIAN_NOAUTONAME:tslib-uinput = True
 
 RDEPENDS:${PN} = "tslib-conf"
 RRECOMMENDS:${PN} = "pointercal"

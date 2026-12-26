@@ -1,0 +1,6 @@
+#!/bin/sh
+
+[ -d tests/data/lib ] || tar -xf tests/data/lib.tar -C tests/data
+
+# the remote_data test downloads large archives from several sites
+pytest --automake -m "not remote_data"

@@ -38,7 +38,7 @@ do_install:append () {
     chmod 4555 ${D}${bindir}/ndisc6
     chmod 4555 ${D}${bindir}/rdisc6
 }
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 # Split into seperate packages since we normal don't want them all
 # The main package is left empty and therefore not created.

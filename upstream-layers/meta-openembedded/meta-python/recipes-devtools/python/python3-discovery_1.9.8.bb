@@ -21,6 +21,11 @@ RDEPENDS:${PN}-ptest += " \
     python3-setuptools \
     python3-filelock \
     python3-vermin \
+    python3-multiprocessing \
+    python3-pytest-mock \
+    python3-ensurepip \
+    python3-venv \
+    python3-xmlrpc \
 "
 
 BBCLASSEXTEND = "native nativesdk"

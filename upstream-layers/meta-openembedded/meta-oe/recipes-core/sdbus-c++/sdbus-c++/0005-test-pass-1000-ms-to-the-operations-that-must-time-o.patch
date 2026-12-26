@@ -1,0 +1,54 @@
+From 05eb8228247cdbcda514a550304161af17df6c72 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Thu, 24 Dec 2026 08:03:05 -0800
+Subject: [PATCH] test: pass 1000 ms to the operations that must time out
+
+The timeout tests call an operation meant to take 1 s with a timeout of
+1 us.  (1s).count() is 1, and doOperation() takes milliseconds, so the
+operation only takes 1 ms.  If the client thread loses the CPU after
+sending the call, the reply is already there when it looks, the call
+succeeds and the test fails:
+
+  DBusMethodsTests.cpp:193: Failure
+  Expected sdbus::Error exception
+  [  FAILED  ] SdbusTestObject/0.ThrowsTimeoutErrorWhenMethodTimesOut
+
+Pass the value in milliseconds.  With a 50 ms delay added after the
+client sends, ThrowsTimeoutErrorWhenMethodTimesOut fails 10 times out of
+10 without this change and passes 10 times out of 10 with it.
+
+Upstream-Status: Pending
+
+AI-Generated: Uses Claude Code
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ tests/integrationtests/DBusAsyncMethodsTests.cpp | 2 +-
+ tests/integrationtests/DBusMethodsTests.cpp      | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/tests/integrationtests/DBusAsyncMethodsTests.cpp b/tests/integrationtests/DBusAsyncMethodsTests.cpp
+index ea05c3e..8058720 100644
+--- a/tests/integrationtests/DBusAsyncMethodsTests.cpp
++++ b/tests/integrationtests/DBusAsyncMethodsTests.cpp
+@@ -72,7 +72,7 @@ TYPED_TEST(AsyncSdbusTestObject, ThrowsTimeoutErrorWhenClientSideAsyncMethodTime
+         });
+ 
+         start = std::chrono::steady_clock::now();
+-        this->m_proxy->doOperationClientSideAsyncWithTimeout(1us, (1s).count()); // The operation will take 1s, but the timeout is 1us, so we should time out
++        this->m_proxy->doOperationClientSideAsyncWithTimeout(1us, (1000ms).count()); // The operation will take 1s, but the timeout is 1us, so we should time out
+         future.get();
+ 
+         FAIL() << "Expected sdbus::Error exception";
+diff --git a/tests/integrationtests/DBusMethodsTests.cpp b/tests/integrationtests/DBusMethodsTests.cpp
+index 695d797..238355e 100644
+--- a/tests/integrationtests/DBusMethodsTests.cpp
++++ b/tests/integrationtests/DBusMethodsTests.cpp
+@@ -189,7 +189,7 @@ TYPED_TEST(SdbusTestObject, ThrowsTimeoutErrorWhenMethodTimesOut)
+     auto start = std::chrono::steady_clock::now();
+     try
+     {
+-        this->m_proxy->doOperationWithTimeout(1us, (1s).count()); // The operation will take 1s, but the timeout is 1us, so we should time out
++        this->m_proxy->doOperationWithTimeout(1us, (1000ms).count()); // The operation will take 1s, but the timeout is 1us, so we should time out
+         FAIL() << "Expected sdbus::Error exception";
+     }
+     catch (const sdbus::Error& e)

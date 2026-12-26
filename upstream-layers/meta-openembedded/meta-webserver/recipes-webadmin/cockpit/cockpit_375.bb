@@ -102,7 +102,7 @@ FILES:${PN}-selinux = " \
 "
 FILES:${PN}-playground = "${datadir}/cockpit/playground"
 FILES:${PN}-dashboard = "${datadir}/cockpit/dashboard"
-ALLOW_EMPTY:${PN}-dashboard = "1"
+ALLOW_EMPTY:${PN}-dashboard = True
 
 FILES:${PN}-packagekit = "${datadir}/cockpit/packagekit"
 FILES:${PN}-apps = "${datadir}/cockpit/apps"

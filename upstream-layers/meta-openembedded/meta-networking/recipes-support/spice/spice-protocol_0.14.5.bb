@@ -15,6 +15,6 @@ SRC_URI = "git://gitlab.freedesktop.org/spice/spice-protocol.git;protocol=https;
 
 inherit meson pkgconfig
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 BBCLASSEXTEND = "native nativesdk"

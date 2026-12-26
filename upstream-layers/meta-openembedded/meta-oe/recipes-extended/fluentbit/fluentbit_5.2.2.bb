@@ -19,7 +19,7 @@ DEPENDS:append:libc-musl = " fts"
 
 SRCREV = "959d430e1bf106ce359efd04da1feb0a394e138c"
 SRC_URI = "\
-    git://github.com/fluent/fluent-bit.git;branch=master;protocol=https;tag=v${PV} \
+    git://github.com/fluent/fluent-bit.git;branch=5.2;protocol=https;tag=v${PV} \
     file://0001-lib-Do-not-use-private-makefile-targets-in-CMakelist.patch \
     file://0002-flb_info.h.in-Do-not-hardcode-compilation-directorie.patch \
     file://0003-CMakeLists.txt-Revise-init-manager-deduction.patch \

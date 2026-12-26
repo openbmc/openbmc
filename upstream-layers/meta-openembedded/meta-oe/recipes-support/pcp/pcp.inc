@@ -10,11 +10,10 @@ COMPATIBLE_HOST:libc-musl = "null"
 SRC_URI = "git://github.com/performancecopilot/pcp;branch=main;protocol=https;tag=${PV} \
            file://0001-configure-Limit-the-header-search-to-sysroot.patch \
            file://0001-htop-Change-dependency-order-of-header-and-sourcefil.patch \
-           file://0001-build-Make-vendored-objects-depend-on-their-symlinke.patch \
            file://config.linux \
 	   "
 
-SRCREV = "0b812a88d6236f3b29c0e9b0bfedfae8eed7bfae"
+SRCREV = "5264586e6d0f39238896c42e8339f05c447a5aee"
 UPSTREAM_CHECK_GITTAGREGEX = "^(?P<pver>\d+(\.\d+)+)$"
 
 

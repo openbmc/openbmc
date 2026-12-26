@@ -1,3 +1,12 @@
 #!/bin/sh
 
-pytest --automake tests/unit/ tests/misc/ tests/stubs/
+# skip the tests of the release, documentation and benchmark scripts, and one
+# that needs ssl.PROTOCOL_TLSv1_2, which python lacks with OpenSSL 4
+pytest --automake tests/unit/ tests/misc/ tests/stubs/ \
+    --ignore-glob "*/benchmark_*" \
+    --ignore-glob "*/docs_*" \
+    --ignore-glob "*/release_*" \
+    --ignore tests/unit/changelog_tests.py \
+    --ignore tests/unit/run_examples_tests.py \
+    --ignore tests/unit/tag_release_tests.py \
+    --deselect tests/unit/connection_parameters_tests.py::URLParametersTests::test_ssl_options_verify_whatever_the_protocol

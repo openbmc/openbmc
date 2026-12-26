@@ -1,12 +1,17 @@
 [Unit]
 Description=Create compressed swap in memory using zram
 DefaultDependencies=no
+Conflicts=shutdown.target
+Before=swap.target shutdown.target
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 TimeoutStartSec=30sec
 ExecStart=@LIBEXECDIR@/zram-swap-init /dev/zram0
-# Trigger device discovery after the swap signature is written.
-ExecStartPost=-@BASE_BINDIR@/udevadm trigger --action=change /sys/block/zram0
+ExecStartPost=@BASE_SBINDIR@/swapon /dev/zram0
+ExecStop=-@BASE_SBINDIR@/swapoff /dev/zram0
 ExecStop=@LIBEXECDIR@/zram-swap-deinit /dev/zram0
+
+[Install]
+WantedBy=swap.target

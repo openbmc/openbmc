@@ -21,5 +21,5 @@ FILES:${PN}lib += "${libdir}/libgeos.so.*"
 DESCRIPTION:${PN}-c1 = "Geometry engine for Geographic Information Systems - C Library"
 FILES:${PN}-c1 += "${libdir}/libgeos_c.so.*"
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 RDEPENDS:${PN} += "geoslib ${PN}-c1"

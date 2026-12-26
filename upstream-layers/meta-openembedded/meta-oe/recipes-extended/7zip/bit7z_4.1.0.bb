@@ -97,7 +97,7 @@ do_install_ptest() {
 }
 
 # this package contains static library so main package is empty, but ptest package rdepends on it
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 # these are loaded via dlopen, so need explicit rdepends
 RDEPENDS:${PN}-ptest += "libstdc++ 7zip"
 # test data contains various file types with different architectures

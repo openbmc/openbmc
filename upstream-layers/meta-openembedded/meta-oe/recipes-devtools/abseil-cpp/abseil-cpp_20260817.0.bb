@@ -50,7 +50,7 @@ python split_dynamic_packages() {
         d.appendVar('RDEPENDS:' + d.getVar('PN'), ' ' + ' '.join(libpackages))
 }
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 BBCLASSEXTEND = "native nativesdk"
 

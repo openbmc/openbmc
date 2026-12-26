@@ -19,6 +19,7 @@ inherit python_uv_build ptest
 RDEPENDS:${PN} += "\
     python3-core \
     python3-profile \
+    python3-ctypes \
 "
 
 RDEPENDS:${PN}-ptest += " \

@@ -126,14 +126,14 @@ do_install_ptest () {
 PACKAGES_DYNAMIC = "poco-.*"
 
 # "poco" is a metapackage which pulls in all Poco components
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 # cppunit and datatest is only built if tests are enabled
 PACKAGES =+ "${PN}-cppunit ${PN}-datatest"
 FILES:${PN}-cppunit += "${libdir}/libCppUnit.so*"
-ALLOW_EMPTY:${PN}-cppunit = "1"
+ALLOW_EMPTY:${PN}-cppunit = True
 FILES:${PN}-datatest += "${libdir}/libPocoDataTest.so*"
-ALLOW_EMPTY:${PN}-datatest = "1"
+ALLOW_EMPTY:${PN}-datatest = True
 FILES:${PN}-ptest += "${bindir}/TestApp ${libdir}/TestLibrary.so"
 
 RDEPENDS:${PN}-ptest += "${PN}-cppunit ${PN}-datatest"

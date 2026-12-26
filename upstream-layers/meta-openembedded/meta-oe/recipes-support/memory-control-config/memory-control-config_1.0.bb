@@ -22,7 +22,7 @@ RDEPENDS:${PN} = "systemd"
 
 # Always produce a package, even when no services are configured, so an image
 # or packagegroup can depend on it unconditionally.
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 # Nothing is fetched, unpacked, configured or compiled: every file is generated
 # in do_install from MEMORY_CONTROL_SERVICES.

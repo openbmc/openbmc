@@ -63,7 +63,7 @@ FILES:${PN} += "${libdir}/rygel-${LIBV}/engines ${systemd_user_unitdir} ${datadi
 FILES:${PN}-dbg += "${libdir}/rygel-${LIBV}/engines/.debug ${libdir}/rygel-${LIBV}/plugins/.debug"
 
 PACKAGES += "${PN}-meta"
-ALLOW_EMPTY:${PN}-meta = "1"
+ALLOW_EMPTY:${PN}-meta = True
 
 PACKAGES_DYNAMIC = "${PN}-plugin-*"
 

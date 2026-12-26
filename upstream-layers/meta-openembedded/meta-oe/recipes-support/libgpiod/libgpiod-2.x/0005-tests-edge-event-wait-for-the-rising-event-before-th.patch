@@ -1,0 +1,215 @@
+From ae8e6fb752201bc8e138de2f53158e74d22089cb Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Fri, 25 Dec 2026 13:43:56 -0800
+Subject: [PATCH] tests: edge-event: wait for the rising event before the
+ falling edge
+
+The tests reading both edges of a line pull it up and, 1 ms later (30 ms
+in the C++ tests), down again, whether or not the first event was read.
+On a loaded QEMU guest the GLib test failed now and then:
+
+  timeout while waiting for edge events
+
+With both edges enabled the kernel takes the timestamp in the hard
+interrupt handler, but derives the event type from the line level it reads
+in the interrupt thread (edge_irq_thread()). If the thread only runs once
+the line is low again, the rising edge is reported as a falling one. The
+GLib test then never sees a rising edge event and the C and C++ tests find
+a falling edge event first.
+
+Pull the line down only after the rising edge event was read. Keep using a
+thread in the C tests as they check that waiting for and reading an event
+blocks until it arrives.
+
+Upstream-Status: Pending
+
+AI-Generated: Uses Claude Code
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ bindings/cxx/tests/tests-edge-event.cpp | 12 +++++--
+ bindings/glib/tests/tests-edge-event.c  | 34 ++++++++-----------
+ tests/tests-edge-event.c                | 43 ++++++++++++++++++++++---
+ 3 files changed, 61 insertions(+), 28 deletions(-)
+
+diff --git a/bindings/cxx/tests/tests-edge-event.cpp b/bindings/cxx/tests/tests-edge-event.cpp
+index db387be..961da63 100644
+--- a/bindings/cxx/tests/tests-edge-event.cpp
++++ b/bindings/cxx/tests/tests-edge-event.cpp
+@@ -111,7 +111,13 @@ TEST_CASE("waiting for and reading edge events works", "[edge-event]")
+ 
+ 		::std::uint64_t ts_rising, ts_falling;
+ 
+-		::std::thread thread(trigger_falling_and_rising_edge, ::std::ref(sim), 2);
++		/*
++		 * With both edges enabled the kernel derives the event type
++		 * from the line level read in the interrupt thread. Only pull
++		 * the line down once the rising edge event was read or it may
++		 * be reported as a falling edge.
++		 */
++		sim.set_pull(2, pull::PULL_UP);
+ 
+ 		REQUIRE(request.wait_edge_events(::std::chrono::seconds(1)));
+ 		REQUIRE(request.read_edge_events(buffer, 1) == 1);
+@@ -121,6 +127,8 @@ TEST_CASE("waiting for and reading edge events works", "[edge-event]")
+ 		REQUIRE(event.line_offset() == 2);
+ 		ts_rising = event.timestamp_ns();
+ 
++		sim.set_pull(2, pull::PULL_DOWN);
++
+ 		REQUIRE(request.wait_edge_events(::std::chrono::seconds(1)));
+ 		REQUIRE(request.read_edge_events(buffer, 1) == 1);
+ 		REQUIRE(buffer.num_events() == 1);
+@@ -131,8 +139,6 @@ TEST_CASE("waiting for and reading edge events works", "[edge-event]")
+ 
+ 		REQUIRE_FALSE(request.wait_edge_events(::std::chrono::milliseconds(100)));
+ 
+-		thread.join();
+-
+ 		REQUIRE(ts_falling > ts_rising);
+ 	}
+ 
+diff --git a/bindings/glib/tests/tests-edge-event.c b/bindings/glib/tests/tests-edge-event.c
+index 27b976d..92a0d3d 100644
+--- a/bindings/glib/tests/tests-edge-event.c
++++ b/bindings/glib/tests/tests-edge-event.c
+@@ -10,21 +10,6 @@
+ 
+ #define GPIOD_TEST_GROUP "glib/edge-event"
+ 
+-static gpointer falling_and_rising_edge_events(gpointer data)
+-{
+-	GPIOSimChip *sim = data;
+-
+-	g_usleep(1000);
+-
+-	g_gpiosim_chip_set_pull(sim, 2, G_GPIOSIM_PULL_UP);
+-
+-	g_usleep(1000);
+-
+-	g_gpiosim_chip_set_pull(sim, 2, G_GPIOSIM_PULL_DOWN);
+-
+-	return NULL;
+-}
+-
+ typedef struct {
+ 	gboolean rising;
+ 	gboolean falling;
+@@ -76,7 +61,6 @@ GPIOD_TEST_CASE(read_both_events)
+ 	g_autoptr(GpiodglibLineConfig) config = NULL;
+ 	g_autoptr(GpiodglibLineRequest) request = NULL;
+ 	g_autoptr(GArray) offsets = NULL;
+-	g_autoptr(GThread) thread = NULL;
+ 	EdgeEventCallbackData cb_data = { };
+ 	guint timeout_id;
+ 
+@@ -97,15 +81,23 @@ GPIOD_TEST_CASE(read_both_events)
+ 			 G_CALLBACK(on_edge_event), &cb_data);
+ 	timeout_id = g_timeout_add_seconds(5, on_timeout, &cb_data);
+ 
+-	thread = g_thread_new("rising-falling-edge-events",
+-			      falling_and_rising_edge_events, sim);
+-	g_thread_ref(thread);
++	/*
++	 * With both edges enabled the kernel derives the event type from the
++	 * line level read in the interrupt thread. Only pull the line down once
++	 * the rising edge event was read or it may be reported as a falling
++	 * edge.
++	 */
++	g_gpiosim_chip_set_pull(sim, offset, G_GPIOSIM_PULL_UP);
+ 
+-	while (!cb_data.failed && (!cb_data.falling || !cb_data.rising))
++	while (!cb_data.failed && !cb_data.rising)
++		g_main_context_iteration(NULL, TRUE);
++
++	g_gpiosim_chip_set_pull(sim, offset, G_GPIOSIM_PULL_DOWN);
++
++	while (!cb_data.failed && !cb_data.falling)
+ 		g_main_context_iteration(NULL, TRUE);
+ 
+ 	g_source_remove(timeout_id);
+-	g_thread_join(thread);
+ 
+ 	g_assert_cmpuint(cb_data.falling_ts, >, cb_data.rising_ts);
+ 	g_assert_cmpuint(cb_data.falling_offset, ==, offset);
+diff --git a/tests/tests-edge-event.c b/tests/tests-edge-event.c
+index f1221e2..965444c 100644
+--- a/tests/tests-edge-event.c
++++ b/tests/tests-edge-event.c
+@@ -97,6 +97,33 @@ static gpointer falling_and_rising_edge_events(gpointer data)
+ 	return NULL;
+ }
+ 
++static gpointer rising_edge_event(gpointer data)
++{
++	GPIOSimChip *sim = data;
++
++	g_usleep(1000);
++
++	g_gpiosim_chip_set_pull(sim, 2, G_GPIOSIM_PULL_UP);
++
++	return NULL;
++}
++
++static gpointer falling_edge_event(gpointer data)
++{
++	GPIOSimChip *sim = data;
++
++	g_usleep(1000);
++
++	g_gpiosim_chip_set_pull(sim, 2, G_GPIOSIM_PULL_DOWN);
++
++	return NULL;
++}
++
++/*
++ * With both edges enabled the kernel derives the event type from the line
++ * level read in the interrupt thread. Only pull the line down once the rising
++ * edge event was read or it may be reported as a falling edge.
++ */
+ GPIOD_TEST_CASE(read_both_events)
+ {
+ 	static const guint offset = 2;
+@@ -125,8 +152,7 @@ GPIOD_TEST_CASE(read_both_events)
+ 
+ 	request = gpiod_test_chip_request_lines_or_fail(chip, NULL, line_cfg);
+ 
+-	thread = g_thread_new("request-release",
+-			      falling_and_rising_edge_events, sim);
++	thread = g_thread_new("rising-edge", rising_edge_event, sim);
+ 	g_thread_ref(thread);
+ 
+ 	/* First event. */
+@@ -151,6 +177,11 @@ GPIOD_TEST_CASE(read_both_events)
+ 
+ 	/* Second event. */
+ 
++	g_thread_join(thread);
++	g_thread_unref(thread);
++	thread = g_thread_new("falling-edge", falling_edge_event, sim);
++	g_thread_ref(thread);
++
+ 	ret = gpiod_line_request_wait_edge_events(request, 1000000000);
+ 	g_assert_cmpint(ret, >, 0);
+ 	gpiod_test_join_thread_and_return_if_failed(thread);
+@@ -394,8 +425,7 @@ GPIOD_TEST_CASE(read_both_events_blocking)
+ 
+ 	request = gpiod_test_chip_request_lines_or_fail(chip, NULL, line_cfg);
+ 
+-	thread = g_thread_new("request-release",
+-			      falling_and_rising_edge_events, sim);
++	thread = g_thread_new("rising-edge", rising_edge_event, sim);
+ 	g_thread_ref(thread);
+ 
+ 	/* First event. */
+@@ -415,6 +445,11 @@ GPIOD_TEST_CASE(read_both_events_blocking)
+ 
+ 	/* Second event. */
+ 
++	g_thread_join(thread);
++	g_thread_unref(thread);
++	thread = g_thread_new("falling-edge", falling_edge_event, sim);
++	g_thread_ref(thread);
++
+ 	ret = gpiod_line_request_read_edge_events(request, buffer, 1);
+ 	g_assert_cmpint(ret, ==, 1);
+ 	gpiod_test_join_thread_and_return_if_failed(thread);

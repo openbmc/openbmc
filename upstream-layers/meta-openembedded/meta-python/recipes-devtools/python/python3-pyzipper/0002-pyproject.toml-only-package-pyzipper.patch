@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Thomas Roos <thomas@roosesweb.de>
+Date: Wed, 23 Dec 2026 02:38:33 +0100
+Subject: [PATCH] pyproject.toml: only package pyzipper
+
+Without an explicit list, setuptools refuses to build when the source tree
+has another directory that looks like a package, for example the patches
+directory of quilt.
+
+Upstream-Status: Submitted [https://github.com/danifus/pyzipper/pull/48]
+Signed-off-by: Thomas Roos <thomas@roosesweb.de>
+---
+ pyproject.toml | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/pyproject.toml b/pyproject.toml
+index 44be4e1..e548e14 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -43,5 +43,8 @@ classifiers = [
+ [project.urls]
+ Homepage = "https://github.com/danifus/pyzipper"
+ 
++[tool.setuptools]
++packages = ["pyzipper"]
++
+ [tool.setuptools.dynamic]
+ version = {attr = "pyzipper.__version__.__version__"}

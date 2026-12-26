@@ -10,6 +10,7 @@ inherit pypi python_poetry_core ptest-python-pytest
 
 RDEPENDS:${PN}-ptest += " \
         python3-requests \
+        python3-multiprocessing \
 "
 
 RDEPENDS:${PN} += " \

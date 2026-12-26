@@ -1,4 +1,4 @@
-From a45e086661a3eed29193546c525998d7525ef6d9 Mon Sep 17 00:00:00 2001
+From 9df06e08de6d13488eff72cdfd74355b78a5f1a9 Mon Sep 17 00:00:00 2001
 From: Tudor Florea <tudor.florea@enea.com>
 Date: Tue, 4 Aug 2015 02:46:39 +0200
 Subject: [PATCH] Remove hardcoded /usr/local includes from configure.ac
@@ -18,7 +18,7 @@ Signed-off-by: Wang Mingyu <wangmy@fujitsu.com>
  1 file changed, 16 deletions(-)
 
 diff --git a/configure.ac b/configure.ac
-index 62768c8..efaeee5 100644
+index c169680..31fb3b0 100644
 --- a/configure.ac
 +++ b/configure.ac
 @@ -97,22 +97,6 @@ AX_CHECK_LINK_FLAG([-Wl,-z,relro], [LDFLAGS="$LDFLAGS -Wl,-z,relro"])
@@ -44,6 +44,3 @@ index 62768c8..efaeee5 100644
  CPPFLAGS="$CPPFLAGS -D_FORTIFY_SOURCE=2"
  
  dnl Checks for header files
--- 
-2.25.1
-

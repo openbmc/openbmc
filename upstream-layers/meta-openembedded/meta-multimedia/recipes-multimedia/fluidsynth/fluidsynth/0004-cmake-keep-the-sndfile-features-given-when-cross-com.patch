@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Markus Volk <f_l_k@t-online.de>
+Date: Tue, 22 Dec 2026 00:07:29 +0100
+Subject: [PATCH] cmake: keep the sndfile features given when cross-compiling
+
+FindSndFileLegacy cannot run its test programs when cross-compiling, so
+it sets SndFile_WITH_EXTERNAL_LIBS and SndFile_WITH_MPEG to FALSE. SF3
+support is then disabled even though libsndfile has Ogg/Vorbis support,
+and a cross build has no way to say otherwise: values given on the
+command line are overwritten.
+
+Set the two variables to FALSE only when they are not defined, so that a
+cross build can pass what libsndfile was built with. Say so in the status
+message, and separate its sentences with spaces.
+
+Upstream-Status: Backport [https://github.com/FluidSynth/fluidsynth/commit/e007fbf1b7d6db09c827a1cc1fb9039d3a2783a7]
+
+Signed-off-by: Markus Volk <f_l_k@t-online.de>
+---
+ cmake_admin/FindSndFileLegacy.cmake | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/cmake_admin/FindSndFileLegacy.cmake b/cmake_admin/FindSndFileLegacy.cmake
+index 8ddda77..909f57a 100644
+--- a/cmake_admin/FindSndFileLegacy.cmake
++++ b/cmake_admin/FindSndFileLegacy.cmake
+@@ -139,10 +139,15 @@ int main() {
+     message(
+       STATUS
+         "Cross-compiling without pkg-config - cannot check for external sndfile libraries."
+-        "If you have the upstream CMake config set CMAKE_FIND_PACKAGE_PREFER_CONFIG to true for accurate results."
++        " If you have the upstream CMake config set CMAKE_FIND_PACKAGE_PREFER_CONFIG to true for accurate results."
++        " Otherwise set SndFile_WITH_EXTERNAL_LIBS and SndFile_WITH_MPEG to what sndfile was built with."
+     )
+-    set(SndFile_WITH_EXTERNAL_LIBS FALSE)
+-    set(SndFile_WITH_MPEG FALSE)
++    if(NOT DEFINED SndFile_WITH_EXTERNAL_LIBS)
++      set(SndFile_WITH_EXTERNAL_LIBS FALSE)
++    endif()
++    if(NOT DEFINED SndFile_WITH_MPEG)
++      set(SndFile_WITH_MPEG FALSE)
++    endif()
+   endif()
+ endif()
+ 

@@ -23,8 +23,8 @@ DEPENDS += "${@'rsync-native' if bb.utils.to_boolean(d.getVar('PTEST_ENABLED'), 
 
 CXXFLAGS:append = " -fPIC"
 
-ALLOW_EMPTY:${PN} = "1"
-ALLOW_EMPTY:${PN}-dbg = "1"
+ALLOW_EMPTY:${PN} = True
+ALLOW_EMPTY:${PN}-dbg = True
 
 # -staticdev will not be implicitly put into an SDK, so we add an rdepend
 # if we are not building shared libraries

@@ -32,9 +32,11 @@ RDEPENDS:${PN}-ptest += " \
     python3-hypothesis \
     python3-unittest \
     python3-unittest-automake-output \
+    python3-resource \
 "
 
 do_install_ptest() {
     install -d ${D}${PTEST_PATH}/tests
     cp -rf ${S}/tests/* ${D}${PTEST_PATH}/tests/
+    install -D -m 0644 ${S}/utils/run_isolated_tests.py ${D}${PTEST_PATH}/utils/run_isolated_tests.py
 }

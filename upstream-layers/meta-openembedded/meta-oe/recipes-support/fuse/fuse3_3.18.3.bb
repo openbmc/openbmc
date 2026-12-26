@@ -95,8 +95,8 @@ FILES:${PN}-dev += "${libdir}/libfuse3*.la"
 
 # Forbid auto-renaming to libfuse3-utils
 FILES:fuse3-utils = "${bindir} ${base_sbindir}"
-DEBIAN_NOAUTONAME:fuse3-utils = "1"
-DEBIAN_NOAUTONAME:${PN}-dbg = "1"
+DEBIAN_NOAUTONAME:fuse3-utils = True
+DEBIAN_NOAUTONAME:${PN}-dbg = True
 
 SYSTEMD_SERVICE:${PN} = ""
 

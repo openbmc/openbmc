@@ -1,0 +1,4 @@
+#!/bin/sh
+
+# there is no recipe for pytest-trio
+pytest --automake --ignore tests/test_trio.py

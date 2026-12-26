@@ -1,3 +1,13 @@
 #!/bin/sh
 
-pytest --automake
+# libcurl is built without tftp and smtp, and the setup tests need curl-config
+# and libraries built by the test Makefile
+pytest --automake \
+    --deselect tests/option_constants_test.py::test_tftp_blksize_setopt \
+    --deselect tests/option_constants_test.py::test_mail_from \
+    --deselect tests/option_constants_test.py::test_mail_rcpt \
+    --deselect tests/option_constants_test.py::test_mail_auth \
+    --deselect tests/setup_test.py::SetupTest::test_libcurl_ssl_gnutls \
+    --deselect tests/setup_test.py::SetupTest::test_libcurl_ssl_nss \
+    --deselect tests/setup_test.py::SetupTest::test_libcurl_ssl_openssl \
+    --deselect tests/setup_test.py::SetupTest::test_sanity_check

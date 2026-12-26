@@ -41,4 +41,4 @@ EOF
 }
 
 # Only a static library is installed; the main package would be empty.
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True

@@ -22,4 +22,4 @@ python populate_packages:prepend () {
 }
 
 PACKAGES_DYNAMIC += "^${BPN}-.*"
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True

@@ -80,5 +80,5 @@ FILES:${PN}-tests += "${libdir}/libhugetlbfs/tests"
 
 INSANE_SKIP:${PN} = "dev-so"
 
-INHIBIT_PACKAGE_STRIP = "1"
+INHIBIT_PACKAGE_STRIP = True
 INHIBIT_PACKAGE_DEBUG_SPLIT = True

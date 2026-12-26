@@ -45,6 +45,7 @@ RDEPENDS:${PN} = "\
     python3-pytz \
     python3-pillow \
     python3-packaging \
+    python3-fonttools \
 "
 
 TARGET_LDFLAGS:append = " ${DEBUG_PREFIX_MAP}"

@@ -53,10 +53,10 @@ FILES:${PN}-tools = "${bindir}/whisper-bench ${bindir}/whisper-quantize"
 FILES:${PN}-parakeet = "${bindir}/parakeet-* ${libdir}/libparakeet${SOLIBS}"
 FILES:${PN}-stream = "${bindir}/whisper-stream ${bindir}/whisper-command ${bindir}/whisper-lsp"
 
-DEBIAN_NOAUTONAME:${PN}-cli = "1"
-DEBIAN_NOAUTONAME:${PN}-server = "1"
-DEBIAN_NOAUTONAME:${PN}-tools = "1"
-DEBIAN_NOAUTONAME:${PN}-parakeet = "1"
-DEBIAN_NOAUTONAME:${PN}-stream = "1"
+DEBIAN_NOAUTONAME:${PN}-cli = True
+DEBIAN_NOAUTONAME:${PN}-server = True
+DEBIAN_NOAUTONAME:${PN}-tools = True
+DEBIAN_NOAUTONAME:${PN}-parakeet = True
+DEBIAN_NOAUTONAME:${PN}-stream = True
 
 RDEPENDS:${PN}-ptest += "${PN}-cli"

@@ -45,7 +45,7 @@ diff --git a/test/odbcini-gen.sh b/test/odbcini-gen.sh
  outinstini=odbcinst.ini
  
 -drvr=../.libs/psqlodbcw
-+drvr=@LIBDIR@/psqlodbca
++drvr=@LIBDIR@/psqlodbcw
  driver=${drvr}.so
  if test ! -e $driver ; then
  	driver=${drvr}.dll

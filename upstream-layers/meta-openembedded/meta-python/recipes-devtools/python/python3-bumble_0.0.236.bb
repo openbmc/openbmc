@@ -28,6 +28,7 @@ RDEPENDS:${PN} += "\
 	python3-pyusb \
 	python3-websockets \
         python3-libusb1 \
+	python3-statistics \
 "
 RDEPENDS:${PN}-ptest += "\
 	python3-pytest-asyncio \

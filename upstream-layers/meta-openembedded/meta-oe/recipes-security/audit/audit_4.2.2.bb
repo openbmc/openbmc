@@ -9,6 +9,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=94d55d512a9ba36caa9b7df079bae19f"
 
 SRC_URI = "git://github.com/linux-audit/${BPN}-userspace.git;branch=master;protocol=https;tag=v${PV} \
            file://0001-Fixed-swig-host-contamination-issue.patch \
+           file://0002-Avoid-directory-read-checks-while-traversing-audit-l.patch \
            file://auditd \
           "
 
@@ -102,6 +103,13 @@ do_install:append() {
 
     # Create /var/spool/audit directory for audisp-remote
     install -d -m 0700 ${D}${localstatedir}/spool/audit
+
+    if ${@bb.utils.contains('FILESYSTEM_PERMS_TABLES', 'files/fs-perms-volatile-log.txt', 'true', 'false', d)}; then
+        # /var/log is a symlink to /var/volatile/log, and auditd 4.2.2
+        # refuses symlinks in the log path.  Use the resolved path.
+        sed -i -e 's|^log_file = /var/log/audit/audit.log$|log_file = /var/volatile/log/audit/audit.log|' \
+            ${D}${sysconfdir}/audit/auditd.conf
+    fi
 }
 
 CVE_PRODUCT = "linux:audit linux_audit_project:linux_audit"

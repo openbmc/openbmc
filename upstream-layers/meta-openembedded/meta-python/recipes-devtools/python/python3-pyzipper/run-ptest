@@ -1,0 +1,4 @@
+#!/bin/sh
+# test_support.py tests a copy of the CPython test helpers, not pyzipper, and
+# test_zipfile64.py needs several GB of disk space.
+pytest --automake test/test_zipfile.py test/test_zipfile2.py test/test_zipfile_aes.py

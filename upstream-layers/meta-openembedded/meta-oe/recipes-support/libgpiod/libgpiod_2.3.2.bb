@@ -29,6 +29,7 @@ SRC_URI += " \
     file://0002-tests-edge-event-fix-races-when-reading-more-events-.patch \
     file://0003-tests-edge-event-don-t-depend-on-event-order-in-the-.patch \
     file://0004-tests-edge-event-wait-for-all-events-in-the-index-ou.patch \
+    file://0005-tests-edge-event-wait-for-the-rising-event-before-th.patch \
 "
 
 SRC_URI[sha256sum] = "dc48fb87cd72019745acb201599caf559556b5d913844df0ed011067d19e9a6b"

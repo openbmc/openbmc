@@ -25,7 +25,7 @@ EXTRA_OECMAKE = " -DNN_ENABLE_DOC=OFF \
                 "
 
 # we don't want nanomsg-tools to be renamed to libnanomsg-tools
-DEBIAN_NOAUTONAME:${PN}-tools = "1"
+DEBIAN_NOAUTONAME:${PN}-tools = True
 
 do_install_ptest(){
     install -d ${D}/${PTEST_PATH}/tests

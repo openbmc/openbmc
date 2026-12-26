@@ -49,7 +49,7 @@ RPROVIDES:${PN} = "libc-client"
 RREPLACES:${PN} = "libc-client"
 RCONFLICTS:${PN} = "libc-client"
 
-ALLOW_EMPTY:${PN} = "1"
+ALLOW_EMPTY:${PN} = True
 
 PARALLEL_MAKE = ""
 

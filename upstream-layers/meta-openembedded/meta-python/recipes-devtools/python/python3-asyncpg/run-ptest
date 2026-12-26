@@ -1,0 +1,4 @@
+#!/bin/sh
+# The tests start their own PostgreSQL server, which refuses to run as root.
+PGINSTALLATION=$(dirname "$(command -v pg_ctl)")
+su postgres -s /bin/sh -c "PGINSTALLATION=$PGINSTALLATION PYTHONDONTWRITEBYTECODE=1 pytest --automake -p no:cacheprovider tests"
