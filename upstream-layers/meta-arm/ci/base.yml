@@ -19,10 +19,6 @@ repos:
     url: https://git.openembedded.org/openembedded-core
     layers:
       meta:
-    patches:
-      wic:
-        repo: meta-arm
-        path: oe-core.patch
 
   meta-yocto:
     url: https://git.yoctoproject.org/meta-yocto

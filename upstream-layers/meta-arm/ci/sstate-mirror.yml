@@ -6,4 +6,4 @@ header:
 local_conf_header:
   sstate_mirror: |
     BB_SIGNATURE_HANDLER = "OEEquivHash"
-    OE_FRAGMENTS += "core/yocto/sstate-mirror-cdn"
+    OE_FRAGMENTS += "oe-core/yocto/sstate-mirror-cdn"
