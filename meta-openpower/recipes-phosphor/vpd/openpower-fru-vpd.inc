@@ -2,7 +2,7 @@ HOMEPAGE = "https://github.com/openbmc/openpower-vpd-parser"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=e3fc50a88d0a364313df4b21ef20c29e"
 SRC_URI += "git://github.com/openbmc/openpower-vpd-parser;branch=master;protocol=https"
-SRCREV = "1d84fd1382bbfbe222070eaca9e99da7be6fac3c"
+SRCREV = "72b9aef45a484c950ac7ae9ec7900073e852f695"
 DEPENDS += "\
     nlohmann-json \
     cli11 \
