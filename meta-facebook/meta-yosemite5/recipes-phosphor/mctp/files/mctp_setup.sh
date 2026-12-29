@@ -1,6 +1,4 @@
 #!/bin/bash
-# shellcheck source=meta-facebook/meta-yosemite5/recipes-yosemite5/plat-tool/files/yosemite5-common-functions
-source /usr/libexec/yosemite5-common-functions
 
 dev="${1:-}"
 mode="${2:-setup}"
@@ -16,29 +14,20 @@ is_eid_assigned() {
 }
 
 get_cxl_mctp_iface() {
-    local cxl_fru_names=("Maple_Falls" "Victoria_Falls")
-    local version
+    local path bus
 
-    for name in "${cxl_fru_names[@]}"; do
-        version=$(get_product_version "$name")
+    path=$(busctl call xyz.openbmc_project.ObjectMapper \
+        /xyz/openbmc_project/object_mapper xyz.openbmc_project.ObjectMapper \
+        GetSubTreePaths sias /xyz/openbmc_project/inventory 0 1 \
+        xyz.openbmc_project.Configuration.MCTPI2CTarget |
+        grep -o '"[^"]*/CXL[^"/]*"' | tr -d '"' | head -n 1)
+    [[ -n "$path" ]] || return 1
 
-        if [ "$version" != "Unknown" ] && [ -n "$version" ]; then
-            # start from DVT3, CXL cable moves from MCIO4A to MCIO3A
-            case "$version" in
-                EVT|DVT|DVT1|DVT2)
-                    echo "mctpi2c12"
-                    ;;
-                *)
-                    echo "mctpi2c15"
-                    ;;
-            esac
+    bus=$(busctl get-property xyz.openbmc_project.EntityManager "$path" \
+        xyz.openbmc_project.Configuration.MCTPI2CTarget Bus | awk '{print $2}')
+    [[ "$bus" =~ ^[0-9]+$ ]] || return 1
 
-            return 0
-        fi
-    done
-
-    echo ""
-    return 1
+    echo "mctpi2c${bus}"
 }
 
 setup_endpoint() {
@@ -104,7 +93,7 @@ remove_endpoint() {
 CXL_IFACE=$(get_cxl_mctp_iface)
 if [[ $? -ne 0 || -z "$CXL_IFACE" ]]; then
     echo "get_cxl_mctp_iface failed or returned empty. Using default iface"
-    CXL_IFACE="mctpi2c12"
+    CXL_IFACE="mctpi2c15"
 fi
 
 # Mapping table: "devname:iface:physaddr:eid"
