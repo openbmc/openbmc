@@ -56,10 +56,13 @@ if [[ "${u2_hw_index}" -lt 1 || "${u2_hw_index}" -gt 26 ]]; then
 fi
 
 stash_file="/run/${source_gpio}.led"
-# LED group names are 0-based, while U.2 HW indexes are 1-based.
-# LED naming follows the sequence of U.2 HW index,
-# so drive0_fault LED corresponds to U.2 HW index 1.
-led_sw_index=$((u2_hw_index - 1))
+# U.2 HW indexes 1..2 map to drive24_fault..drive25_fault,
+# and 3..26 map to drive0_fault..drive23_fault (matching ssd0..ssd25).
+if [[ "${u2_hw_index}" -le 2 ]]; then
+    led_sw_index=$((u2_hw_index + 23))
+else
+    led_sw_index=$((u2_hw_index - 3))
+fi
 
 case "${state}" in
     "assert")
