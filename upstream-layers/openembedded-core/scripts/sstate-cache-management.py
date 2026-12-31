@@ -143,7 +143,9 @@ def remove_duplicated(args, paths):
     keep = dict()
     remove = list()
     for p in valid_paths:
-        sstate_sig = ":".join([p.pn, p.sstate_pkgarch, p.bb_task, p.ext])
+        # package_target has the target OS, e.g. linux or linux-musl. Without it
+        # the objects of a glibc and a musl build count as duplicates.
+        sstate_sig = ":".join([p.pn, p.package_target, p.sstate_pkgarch, p.bb_task, p.ext])
         if sstate_sig not in keep:
             keep[sstate_sig] = p
         elif p.stat_result.st_mtime > keep[sstate_sig].stat_result.st_mtime:

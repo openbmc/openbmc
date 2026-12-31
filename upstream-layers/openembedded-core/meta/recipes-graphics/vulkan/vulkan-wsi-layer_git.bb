@@ -15,7 +15,7 @@ PV = "0+git"
 SRC_URI = "git://gitlab.freedesktop.org/mesa/vulkan-wsi-layer.git;protocol=https;branch=main \
            file://0001-Do-not-build-with-Werror.patch \
            "
-SRCREV = "56e7a91f04f4e922a7869119b256770a07524518"
+SRCREV = "789c78b986180a79a291ac310353e5f62ba85cf5"
 
 UPSTREAM_CHECK_COMMITS = True
 

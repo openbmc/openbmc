@@ -1,0 +1,41 @@
+From: Karan Menaria <karanmenaria819@gmail.com>
+Subject: [PATCH] libopkg: fix leak in file_list_remove_elt
+
+file_list_remove_elt() freed the element returned by
+void_list_remove_elt() as if it were a plain string. The element is a
+file_info_t, so the structure was freed but its path and link_target
+strings were leaked.
+
+Release the strings with file_info_deinit() before freeing the
+structure.
+
+Only the libopkg source hunk of the upstream commit is carried here.
+The upstream commit also changes CHANGELOG.md and adds a regression
+test, which are not needed to build the recipe.
+
+Upstream-Status: Backport [https://git.yoctoproject.org/opkg/commit/?id=fbb0223169c6614544730ebc7ed63937e67d26e6]
+Signed-off-by: Karan Menaria <karanmenaria819@gmail.com>
+---
+diff --git a/libopkg/file_list.c b/libopkg/file_list.c
+index 03c3c12..b3ebc05 100644
+--- a/libopkg/file_list.c
++++ b/libopkg/file_list.c
+@@ -90,11 +90,13 @@ static int file_list_cmp(const void *left, const void *right)
+ 
+ void file_list_remove_elt(file_list_t *list, const char *path)
+ {
+-    char *str = void_list_remove_elt((void_list_t *)list,
+-                                     (void *)path,
+-                                     file_list_cmp);
+-    if (str)
+-        free(str);
++    file_info_t *info = void_list_remove_elt((void_list_t *)list,
++                                             (void *)path,
++                                             file_list_cmp);
++    if (info) {
++        file_info_deinit(info);
++        free(info);
++    }
+ }
+ 
+ file_list_elt_t *file_list_first(file_list_t *list)

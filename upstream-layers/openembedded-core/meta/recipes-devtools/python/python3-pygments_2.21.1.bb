@@ -5,7 +5,7 @@ LICENSE = "BSD-2-Clause"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=36a13c90514e2899f1eba7f41c3ee592"
 
 inherit python_hatchling
-SRC_URI[sha256sum] = "610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c"
+SRC_URI[sha256sum] = "53c6f74de0141a082ac434e208b3f467b4698804b75b40e5e1570f331b04243d"
 
 RDEPENDS:${PN} += "python3-html"
 

@@ -1,4 +1,4 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From c2e121ac84b74e872ab9beda0219df35e0e7ebbe Mon Sep 17 00:00:00 2001
 From: Owen O'Hehir <oo.hehir@gmail.com>
 Date: Wed, 9 Dec 2026 16:08:43 +0000
 Subject: [PATCH] Do not build with -Werror
@@ -39,6 +39,3 @@ index b43b1ad..f332b98 100644
      " -Wshadow -Wconversion"
      " -Wstrict-prototypes"
      " -fPIC"
--- 
-2.43.0
-

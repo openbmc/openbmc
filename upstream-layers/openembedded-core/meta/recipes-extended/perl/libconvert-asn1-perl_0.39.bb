@@ -7,7 +7,7 @@ LIC_FILES_CHKSUM = "file://README.md;beginline=91;endline=97;md5=ceff7fd286eb6d8
 
 SRC_URI = "${CPAN_MIRROR}/authors/id/T/TI/TIMLEGGE/Convert-ASN1-${PV}.tar.gz"
 
-SRC_URI[sha256sum] = "012b90bbb931e049340a114dbc510f845309d9ca76cc6c4fad751d317b4bf0fa"
+SRC_URI[sha256sum] = "2973765a23719017bf7a3e8c0682335381478167d3ea2c5d44e7979ec3653e43"
 
 S = "${UNPACKDIR}/Convert-ASN1-${PV}"
 

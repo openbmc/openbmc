@@ -1,0 +1,42 @@
+From: Karan Menaria <karanmenaria819@gmail.com>
+Subject: [PATCH] libopkg: fix use-after-free in file owner update
+
+pkg_info_preinstall_check() runs twice in one "opkg list-upgradable":
+once from opkg_list_upgradable_cmd() and again from
+prepare_upgrade_list(). On the second run every file is already owned
+by the package being processed, so old_owning_pkg equals owning_pkg in
+file_hash_set_file_owner().
+
+The condition guarding the removal did not test for this, so
+file_list_remove_elt() freed an entry of the list that
+pkg_info_preinstall_check() was iterating over. The caller then read
+installed_file->path from freed memory and crashed intermittently, with
+internal solver configurations.
+
+Only transfer file ownership when the previous owner is a different
+package.
+
+Fixes bug 15200: https://bugzilla.yoctoproject.org/show_bug.cgi?id=15200
+
+Only the libopkg source hunk of the upstream commit is carried here.
+The upstream commit also changes CHANGELOG.md and adds a regression
+test, which are not needed to build the recipe.
+
+Upstream-Status: Backport [https://git.yoctoproject.org/opkg/commit/?id=71349b7a46f0ee591446d466367a1d6726f99b28]
+Signed-off-by: Karan Menaria <karanmenaria819@gmail.com>
+---
+diff --git a/libopkg/pkg_hash.c b/libopkg/pkg_hash.c
+index e9d33d5..7ca82a7 100644
+--- a/libopkg/pkg_hash.c
++++ b/libopkg/pkg_hash.c
+@@ -978,7 +978,9 @@ void file_hash_set_file_owner(const char *file_name, pkg_t * owning_pkg)
+      * symlink to a directory. Therefore, do not remove the file_name
+      * from old_owning_pkg's list file in such cases.
+      */
+-    if (old_owning_pkg && !file_is_dir(long_file_name) && !file_is_symlink_to_dir(long_file_name)) {
++    if (old_owning_pkg && old_owning_pkg != owning_pkg
++            && !file_is_dir(long_file_name)
++            && !file_is_symlink_to_dir(long_file_name)) {
+         if (!old_owning_pkg->installed_files)
+             pkg_get_installed_files(old_owning_pkg);
+         file_list_remove_elt(old_owning_pkg->installed_files, file_name);

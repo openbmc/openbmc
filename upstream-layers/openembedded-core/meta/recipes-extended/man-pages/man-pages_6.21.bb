@@ -20,7 +20,7 @@ LIC_FILES_CHKSUM = "file://README;md5=494f3aa5d486baf2068b41eb1eec4570 \
 SRC_URI = "${KERNELORG_MIRROR}/linux/docs/${BPN}/${BP}.tar.gz \
            "
 
-SRC_URI[sha256sum] = "46f325713f2fd75c8d1f4fa42748153526a44846806d37028fab85cd0143de46"
+SRC_URI[sha256sum] = "3f6861ca2474b8e06264f3c9474a6bf06f6a8e55e3d95ac1227ce7d00cf3aa82"
 
 inherit manpages lib_package
 

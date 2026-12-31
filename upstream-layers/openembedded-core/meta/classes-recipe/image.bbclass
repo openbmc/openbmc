@@ -459,12 +459,17 @@ python () {
         # This means the task's hash can be stable rather than having hardcoded
         # date/time values. It will get expanded at execution time.
         # Similarly TMPDIR since otherwise we see QA stamp comparision problems
+        # Similarly XZ_THREADS and ZSTD_THREADS: they depend on the number of CPUs
+        # of the build host but do not change the compressed output, so keep them
+        # out of the task hash (see their [vardepvalue] in bitbake.conf)
         # Expand PV else it can trigger get_srcrev which can fail due to these variables being unset
         localdata.setVar('PV', d.getVar('PV'))
         localdata.delVar('DATETIME')
         localdata.delVar('DATE')
         localdata.delVar('TMPDIR')
         localdata.delVar('IMAGE_VERSION_SUFFIX')
+        localdata.delVar('XZ_THREADS')
+        localdata.delVar('ZSTD_THREADS')
         vardepsexclude = (d.getVarFlag('IMAGE_CMD:' + realt, 'vardepsexclude') or '').split()
         for dep in vardepsexclude:
             localdata.delVar(dep)

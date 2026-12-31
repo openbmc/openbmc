@@ -17,6 +17,8 @@ SRC_URI = "https://downloads.yoctoproject.org/releases/${BPN}/${BPN}-${PV}.tar.g
            file://0001-opkg_conf-create-opkg.lock-in-run-instead-of-var-run.patch \
            file://0002-config.h.in-add-missing-WITH_SHA256-define.patch \
            file://0003-CMakeLists-take-the-default-architecture-from-the-ta.patch \
+           file://0004-libopkg-fix-use-after-free-in-file-owner-update.patch \
+           file://0005-libopkg-fix-leak-in-file_list_remove_elt.patch \
            file://run-ptest \
            "
 

@@ -21,7 +21,7 @@ index 0338012..64b00a2 100644
                    https://hg.mozilla.org/mozilla-central/file/tip/mach
          """
 +        if '_PYTHON_SYSCONFIGDATA_NAME' in os.environ:
-+            return b'#!/usr/bin/env python3'
++            return b'#!/usr/bin/env python3\n'
          if os.name != 'posix':
              simple_shebang = True
          elif getattr(sys, "cross_compiling", False):

@@ -6,6 +6,7 @@
 
 import ast
 import os, struct, mmap
+import re
 
 class NotELFFileError(Exception):
     pass
@@ -223,11 +224,20 @@ def exit_with_message_if_errors(message, d):
 def exit_if_errors(d):
     exit_with_message_if_errors("Fatal QA errors were found, failing task.", d)
 
+UPSTREAM_STATUS_RE = re.compile(r"^Upstream-Status: (Pending|Submitted|Denied|Inappropriate|Backport|Inactive-Upstream)( .+)?$", re.MULTILINE)
+
+def get_upstream_status(fullpath):
+    """Return (status, detail) from the Upstream-Status of a patch, or None"""
+
+    with open(fullpath, encoding='utf-8', errors='ignore') as f:
+        for line in f:
+            match = UPSTREAM_STATUS_RE.match(line)
+            if match:
+                return match.group(1), (match.group(2) or "").strip()
+
 def check_upstream_status(fullpath):
-    import re
-    import oe.patch
     kinda_status_re = re.compile(r"^.*upstream.*status.*$", re.IGNORECASE | re.MULTILINE)
-    strict_status_re = oe.patch.UPSTREAM_STATUS_RE
+    strict_status_re = UPSTREAM_STATUS_RE
     guidelines = "https://docs.yoctoproject.org/contributor-guide/recipe-style-guide.html#patch-upstream-status"
 
     with open(fullpath, encoding='utf-8', errors='ignore') as f:

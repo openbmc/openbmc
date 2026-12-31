@@ -829,6 +829,8 @@ class PythonPyprojectTomlRecipeHandler(PythonRecipeHandler):
         "python3-flit-core-native",
         # already provided by python_mesonpy
         "python3-meson-python-native",
+        # already provided by python_hatchling
+        "python3-hatchling-native"
     ]
 
     # add here a list of known and often used packages and the corresponding bitbake package

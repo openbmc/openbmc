@@ -6,12 +6,12 @@ HOMEPAGE = "https://packages.debian.org/sid/debianutils"
 BUGTRACKER = "https://bugs.debian.org/cgi-bin/pkgreport.cgi?pkg=debianutils;dist=unstable"
 SECTION = "base"
 LICENSE = "GPL-2.0-only AND SMAIL-GPL"
-LIC_FILES_CHKSUM = "file://debian/copyright;md5=4b667f30411d21bc8fd7db85d502a8e9"
+LIC_FILES_CHKSUM = "file://debian/copyright;md5=68a71d0343c320440de349506f6d815f"
 
 SRC_URI = "git://salsa.debian.org/debian/debianutils.git;protocol=https;branch=master;tag=debian/${PV} \
            "
 
-SRCREV = "015efec85971f1ce0fcfe6e26180f574846036ca"
+SRCREV = "a592bf6b39b5aedae6b9212dce4b4df36b49e18f"
 
 inherit autotools update-alternatives
 

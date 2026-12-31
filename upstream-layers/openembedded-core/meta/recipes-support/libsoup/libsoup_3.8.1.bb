@@ -15,6 +15,7 @@ SRC_URI[archive.sha256sum] = "5013dcef9136f6f861e6529fca578af50c1f52a39219027fb5
 
 SRC_URI += "file://run-ptest \
             file://0001-tests-ssl-test-Accept-partial-input-when-the-client-.patch \
+            file://0002-date-utils-Use-the-same-clock-to-set-and-check-expir.patch \
             "
 
 PROVIDES = "libsoup-3.0"
@@ -30,11 +31,13 @@ PACKAGECONFIG[sysprof] = "-Dsysprof=enabled,-Dsysprof=disabled,sysprof"
 PACKAGECONFIG[tests] = "-Dtests=true -Dinstalled_tests=true,-Dtests=false -Dinstalled_tests=false"
 PACKAGECONFIG[zstd] = "-Dzstd=enabled,-Dzstd=disabled,zstd"
 
-# Tell libsoup where the target ntlm_auth is installed
+# Tell libsoup where the target ntlm_auth is installed, and keep it from using Apache on the build host
 do_write_config:append:class-target() {
     cat >${WORKDIR}/soup.cross <<EOF
 [binaries]
 ntlm_auth = '${bindir}/ntlm_auth'
+apachectl = 'false'
+httpd2 = 'false'
 EOF
 }
 EXTRA_OEMESON:append:class-target = " --cross-file ${WORKDIR}/soup.cross"

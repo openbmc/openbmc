@@ -354,6 +354,15 @@ class SStateCacheManagement(SStateBase):
         target_config.append('')
         self.run_test_sstate_cache_management_script('m4', global_config,  target_config, ignore_patterns=['populate_lic'])
 
+    def test_sstate_cache_management_script_using_tclibc(self):
+        global_config = []
+        target_config = []
+        global_config.append('TCLIBC = "glibc"')
+        target_config.append('')
+        global_config.append('TCLIBC = "musl"')
+        target_config.append('')
+        self.run_test_sstate_cache_management_script('m4', global_config,  target_config, ignore_patterns=['populate_lic'])
+
 class SStateHashSameSigs(SStateBase):
     @skipIfNotFeature('wayland', 'Test requires wayland to be in DISTRO_FEATURES')
     def sstate_hashtest(self, sdkmachine):

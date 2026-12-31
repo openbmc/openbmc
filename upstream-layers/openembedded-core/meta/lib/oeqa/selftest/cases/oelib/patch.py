@@ -13,7 +13,7 @@ from unittest.case import TestCase
 from unittest.mock import patch
 
 import oe.patch
-
+import oe.qa
 
 class PatchTestDataStore:
     def __init__(self, workdir):
@@ -76,13 +76,13 @@ class TestUpstreamStatus(TestCase):
 
     def test_get_upstream_status(self):
         self.assertEqual(
-            oe.patch.get_upstream_status(self.write("Upstream-Status: Backport [https://example.com/c/1]")),
+            oe.qa.get_upstream_status(self.write("Upstream-Status: Backport [https://example.com/c/1]")),
             ("Backport", "[https://example.com/c/1]"))
         self.assertEqual(
-            oe.patch.get_upstream_status(self.write("Upstream-Status: Backport")),
+            oe.qa.get_upstream_status(self.write("Upstream-Status: Backport")),
             ("Backport", ""))
         self.assertIsNone(
-            oe.patch.get_upstream_status(self.write("Signed-off-by: OE Test <oe-test@example.com>")))
+            oe.qa.get_upstream_status(self.write("Signed-off-by: OE Test <oe-test@example.com>")))
 
 
 class TestPatchTree(TestCase):

@@ -1,0 +1,42 @@
+From 677e6318ee7a6d15b151c5ac96192e3722b99ef3 Mon Sep 17 00:00:00 2001
+From: Khem Raj <raj.khem@gmail.com>
+Date: Thu, 24 Dec 2026 14:49:13 -0800
+Subject: [PATCH] date-utils: Use the same clock to set and check expiry
+
+HSTS policies set their expiry from g_date_time_new_now_utc(), which
+reads the precise realtime clock.  soup_date_time_is_past() compares it
+with time(), which in glibc reads the coarse clock and can lag by up to
+one kernel tick.  Right after a second starts, time() can still return
+the previous second, so an expired policy looks valid.
+
+/hsts/expire sets a policy with a max-age of 2 seconds and checks it
+after 3 seconds.  Both times are truncated to seconds, so if the policy
+is set within the first tick of a second the test can fail:
+
+  hsts-test.c:134:session_get_uri: Unexpected status 200 OK (expected
+  301 Moved Permanently)
+
+Use g_get_real_time() for the check.  With the policy set at the start of
+a second and time() lagging by 4 ms (HZ=250), the test fails 10 times out
+of 10 without this change and passes 10 times out of 10 with it.
+
+Upstream-Status: Submitted [https://gitlab.gnome.org/GNOME/libsoup/-/merge_requests/599]
+
+Signed-off-by: Khem Raj <raj.khem@gmail.com>
+---
+ libsoup/soup-date-utils.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/libsoup/soup-date-utils.c b/libsoup/soup-date-utils.c
+index 71160e7..df3251f 100644
+--- a/libsoup/soup-date-utils.c
++++ b/libsoup/soup-date-utils.c
+@@ -43,7 +43,7 @@ soup_date_time_is_past (GDateTime *date)
+ 	if (g_date_time_get_year (date) < 2025)
+ 		return TRUE;
+ 
+-	return g_date_time_to_unix (date) < time (NULL);
++	return g_date_time_to_unix (date) < g_get_real_time () / G_USEC_PER_SEC;
+ }
+ 
+ /**

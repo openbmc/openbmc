@@ -160,7 +160,13 @@ def expand_tag_strings(repo, name_pattern, msg_subj_pattern, msg_body_pattern,
         tag_re = tag_re.format(tag_number='(?P<tag_number>[0-9]{1,5})')
 
         keyws['tag_number'] = 0
-        for existing_tag in get_tags(repo, log, url=url):
+
+        # Only ask the remote for tags matching the fixed part of the template
+        keyws_glob = keyws.copy()
+        keyws_glob['tag_number'] = '*'
+        tag_pattern = format_str(name_pattern, keyws_glob)
+
+        for existing_tag in get_tags(repo, log, pattern=tag_pattern, url=url):
             match = re.match(tag_re, existing_tag)
 
             if match and int(match.group('tag_number')) >= keyws['tag_number']:
