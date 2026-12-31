@@ -50,6 +50,15 @@
         "Continue": true
     },
     {
+        "Name": "SYS_OK",
+        "LineName": "SYS_OK",
+        "EventMon": "FALLING",
+        "Targets": {
+            "FALLING": ["mctp_remove@cxl_mctp.service"]
+        },
+        "Continue": true
+    },
+    {
         "Name": "RST_PCIE_BOOT_PERST_N",
         "LineName": "RST_PCIE_BOOT_PERST_N",
         "EventMon": "BOTH",

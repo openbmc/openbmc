@@ -50,6 +50,15 @@
         "Continue": true
     },
     {
+        "Name": "SYS_OK",
+        "LineName": "SYS_OK",
+        "EventMon": "FALLING",
+        "Targets": {
+            "FALLING": ["mctp_remove@cxl_mctp.service"]
+        },
+        "Continue": true
+    },
+    {
         "Name": "FM_CPU_THERMTRIP_N",
         "LineName": "FM_CPU_THERMTRIP_N",
         "EventMon": "BOTH",
