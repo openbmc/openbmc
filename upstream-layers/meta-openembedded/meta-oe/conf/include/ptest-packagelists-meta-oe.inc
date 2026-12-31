@@ -9,13 +9,16 @@
 PTESTS_FAST_META_OE = "\
     asio \
     audiofile \
+    bitwise \
     botan \
+    canvenient \
     cjson \
     cli11 \
     cmocka \
     conserver \
     cunit \
     ${@bb.utils.contains('DISTRO_FEATURES', 'systemd', 'dbus-broker', '', d)} \
+    double-conversion \
     duktape \
     exiv2 \
     freerdp3 \
@@ -24,9 +27,11 @@ PTESTS_FAST_META_OE = "\
     fwupd \
     gcab \
     googletest \
+    hiredis \
     hunspell \
     hypopg \
     imagemagick \
+    inotify-tools \
     ip4r \
     jemalloc \
     jq \
@@ -47,7 +52,9 @@ PTESTS_FAST_META_OE = "\
     libxml++-5.0 \
     libyang \
     lmdb \
+    magic-enum \
     mbedtls \
+    memtool \
     microsoft-gsl \
     minicoredumper \
     minizip-ng \
@@ -62,6 +69,7 @@ PTESTS_FAST_META_OE = "\
     pg-ivm \
     pg-wait-sampling \
     plpgsql-check \
+    protobuf \
     pv \
     sdbus-c++ \
     tomlplusplus \
@@ -69,6 +77,7 @@ PTESTS_FAST_META_OE = "\
     utf8proc \
     uthash \
     xdg-dbus-proxy \
+    xmlsec1 \
     ${@bb.utils.contains('DISTRO_FEATURES', 'pam x11', 'xrdp', '', d)} \
     zeromq \
 "
@@ -81,10 +90,13 @@ PTESTS_FAST_META_OE:remove:riscv64 = "nodejs oprofile"
 PTESTS_FAST_META_OE:remove:riscv32 = "botan nodejs oprofile"
 
 PTESTS_SLOW_META_OE = "\
+    bit7z \
     c-ares \
+    canopenterm \
     ${@bb.utils.contains('DISTRO_FEATURES', 'x11', 'freerdp', '', d)} \
     fftw \
     jsoncpp \
+    lapack \
     libusb-compat \
     mariadb \
     pg-hint-plan \

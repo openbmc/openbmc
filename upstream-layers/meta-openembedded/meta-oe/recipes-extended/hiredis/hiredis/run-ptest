@@ -1,18 +1,18 @@
 #!/bin/sh
 
-TEST_SSL=0 TEST_ASYNC=0 ./test.sh | sed -e 's/PASSED/PASS/g' -e 's/FAILED/FAIL/g' -e 's/SKIPPED/SKIP/g' | awk '
-{
-    gsub(/\x1B\[[0-9;]*m/, "")
-    if ($NF == "PASS" || $NF == "FAIL" || $NF == "SKIP") {
-        printf "%s: %s\n", $NF, $0
-    } else {
-        print
-    }
-}' | awk '{
-    if ($NF == "PASS" || $NF == "FAIL" || $NF == "SKIP") {
-        $NF = ""
-        print $0
-    } else {
-        print
-    }
-}' | awk '{gsub(/:/,"",$NF)}1'
+# Turn "#01 name: PASSED" into "PASS: 01 name". The ptest log parser takes
+# everything after a "#" as a comment.
+status=$(mktemp)
+{ TEST_SSL=0 TEST_ASYNC=0 ./test.sh; echo $? > "$status"; } | awk '
+{ gsub(/\x1B\[[0-9;]*m/, "") }
+/^#[0-9]+ .*: *(PASSED|FAILED|SKIPPED)$/ {
+    res = ($NF == "PASSED") ? "PASS" : ($NF == "FAILED") ? "FAIL" : "SKIP"
+    sub(/^#/, "")
+    sub(/: *[A-Z]+$/, "")
+    print res ": " $0
+    next
+}
+{ print }'
+ret=$(cat "$status")
+rm -f "$status"
+exit "$ret"

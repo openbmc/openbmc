@@ -9,6 +9,7 @@ mountpoint /sys/kernel/config > /dev/null || mount -t configfs configfs /sys/ker
 
 python3 -m gpiod-test -v > ./python3-gpiod.out 2>&1
 if [ $? -ne 0 ]; then
+	cat ./python3-gpiod.out
 	echo "FAIL: python3-gpiod"
 else
 	echo "PASS: python3-gpiod"

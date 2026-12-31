@@ -79,6 +79,7 @@ RDEPENDS:packagegroup-meta-python3 = "\
     python3-configshell-fb \
     python3-constantly \
     python3-contextlib2 \
+    python3-contourpy \
     python3-coverage \
     python3-cppy \
     python3-cramjam \

@@ -1,3 +1,4 @@
+From 59ee3b70e83d19aad66c10c9b691a2a6bdf370b3 Mon Sep 17 00:00:00 2001
 From: Khem Raj <khem.raj@oss.qualcomm.com>
 Date: Wed, 21 Oct 2026 01:00:00 -0700
 Subject: [PATCH] configure: Check the size of long and long long
@@ -23,9 +24,11 @@ Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
  configure.ac | 5 +++++
  1 file changed, 5 insertions(+)
 
+diff --git a/configure.ac b/configure.ac
+index 6132a79..080709b 100644
 --- a/configure.ac
 +++ b/configure.ac
-@@ -211,6 +211,11 @@
+@@ -211,6 +211,11 @@ AC_CHECK_SIZEOF([unsigned long])
  AC_CHECK_SIZEOF([void *])
  AC_CHECK_SIZEOF([size_t])
  

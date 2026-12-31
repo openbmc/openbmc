@@ -131,6 +131,7 @@ PTESTS_FAST_META_PYTHON = "\
     python3-soupsieve \
     python3-sqlparse \
     python3-starlette \
+    python3-striprtf \
     python3-tblib \
     python3-tenacity \
     python3-textparser \
@@ -164,6 +165,7 @@ PTESTS_SLOW_META_PYTHON = "\
     python3-arrow \
     python3-asyncpg \
     python3-bumble \
+    python3-contourpy \
     python3-discovery \
     python3-django \
     python3-ecdsa \
@@ -183,6 +185,7 @@ PTESTS_SLOW_META_PYTHON = "\
     python3-pycurl \
     python3-pykickstart \
     python3-pyppmd \
+    python3-pyrate-limiter \
     python3-pyro5 \
     python3-pytest-localserver \
     python3-rarfile \

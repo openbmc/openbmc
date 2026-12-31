@@ -1,0 +1,14 @@
+#!/bin/sh
+
+log=$(mktemp)
+./run_unit_tests > "$log" 2>&1
+ret=$?
+
+# Translate the per-test lines, but not the summary that repeats the failures
+sed -e '/^\[==========\] .* run\./,$b' \
+    -e 's/^.*\[ *OK *\] *\([A-Za-z0-9_]*\).*/PASS: \1/' \
+    -e 's/^.*\[ *FAILED *\] *\([A-Za-z0-9_]*\).*/FAIL: \1/' \
+    -e 's/^.*\[ *SKIPPED *\] *\([A-Za-z0-9_]*\).*/SKIP: \1/' "$log"
+rm -f "$log"
+
+exit $ret

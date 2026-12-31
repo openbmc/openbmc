@@ -56,8 +56,6 @@ LANG_SUPPORT = "cpp ${@bb.utils.contains('PACKAGECONFIG', 'python', 'python', ''
 CXXFLAGS:append:mipsarcho32 = " -latomic"
 CXXFLAGS:append:riscv32 = " -latomic"
 
-# The ptests are not buildable now that pkgconf is being used, disable until fixed.
-PTEST_ENABLED = False
 
 do_compile_ptest() {
 	mkdir -p "${B}/${TEST_SRC_DIR}"
@@ -92,6 +90,9 @@ do_compile_ptest() {
 	# system yet.  So the absolute paths were specified above.
 	save_pkg_config_sysroot_dir=$PKG_CONFIG_SYSROOT_DIR
 	export PKG_CONFIG_SYSROOT_DIR=
+	# Without the sysroot these are the directories of the build host
+	export PKG_CONFIG_SYSTEM_INCLUDE_PATH=${includedir}
+	export PKG_CONFIG_SYSTEM_LIBRARY_PATH=${libdir}
 
 	# Compile the tests
 	for lang in ${LANG_SUPPORT}; do
@@ -103,17 +104,13 @@ do_compile_ptest() {
 }
 
 do_install_ptest() {
-	local olddir=`pwd`
-
-	cd "${S}/${TEST_SRC_DIR}"
 	install -d "${D}/${PTEST_PATH}"
-	for i in add_person* list_people*; do
+	for i in "${B}/${TEST_SRC_DIR}"/add_person* "${B}/${TEST_SRC_DIR}"/list_people*; do
 		if [ -x "$i" ]; then
 			install "$i" "${D}/${PTEST_PATH}"
 		fi
 	done
 	cp "${B}/${TEST_SRC_DIR}/addressbook_pb2.py" "${D}/${PTEST_PATH}"
-	cd "$olddir"
 }
 
 PACKAGE_BEFORE_PN = "${PN}-compiler ${PN}-lite"
@@ -126,7 +123,7 @@ SYSROOT_DIRS += "${bindir}"
 
 RDEPENDS:${PN}-compiler = "${PN}"
 RDEPENDS:${PN}-dev += "${@bb.utils.contains('PACKAGECONFIG', 'compiler', '${PN}-compiler', '', d)}"
-RDEPENDS:${PN}-ptest = "bash ${@bb.utils.contains('PACKAGECONFIG', 'python', 'python3-protobuf', '', d)}"
+RDEPENDS:${PN}-ptest = "${@bb.utils.contains('PACKAGECONFIG', 'python', 'python3-protobuf', '', d)}"
 
 MIPS_INSTRUCTION_SET = "mips"
 

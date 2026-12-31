@@ -57,6 +57,12 @@ FILES:${PN}-dbus += "\
     ${datadir}/dbus-1 \
 "
 
+# Install both by default, BAD_RECOMMENDATIONS can leave them out
+RRECOMMENDS:${PN} += " \
+    ${@bb.utils.contains('PACKAGECONFIG', 'libs-only', '', '${PN}-dbus', d)} \
+    ${@bb.utils.contains('DISTRO_FEATURES', 'systemd', bb.utils.contains('PACKAGECONFIG', 'libs-only', '', '${PN}-service', d), '', d)} \
+"
+
 do_install:append() {
 	# Match the ownership and mode set by polkit's own tmpfiles.d entry
 	if ${@bb.utils.contains('PACKAGECONFIG', 'libs-only', 'false', 'true', d)}; then

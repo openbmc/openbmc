@@ -4,7 +4,7 @@ Guidance for AI agents working in the `meta-openembedded` repository.
 
 ## Making changes
 
-- No web PR workflow. The project use **patches on mailing lists**
+- No web PR workflow. The project uses **patches on mailing lists**
   (openembedded-devel@lists.openembedded.org) tracked via patchwork
   (https://patchwork.yoctoproject.org/project/oe/list/). Don't assume GitHub PR
   conventions apply.
@@ -46,12 +46,12 @@ Guidance for AI agents working in the `meta-openembedded` repository.
 
 - **Mandatory**: any AI-generated code/commit must add an `AI-Generated:` tag
   line in the commit message, placed _before_ `Signed-off-by` (if present),
-  naming the tool used, e.g.:
+  naming the AI tool or framework and the specific AI model used, e.g.:
 
     ```
     python3-posix-ipc: fix feature probing instead of forcing -lrt
 
-    AI-Generated: Uses Claude Code
+    AI-Generated: Copilot, GPT-5.5
     Signed-off-by: Contributor Name <contributor@example.com>
     ```
 

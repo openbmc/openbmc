@@ -1,0 +1,59 @@
+From d1ac7f1bc7055130faf58162c0eff459dcc806b7 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Mon, 28 Dec 2026 04:35:05 -0800
+Subject: [PATCH] context-manager: Drop weak references on dispose
+
+The manager adds a weak reference to each control point and root device
+it manages. The callback removes the object from an array owned by the
+manager. dispose() frees the arrays but leaves the weak references, so
+the callback uses the freed array when an object outlives the manager.
+A control point with a pending description download can do that.
+
+Remove the weak references before freeing the arrays.
+
+Upstream-Status: Pending
+AI-Generated: Claude Code, Opus 5.6
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ libgupnp/gupnp-context-manager.c | 20 +++++++++++++++++---
+ 1 file changed, 17 insertions(+), 3 deletions(-)
+
+diff --git a/libgupnp/gupnp-context-manager.c b/libgupnp/gupnp-context-manager.c
+index d82933a..7fbce0b 100644
+--- a/libgupnp/gupnp-context-manager.c
++++ b/libgupnp/gupnp-context-manager.c
+@@ -454,6 +454,20 @@ gupnp_context_manager_get_property (GObject    *object,
+         }
+ }
+ 
++/* Objects can outlive the manager, e.g. a control point with a pending
++ * description download. Drop the weak references before freeing the array
++ * they point to. */
++static void
++release_managed_objects (GPtrArray *objects)
++{
++        for (guint i = 0; i < objects->len; i++)
++                g_object_weak_unref (G_OBJECT (g_ptr_array_index (objects, i)),
++                                     (GWeakNotify) g_ptr_array_remove_fast,
++                                     objects);
++
++        g_ptr_array_unref (objects);
++}
++
+ static void
+ gupnp_context_manager_dispose (GObject *object)
+ {
+@@ -475,10 +489,10 @@ gupnp_context_manager_dispose (GObject *object)
+                                               on_context_filter_change_cb,
+                                               NULL);
+ 
+-        g_hash_table_destroy (priv->contexts);
++        g_clear_pointer (&priv->contexts, g_hash_table_destroy);
+ 
+-        g_ptr_array_free (priv->control_points, TRUE);
+-        g_ptr_array_free (priv->root_devices, TRUE);
++        g_clear_pointer (&priv->control_points, release_managed_objects);
++        g_clear_pointer (&priv->root_devices, release_managed_objects);
+ 
+         g_list_free_full (priv->filtered, g_object_unref);
+         priv->filtered = NULL;

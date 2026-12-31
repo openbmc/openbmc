@@ -14,3 +14,5 @@ S = "${UNPACKDIR}/MIME-Base32-${PV}"
 inherit cpan ptest-perl
 
 RDEPENDS:${PN}-ptest += "perl-module-test-more"
+
+BBCLASSEXTEND = "native"

@@ -5,14 +5,24 @@
 #   this test is memory hungry, it allocates 800MB chunks
 #   it succeeds when there is enough free RAM, but most machines don't have it
 
-if /usr/lib/bit7z/ptest/bit7z-tests ~"winapi: Allocating BSTR string from nullptr C strings"; then
+# The path tests start in the home directory and expect "../.." to leave "..",
+# which is not the case for /root
+export HOME="$PWD"
+
+ret=0
+
+if ./bit7z-tests ~"winapi: Allocating BSTR string from nullptr C strings"; then
     echo "PASS: bit7z-tests"
 else
     echo "FAIL: bit7z-tests"
+    ret=1
 fi
 
-if /usr/lib/bit7z/ptest/bit7z-tests-public; then
+if ./bit7z-tests-public; then
     echo "PASS: bit7z-tests-public"
 else
     echo "FAIL: bit7z-tests-public"
+    ret=1
 fi
+
+exit $ret

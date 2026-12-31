@@ -1,0 +1,11 @@
+#!/bin/sh
+
+# The send/receive test needs a virtual CAN interface and is skipped without one
+ifname=vcanptest
+modprobe -q vcan 2>/dev/null
+if ip link add dev $ifname type vcan 2>/dev/null; then
+    trap 'ip link del $ifname' EXIT
+    ip link set $ifname up
+fi
+
+./test-canvenient $ifname

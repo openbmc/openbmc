@@ -1,3 +1,8 @@
+From 97f072ba1de1ed65f4515951db02120345bec33a Mon Sep 17 00:00:00 2001
+From: Khem Raj <raj.khem@gmail.com>
+Date: Tue, 5 Mar 2024 11:00:50 -0800
+Subject: [PATCH] pgpool2: Fix build with postgresql 16+
+
 Define SIGNAL_ARGS if its not defined, this is flagged with
 newer C compilers e.g. clang18, where if it is not defined
 then it ends up with compiler errors
@@ -9,10 +14,15 @@ ist without types is only allowed in a function definition
 
 Upstream-Status: Pending
 Signed-off-by: Khem Raj <raj.khem@gmail.com>
+---
+ src/include/pool_type.h | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
 
+diff --git a/src/include/pool_type.h b/src/include/pool_type.h
+index 078376b..2302b89 100644
 --- a/src/include/pool_type.h
 +++ b/src/include/pool_type.h
-@@ -125,7 +125,9 @@ extern void ExceptionalCondition(const c
+@@ -127,7 +127,9 @@ extern void ExceptionalCondition(const char *conditionName,
  #define LONGALIGN(LEN)			TYPEALIGN(ALIGNOF_LONG, (LEN))
  #define DOUBLEALIGN(LEN)		TYPEALIGN(ALIGNOF_DOUBLE, (LEN))
  #define MAXALIGN(LEN)			TYPEALIGN(MAXIMUM_ALIGNOF, (LEN))

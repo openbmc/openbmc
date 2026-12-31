@@ -1,0 +1,37 @@
+From 0b9d68ad900bbb64c524f0ece0a78ad6f6f6ca12 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Sun, 27 Dec 2026 14:52:19 -0800
+Subject: [PATCH] tests: Do not compare CPU speed estimates in the low maxtime
+ test
+
+test_pickparams_low_maxtime picks parameters for maxtime=1.0 and for
+maxtime=0.1 and expects the second set to cost no more than the first.
+Each pickparams() call measures the CPU speed with scryptenc_cpuperf(),
+so when the process is stalled during the first measurement, the first
+estimate can be more than 10x too low and the test fails.
+
+Compare with maxtime=inf instead. The parameters are then limited by
+memory only, so they are an upper limit for any maxtime whatever the
+CPU speed estimate is.
+
+Upstream-Status: Pending
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ scrypt/tests/test_params_functions.py | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/scrypt/tests/test_params_functions.py b/scrypt/tests/test_params_functions.py
+index 55789ca..cc53a90 100644
+--- a/scrypt/tests/test_params_functions.py
++++ b/scrypt/tests/test_params_functions.py
+@@ -23,7 +23,9 @@ class TestParamFunctions(unittest.TestCase):
+ 
+     def test_pickparams_low_maxtime(self):
+         """Test pickparams with very low max time, should choose smaller parameters."""
+-        logN_normal, r_normal, p_normal = pickparams(maxtime=1.0)
++        # Each call measures CPU speed on its own and the estimate is noisy, so
++        # compare with the parameters picked without a time limit.
++        logN_normal, r_normal, p_normal = pickparams(maxtime=float("inf"))
+         logN_fast, r_fast, p_fast = pickparams(maxtime=0.1)
+ 
+         # Faster time should result in lower security parameters

@@ -1,0 +1,4 @@
+#!/bin/sh
+
+# test_write_cache needs the wurlitzer module, for which there is no recipe
+pytest --automake --deselect tests/test_internal.py::test_write_cache

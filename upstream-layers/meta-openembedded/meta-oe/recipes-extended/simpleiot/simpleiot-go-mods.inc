@@ -33,7 +33,7 @@ SRC_URI += "\
     gomod://github.com/miekg/dns;version=v1.1.74;sha256sum=185cba65412b17aabb691752f57e3df6d1b5d009f13dc5f6fd7704495ce064c3 \
     gomod://github.com/minio/highwayhash;version=v1.0.4;sha256sum=7161afca7e587e4e3b5f76f6b7b9422eb14b2246c13cc1e7d6a7ac374f5f219b \
     gomod://github.com/nats-io/jwt/v2;version=v2.9.1;sha256sum=6775483f32186e875b90f82d7b04813c1ddd23c601e6090d6787ecc4cfe39c13 \
-    gomod://github.com/nats-io/nats-server/v2;version=v2.15.3;sha256sum=b99a7f555f721a021b7679b3c4860c1affc9fbd4f5e5af1e9c52d6dc2148226e \
+    gomod://github.com/nats-io/nats-server/v2;version=v2.15.4;sha256sum=6362e37ec2bd99838d5e48bfc966254c08585b3d9edff693a3466e6e8fa3b106 \
     gomod://github.com/nats-io/nats.go;version=v1.56.0;sha256sum=5b709b0a0bd62acf04afe8f0a585adb368a6755b4e7ecc05018d5c28a606a59a \
     gomod://github.com/nats-io/nkeys;version=v0.5.1;sha256sum=dbb4fe39a7e6a09152444263c409c84de30e5226daae6a62272e0842bbce6741 \
     gomod://github.com/nats-io/nuid;version=v1.0.1;sha256sum=809d144fbd16f91651a433e28d2008d339e19dafc450c5995e2ed92f1c17c1f3 \
@@ -51,7 +51,7 @@ SRC_URI += "\
     gomod://github.com/x448/float16;version=v0.8.4;sha256sum=73b24a41037ea999ab66851e3798a0973dbb1f214925915b01f0820f7b2f1500 \
     gomod://go.bug.st/serial;version=v1.8.0;sha256sum=378c14e9abfbee0dcf681ce6603a5d21ce10bdb2930a4aedc571aa0e6eb2fb93 \
     gomod://go.einride.tech/can;version=v0.17.0;sha256sum=636fcff5905e020f5ec9f390c9189231fdb2a4956b7a8101158cb1944e4105cb \
-    gomod://golang.org/x/crypto;version=v0.61.0;sha256sum=65d1f92aa6115ad9e15e0e636e2ab81ec10e3975a91c648a42b63183cc2c0bc0 \
+    gomod://golang.org/x/crypto;version=v0.62.0;sha256sum=0dc2d6be83f19bd73f4a9e241b61eefcb4d5064dcfe3553ebf336af17a34d1c3 \
     gomod://golang.org/x/net;version=v0.65.0;sha256sum=b3aebf558583782a18b000993e0c0c0322fd011db5170718cc4650a4c4dab36b \
     gomod://golang.org/x/sync;version=v0.25.0;sha256sum=c27da17d7e217dec0c2f8c715e5ce2b92815fa76fc08da13c41a73dd6a67dfe0 \
     gomod://golang.org/x/sys;version=v0.51.0;sha256sum=10f9cb628114e11cc863455fadc93013e1b666dc99267c37eb9125dabab4b02c \

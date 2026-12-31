@@ -22,8 +22,7 @@ PEP517_BUILD_OPTS += " \
     -C freetype=enable \
     -C lcms=enable \
     -C jpeg2000=enable \
-    -C webp=disable \
-    -C webpmux=disable \
+    -C webp=enable \
     -C imagequant=disable \
 "
 
@@ -33,6 +32,7 @@ DEPENDS += " \
     tiff \
     freetype \
     lcms \
+    libwebp \
     openjpeg \
     python3-pybind11-native \
 "

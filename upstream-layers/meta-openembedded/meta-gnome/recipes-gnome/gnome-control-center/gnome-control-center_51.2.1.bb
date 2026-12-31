@@ -31,6 +31,7 @@ DEPENDS = " \
     tecla \
     udisks2 \
     upower \
+    ${@bb.utils.contains('DISTRO_FEATURES', 'wayland', 'wayland-native', '', d)} \
     ${@' libxslt-native docbook-xsl-stylesheets-native' if d.getBool('GIDOCGEN_ENABLED') else ''} \
     blueprint-compiler-native \
 "

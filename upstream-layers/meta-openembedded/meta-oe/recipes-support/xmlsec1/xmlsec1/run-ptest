@@ -10,17 +10,19 @@ check_return() {
 
 echo "-----------------------------------------------------------------------------------------------"
 echo "Signing a template file..."
-./sign1 sign1-tmpl.xml rsakey.pem > sign1-res.xml
+./sign1 sign1-tmpl.xml rsakey.pem test-key-name > sign1-res.xml
 check_return sign-tmpl
 
 echo "-----------------------------------------------------------------------------------------------"
 echo "Signing a template file with xmlsec1..."
-xmlsec1 sign --privkey:rsakey.pem rsakey.pem --output sign1-res-xmlsec1.xml sign1-tmpl.xml
+# xmlsec1 looks up the key by the name in the template, which is empty
+sed 's|<KeyName></KeyName>|<KeyName>test-key-name</KeyName>|' sign1-tmpl.xml > sign1-tmpl-xmlsec1.xml
+xmlsec1 sign --privkey:test-key-name rsakey.pem --output sign1-res-xmlsec1.xml sign1-tmpl-xmlsec1.xml
 check_return sign-tmpl-xmlsec1
 
 echo "-----------------------------------------------------------------------------------------------"
 echo "Signing a dynamicaly created template..."
-./sign2 sign2-doc.xml rsakey.pem > sign2-res.xml
+./sign2 sign2-doc.xml rsakey.pem test-key-name > sign2-res.xml
 check_return sign-dynamic-templ
 
 echo "-----------------------------------------------------------------------------------------------"
@@ -35,23 +37,23 @@ check_return sign-file-node-dynamic-templ-x509
 
 echo "-----------------------------------------------------------------------------------------------"
 echo "Verifying a signature with a single key..."
-./verify1 sign1-res.xml rsapub.pem
+./verify1 sign1-res.xml rsapub.pem test-key-name
 check_return verify-single-key-1
-./verify1 sign2-res.xml rsapub.pem
+./verify1 sign2-res.xml rsapub.pem test-key-name
 check_return verify-single-key-2
 
 echo "-----------------------------------------------------------------------------------------------"
 echo "Verifying a signature with keys manager..."
-./verify2 sign1-res.xml rsakey.pem
+./verify2 sign1-res.xml rsapub.pem test-key-name
 check_return verify-keys-1-manager
-./verify2 sign2-res.xml rsakey.pem
+./verify2 sign2-res.xml rsapub.pem test-key-name
 check_return verify-keys-2-manager
 
 echo "-----------------------------------------------------------------------------------------------"
 echo "Verifying a signature with xmlsec1..."
-xmlsec1 verify --pubkey:rsakey.pem rsapub.pem sign1-res-xmlsec1.xml
+xmlsec1 verify --pubkey:test-key-name rsapub.pem sign1-res-xmlsec1.xml
 check_return verify-keys-1-xmlsec1
-xmlsec1 verify --pubkey:rsakey.pem rsapub.pem sign2-res.xml
+xmlsec1 verify --pubkey:test-key-name rsapub.pem sign2-res.xml
 check_return verify-keys-2-xmlsec1
 
 echo "-----------------------------------------------------------------------------------------------"
@@ -86,17 +88,17 @@ check_return verify-sampl-x509-xmlsec1
 
 echo "-----------------------------------------------------------------------------------------------"
 echo "Encrypting data with a template file..."
-./encrypt1 encrypt1-tmpl.xml deskey.bin > encrypt1-res.xml
+./encrypt1 encrypt1-tmpl.xml aeskey.bin > encrypt1-res.xml
 check_return encrypt-tmpl
 
 echo "-----------------------------------------------------------------------------------------------"
 echo "Encrypting data with a template file with xmlsec1..."
-xmlsec1 encrypt --deskey:deskey.bin deskey.bin  --binary-data binary.dat --output encrypt1-res-xmlsec1.xml encrypt1-tmpl.xml
+xmlsec1 encrypt --aes-key:aeskey.bin aeskey.bin --binary-data binary.dat --output encrypt1-res-xmlsec1.xml encrypt1-tmpl.xml
 check_return encrypt-tmpl-xmlsec1
 
 echo "-----------------------------------------------------------------------------------------------"
 echo "Encrypting data with a dynamicaly created template..."
-./encrypt2 encrypt2-doc.xml deskey.bin > encrypt2-res.xml
+./encrypt2 encrypt2-doc.xml aeskey.bin > encrypt2-res.xml
 check_return encrypt-dynamic-tmpl
 
 echo "-----------------------------------------------------------------------------------------------"
@@ -106,23 +108,23 @@ check_return encrypt-session-key
 
 echo "-----------------------------------------------------------------------------------------------"
 echo "Decrypting data with a single key..."
-./decrypt1 encrypt1-res.xml deskey.bin
+./decrypt1 encrypt1-res.xml aeskey.bin
 check_return decrypt-single-key-1
-./decrypt1 encrypt2-res.xml deskey.bin
+./decrypt1 encrypt2-res.xml aeskey.bin
 check_return decrypt-single-key-2
 
 echo "-----------------------------------------------------------------------------------------------"
 echo "Decrypting data with keys manager..."
-./decrypt2 encrypt1-res.xml deskey.bin
+./decrypt2 encrypt1-res.xml aeskey.bin
 check_return decrypt-keys-1-manager
-./decrypt2 encrypt2-res.xml deskey.bin
+./decrypt2 encrypt2-res.xml aeskey.bin
 check_return decrypt-keys-2-manager
 
 echo "-----------------------------------------------------------------------------------------------"
 echo "Decrypting data with xmlsec1..."
-xmlsec1 decrypt --deskey:deskey.bin deskey.bin encrypt1-res-xmlsec1.xml
+xmlsec1 decrypt --aes-key:aeskey.bin aeskey.bin encrypt1-res-xmlsec1.xml
 check_return decrypt-key-1-xmlsec1
-xmlsec1 decrypt --deskey:deskey.bin deskey.bin encrypt2-res.xml
+xmlsec1 decrypt --aes-key:aeskey.bin aeskey.bin encrypt2-res.xml
 check_return decrypt-key-2-xmlsec1
 xmlsec1 decrypt --privkey:rsakey.pem rsakey.pem encrypt3-res.xml
 check_return decrypt-key-3-xmlsec1
@@ -130,8 +132,8 @@ check_return decrypt-key-3-xmlsec1
 echo "-----------------------------------------------------------------------------------------------"
 echo "Decrypting using custom keys manager..."
 ./decrypt3 encrypt1-res.xml
-check_return decrypt-keys-1-manager
+check_return decrypt-keys-1-custom
 ./decrypt3 encrypt2-res.xml
-check_return decrypt-keys-2-manager
+check_return decrypt-keys-2-custom
 ./decrypt3 encrypt3-res.xml
-check_return decrypt-keys-3-manager
+check_return decrypt-keys-3-custom

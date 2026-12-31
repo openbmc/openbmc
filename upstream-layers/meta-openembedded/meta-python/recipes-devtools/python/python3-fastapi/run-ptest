@@ -4,5 +4,8 @@
 # those depends on python packages that are not part of OE
 # the telemetry tests need logfire, the opentelemetry otlp exporter
 # and the opentelemetry fastapi instrumentation, which are not part of OE
+# the benchmarks are skipped by default and import pytest_codspeed, which is
+# not part of OE
 pytest --automake --ignore tests/test_tutorial \
-       --ignore tests/test_telemetry
+       --ignore tests/test_telemetry \
+       --ignore tests/benchmarks

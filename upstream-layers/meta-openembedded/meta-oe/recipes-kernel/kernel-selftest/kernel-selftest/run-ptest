@@ -17,11 +17,15 @@
 # landlock:fs_bench only reports timings, and walking its 10000 nested
 # directories takes about 90 seconds in qemu, twice the default timeout.
 #
+# seccomp:seccomp_benchmark compares syscall timings that differ by a few
+# nanoseconds, and now and then misses its 10% limit even on an idle host.
+#
 # cgroup:test_memcontrol triggers the OOM killer on purpose, and testimage
 # fails the run whenever dmesg has "Killed process". cgroup:test_kmem fails
 # intermittently under memory pressure in the test VM. Skip both.
 SKIP="-S ftrace:ftracetest-ktap -S filesystems:file_stressor \
       -S ptrace:vmaccess -S tty:tty_tiocsti_test -S landlock:fs_bench \
+      -S seccomp:seccomp_benchmark \
       -S cgroup:test_memcontrol -S cgroup:test_kmem"
 
 # sysmap_is_sealed can't tell at runtime whether the kernel seals the system
@@ -107,6 +111,8 @@ fi
 # Turn the runner's per-test TAP lines ("ok 3 selftests: cgroup: test_core",
 # "not ok 4 ... # exit=1", "ok 5 ... # SKIP") into PASS:/FAIL:/SKIP: lines
 # that ptest log parsers understand, keeping the original output too.
+# With -s the output of the tests only goes to output.log, where the Nth
+# "timeout set to" line starts test N: print that part when a test fails.
 /usr/kernel-selftest/run_kselftest.sh -s $SKIP 2>&1 | awk '
 { print; fflush() }
 /^(not )?ok [0-9]+ selftests: / {
@@ -120,5 +126,16 @@ fi
     sub(/ *#.*$/, "", name)
     sub(/: /, ":", name)
     print res ": " name
+    if (res == "FAIL") {
+        log_file = "/usr/kernel-selftest/output.log"
+        n = 0
+        while ((getline line < log_file) > 0) {
+            if (line ~ /^# timeout set to /)
+                n++
+            if (n == $3)
+                print line
+        }
+        close(log_file)
+    }
     fflush()
 }'

@@ -77,3 +77,5 @@ FILES:${PN} += "${datadir}/licenses/SDL3/LICENSE.txt"
 BBCLASSEXTEND = "native nativesdk"
 
 DLOPEN_DEPENDS_IGNORE_FEATURES = "egl-es-pvr storage-steam"
+# Desktop libGL/libOpenGL is only available with x11 or glvnd
+DLOPEN_DEPENDS_IGNORE_FEATURES += "${@bb.utils.contains_any('DISTRO_FEATURES', 'x11 glvnd', '', 'egl-opengl', d)}"

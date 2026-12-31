@@ -6,6 +6,7 @@ LIC_FILES_CHKSUM = "file://LICENSE.txt;md5=3b7825df97b52f926fc71300f7880408"
 
 SRC_URI = "https://duktape.org/duktape-${PV}.tar.xz \
            file://run-ptest \
+           file://0001-dist-files-Makefile.sharedlibrary-link-against-libm.patch \
           "
 inherit ptest
 

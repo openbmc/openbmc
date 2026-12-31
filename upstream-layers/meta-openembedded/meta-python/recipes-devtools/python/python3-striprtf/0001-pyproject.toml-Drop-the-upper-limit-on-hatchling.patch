@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Sun, 27 Dec 2026 07:08:03 -0800
+Subject: [PATCH] pyproject.toml: Drop the upper limit on hatchling
+
+Upstream limits hatchling to versions before 1.32, because PyPI does not
+accept uploads with the metadata version that newer ones write. Building
+and installing the wheel works, and OE-Core has a newer hatchling.
+
+Upstream-Status: Inappropriate [oe-core specific]
+AI-Generated: Uses Claude Code
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ pyproject.toml | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/pyproject.toml b/pyproject.toml
+index 8859de4..015996b 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,6 +1,5 @@
+ [build-system]
+-# hatchling 1.32+ emits Metadata-Version 2.5, which twine/PyPI reject (2.4 is the max accepted)
+-requires = ["hatchling>=1.21.0,<1.32"]
++requires = ["hatchling>=1.21.0"]
+ build-backend = "hatchling.build"
+ 
+ [project]

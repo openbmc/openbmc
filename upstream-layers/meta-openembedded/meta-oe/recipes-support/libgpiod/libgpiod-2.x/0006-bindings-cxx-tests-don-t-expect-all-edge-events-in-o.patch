@@ -1,0 +1,154 @@
+From 7ab9f90531d48a8efe3f6c901da7470dfb7585a8 Mon Sep 17 00:00:00 2001
+From: Khem Raj <khem.raj@oss.qualcomm.com>
+Date: Sun, 27 Dec 2026 21:18:02 -0800
+Subject: [PATCH] bindings: cxx: tests: don't expect all edge events in one
+ read
+
+"reading multiple events" and "edge_event_buffer can be moved" toggle one
+simulated line three times with a 10ms sleep after each toggle and then
+expect a single read to return all three events. On a loaded machine this
+fails:
+
+  tests-edge-event.cpp:261: REQUIRE( request.read_edge_events(buffer) == 3 )
+  with expansion: 2 == 3
+
+gpio-sim merges changes of the same line that happen before the interrupt
+is handled, and the events are queued asynchronously, so the last ones may
+not be there yet when the read happens.
+
+In the first test generate one edge on each of three lines and read until
+all of them have arrived. Don't depend on the order of events of different
+lines. The second test is only about moving the buffer, so compare with
+the number of events that was read.
+
+Upstream-Status: Pending
+AI-Generated: Claude Code, Opus 5.6
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+---
+ bindings/cxx/tests/tests-edge-event.cpp | 69 +++++++++++++++++--------
+ 1 file changed, 47 insertions(+), 22 deletions(-)
+
+diff --git a/bindings/cxx/tests/tests-edge-event.cpp b/bindings/cxx/tests/tests-edge-event.cpp
+index 961da63..39cab24 100644
+--- a/bindings/cxx/tests/tests-edge-event.cpp
++++ b/bindings/cxx/tests/tests-edge-event.cpp
+@@ -4,6 +4,7 @@
+ #include <catch2/catch_all.hpp>
+ #include <chrono>
+ #include <gpiod.hpp>
++#include <set>
+ #include <sstream>
+ #include <thread>
+ #include <utility>
+@@ -238,43 +239,64 @@ TEST_CASE("reading multiple events", "[edge-event]")
+ 	auto request = chip
+ 		.prepare_request()
+ 		.add_line_settings(
+-			1,
++			{ 0, 1, 2 },
+ 			::gpiod::line_settings()
+ 				.set_edge_detection(edge::BOTH)
+ 		)
+ 		.do_request();
+ 
+-	unsigned long line_seqno = 1, global_seqno = 1;
+-
+-	sim.set_pull(1, pull::PULL_UP);
+-	::std::this_thread::sleep_for(::std::chrono::milliseconds(10));
+-	sim.set_pull(1, pull::PULL_DOWN);
+-	::std::this_thread::sleep_for(::std::chrono::milliseconds(10));
+-	sim.set_pull(1, pull::PULL_UP);
+-	::std::this_thread::sleep_for(::std::chrono::milliseconds(10));
++	/*
++	 * Generate one edge per line and read until all of them have arrived:
++	 * the simulator merges changes of the same line that happen before its
++	 * interrupt is handled and the events are queued asynchronously, so on
++	 * a slow machine a single read may return fewer events than expected.
++	 */
++	for (unsigned int i = 0; i < 3; i++)
++		sim.set_pull(i, pull::PULL_UP);
+ 
+ 	SECTION("read multiple events")
+ 	{
++		::std::set<unsigned int> lines;
++		::std::set<unsigned long> global_seqnos;
+ 		::gpiod::edge_event_buffer buffer;
++		::std::size_t total = 0;
+ 
+-		REQUIRE(request.wait_edge_events(::std::chrono::seconds(1)));
+-		REQUIRE(request.read_edge_events(buffer) == 3);
+-		REQUIRE(buffer.num_events() == 3);
++		while (total < 3) {
++			REQUIRE(request.wait_edge_events(::std::chrono::seconds(1)));
++
++			auto num_events = request.read_edge_events(buffer);
++			REQUIRE(num_events > 0);
++			REQUIRE(buffer.num_events() == num_events);
++			total += num_events;
+ 
+-		for (const auto& event: buffer) {
+-			REQUIRE(event.line_offset() == 1);
+-			REQUIRE(event.line_seqno() == line_seqno++);
+-			REQUIRE(event.global_seqno() == global_seqno++);
++			for (const auto& event: buffer) {
++				REQUIRE(event.line_seqno() == 1);
++				lines.insert(event.line_offset());
++				global_seqnos.insert(event.global_seqno());
++			}
+ 		}
++
++		REQUIRE(total == 3);
++		REQUIRE(lines == ::std::set<unsigned int>({ 0, 1, 2 }));
++		REQUIRE(global_seqnos == ::std::set<unsigned long>({ 1, 2, 3 }));
+ 	}
+ 
+ 	SECTION("read over capacity")
+ 	{
+ 		::gpiod::edge_event_buffer buffer(2);
++		::std::size_t total = 0;
+ 
+-		REQUIRE(request.wait_edge_events(::std::chrono::seconds(1)));
+-		REQUIRE(request.read_edge_events(buffer) == 2);
+-		REQUIRE(buffer.num_events() == 2);
++		while (total < 3) {
++			REQUIRE(request.wait_edge_events(::std::chrono::seconds(1)));
++
++			auto num_events = request.read_edge_events(buffer);
++			REQUIRE(num_events > 0);
++			REQUIRE(num_events <= 2);
++			REQUIRE(buffer.num_events() == num_events);
++			total += num_events;
++		}
++
++		REQUIRE(total == 3);
+ 	}
+ }
+ 
+@@ -307,13 +329,16 @@ TEST_CASE("edge_event_buffer can be moved", "[edge-event]")
+ 	::std::this_thread::sleep_for(::std::chrono::milliseconds(500));
+ 
+ 	REQUIRE(request.wait_edge_events(::std::chrono::seconds(1)));
+-	REQUIRE(request.read_edge_events(buffer) == 3);
++
++	/* On a slow machine not all of the events may be there yet. */
++	auto num_events = request.read_edge_events(buffer);
++	REQUIRE(num_events > 0);
+ 
+ 	SECTION("move constructor works")
+ 	{
+ 		auto moved(::std::move(buffer));
+ 		REQUIRE(moved.capacity() == 13);
+-		REQUIRE(moved.num_events() == 3);
++		REQUIRE(moved.num_events() == num_events);
+ 	}
+ 
+ 	SECTION("move assignment operator works")
+@@ -322,7 +347,7 @@ TEST_CASE("edge_event_buffer can be moved", "[edge-event]")
+ 
+ 		moved = ::std::move(buffer);
+ 		REQUIRE(moved.capacity() == 13);
+-		REQUIRE(moved.num_events() == 3);
++		REQUIRE(moved.num_events() == num_events);
+ 	}
+ }
+ 

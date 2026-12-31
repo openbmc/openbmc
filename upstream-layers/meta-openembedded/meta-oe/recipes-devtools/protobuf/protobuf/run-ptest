@@ -1,38 +1,39 @@
-#!/bin/bash
-DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-TEST_FILE="/tmp/test.data"
+#!/bin/sh
 
-RETVAL=0
-# Test every writing test application
-for write_exe_full_path in ${DIR}/add_person_*; do
-	if [ -x "${write_exe_full_path}" ]; then
-		write_exe=`basename ${write_exe_full_path}`
-		echo "Generating new test file using ${write_exe}..."
-    printf "1234\nname\nname@example.com\n" | ${write_exe_full_path} "${TEST_FILE}"
-		RETVAL=$?
-		[ $RETVAL -eq 0 ] || exit $RETVAL
+cd "$(dirname "$0")" || exit 1
+data=$(mktemp)
+ret=0
 
-		# Test every reading test application
-		for read_exe_full_path in ${DIR}/list_people_*; do
-			read_exe=`basename ${read_exe_full_path}`
-			echo "Test: Write with ${write_exe}; Read with ${read_exe}..."
-			if [ -x "${read_exe_full_path}" ]; then
-				${read_exe_full_path} "${TEST_FILE}"
-				RETVAL=$?
-				[ $RETVAL -eq 0 ] || exit $RETVAL
-			fi
-		done
+result() {
+    if [ "$1" -eq 0 ]; then
+        echo "PASS: $2"
+    else
+        echo "FAIL: $2"
+        ret=1
+    fi
+}
 
-		# Cleanup...
-		if [ -e "${TEST_FILE}" ]; then
-			rm "${TEST_FILE}"
-		fi
-	fi
+# Write an address book with each program, and read it with each program
+for write in add_person_*; do
+    if [ ! -x "$write" ]; then
+        echo "FAIL: no add_person programs installed"
+        exit 1
+    fi
+    rm -f "$data"
+    printf '1234\nname\nname@example.com\n\n' | "./$write" "$data"
+    status=$?
+    # The program ends with a prompt and no newline
+    echo
+    result $status "$write"
+
+    for read in list_people_*; do
+        "./$read" "$data" > "$data.out"
+        status=$?
+        cat "$data.out"
+        grep -q 'name@example.com' "$data.out" || status=1
+        result $status "$write-$read"
+    done
 done
 
-if [ $RETVAL -eq 0 ] ; then
-    echo "PASS: protobuf"
-else
-    echo "FAIL: protobuf"
-fi
-
+rm -f "$data" "$data.out"
+exit $ret

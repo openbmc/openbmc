@@ -1,0 +1,21 @@
+#!/bin/sh
+
+# Convert the googletest output to one "RESULT: name" line per test
+out=$(mktemp)
+./function2_tests > "$out" 2>&1
+status=$?
+cat "$out"
+echo
+sed -n \
+    -e 's/^\[       OK \] \([^ ,]*\).* ([0-9]* ms)$/PASS: \1/p' \
+    -e 's/^\[  FAILED  \] \([^ ,]*\).* ([0-9]* ms)$/FAIL: \1/p' \
+    -e 's/^\[  SKIPPED \] \([^ ,]*\).* ([0-9]* ms)$/SKIP: \1/p' "$out"
+rm -f "$out"
+
+# Also catch a crash, which ends the output without a FAILED line
+if [ $status -eq 0 ]; then
+    echo "PASS: function2_tests"
+else
+    echo "FAIL: function2_tests"
+fi
+exit $status
