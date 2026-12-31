@@ -26,3 +26,13 @@ log() {
 	_msg="$1"
 	_log "LOG" "$1"
 }
+
+bitbake_branch() {
+	case "$1" in
+		master)    printf '%s\n' master ;;
+		scarthgap) printf '%s\n' 2.8 ;;
+		wrynose)   printf '%s\n' 2.18 ;;
+		blacksail) printf '%s\n' 2.20 ;;
+		*)         error "No BitBake branch mapping for $1" ;;
+	esac
+}

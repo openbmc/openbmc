@@ -82,7 +82,7 @@ By default SD card media is used as boot media.
 To switch the boot media from SD card to USB memory, the following variables are supported
 in local.conf: `CMDLINE_ROOT_PARTITION` and `BOOT_MEDIA`.
 The default value of `CMDLINE_ROOT_PARTITION` is "/dev/mmcblk0p2" to mount SD card. If you want to mount USB memory partition, set CMDLINE_ROOT_PARTITION to "/dev/sda2".
-`BOOT_MEDIA` allows  `mmc` and `usb`. The "mmc" is required to load an image from the SD card, following the u-boot specification. Similarly, if you want to load a boot image file from USB memory, set BOOT_MEDIA to "usb".
+`BOOT_MEDIA` allows  `mmc` and `usb`. When U-Boot bootflow runs the boot script, the kernel is loaded from the device and partition holding the script. `BOOT_MEDIA` (device 0, partition 1) is only used when `devtype`, `devnum` and `distro_bootpart` are not set, for example when sourcing the script manually.
 
 For example, if you want to use USB boot, please define
 the following parameters in your local.conf file.
@@ -466,23 +466,47 @@ Audio capture on ReSpeaker 2 / 4 / 6 Mics Pi HAT from Seeed Studio is very noisy
 
 ## Support for RTC devices
 
-The RaspberryPi boards don't feature an RTC module and the machine
-configurations provided in this BSP layer have this assumption (until, if at
-all, some later boards will come with one).
+Most Raspberry Pi boards have no onboard RTC, so `rpi-base.inc` opts out of the
+`rtc` machine feature. The `raspberrypi5` and `raspberrypi-cm5-io-board` machine
+configurations enable it for their onboard RTC. To disable it on either machine,
+set `MACHINE_FEATURES:remove = "rtc"` in `local.conf`.
 
-`rtc` is handled as a `MACHINE_FEATURES` in the context of the build system
-which means that if an attached device is provided for which support is needed,
-the recommended way forward is to write a new machine configuration based on an
-existing one. Check the documentation for
-`MACHINE_FEATURES_BACKFILL_CONSIDERED` for how this is disabled for the
-relevant machines.
+For a board with an external RTC, use a custom machine configuration based on
+an existing one and remove `rtc` from `MACHINE_FEATURES_OPTED_OUT`:
 
-Even when `MACHINE_FEATURES` is tweaked to include the needed `rtc` string,
-make sure that your kernel configuration is supporting the attached device and
-the device tree is properly tweaked. Also, mind the runtime components that
-take advantage of your RTC device. You can do that by checking what is
-included/configured in the build system based on the inclusion of `rtc` in
-`MACHINE_FEATURES`.
+    MACHINE_FEATURES_OPTED_OUT:remove = "rtc"
+
+Make sure the kernel and device tree support the device, and check which
+runtime packages `rtc` enables.
+
+## Raspberry Pi Distro ffmpeg
+
+The Raspberry Pi Distro implementation of ffmpeg is provided by the
+`rpidistro-ffmpeg` recipe, which depends on `v4l-utils` from
+`meta-openembedded/meta-oe`. To build it, the `meta-openembedded/meta-oe` layer
+must be included in your `bblayers.conf`.
+
+To select it as the ffmpeg provider, add the following to `local.conf`:
+
+    PREFERRED_PROVIDER_ffmpeg = "rpidistro-ffmpeg"
+    PREFERRED_PROVIDER_libav = "rpidistro-ffmpeg"
+    PREFERRED_PROVIDER_libpostproc = "rpidistro-ffmpeg"
+
+`ffplay` is not built by default. To build it, enable SDL2 support:
+
+    PACKAGECONFIG:append:pn-rpidistro-ffmpeg = " sdl2"
+
+When `rpidistro-ffmpeg` is selected together with the default `pipewire`
+distro feature and the `commercial` license flag, enabling SDL2 introduces a
+circular dependency: `rpidistro-ffmpeg` depends on `libsdl2`, which depends on
+`pipewire`, which depends on the preferred `rpidistro-ffmpeg`. Break the cycle
+by disabling either PipeWire support in SDL2 or FFmpeg support in PipeWire:
+
+    PACKAGECONFIG:remove:pn-libsdl2 = "pipewire"
+
+or
+
+    PACKAGECONFIG:remove:pn-pipewire = "ffmpeg"
 
 ## Raspberry Pi Distro VLC
 
@@ -502,12 +526,12 @@ MMAL is not enabled by default. To enable it add
 to `local.conf`. Adding `vlc` to `IMAGE_INSTALL` will then default to building the oe-core
 implementation of ffmpeg and the meta-openembedded/meta-multimedia implementation of VLC.
 The Raspberry Pi's Distro implementation of VLC with HW accelerated video decode through
-MMAL and the Raspberry PI's Distro implementation of ffmpeg. Can however be selected via:
+MMAL can however be selected via:
 
     PREFERRED_PROVIDER_vlc = "rpidistro-vlc"
-    PREFERRED_PROVIDER_ffmpeg = "rpidistro-ffmpeg"
-    PREFERRED_PROVIDER_libav = "rpidistro-ffmpeg"
-    PREFERRED_PROVIDER_libpostproc = "rpidistro-ffmpeg"
+
+To also use the Raspberry Pi Distro implementation of ffmpeg, see the
+Raspberry Pi Distro ffmpeg section above.
 
 Usage example: Start VLC with mmal_vout plugin and without an active display server.
 

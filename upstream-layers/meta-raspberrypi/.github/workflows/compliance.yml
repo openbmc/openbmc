@@ -7,6 +7,9 @@ name: Compliance
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -27,12 +30,19 @@ jobs:
         with:
           docker_image: dco-check
       - name: Do DCO check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           docker run --rm --security-opt apparmor=unconfined \
             --label "meta-raspberrypi-ci.runner=$RUNNER_NAME" \
             --security-opt seccomp=unconfined \
             -v "$GITHUB_WORKSPACE:/work:ro" \
+            -v "$GITHUB_EVENT_PATH:$GITHUB_EVENT_PATH:ro" \
             --env "BASE_REF=$GITHUB_BASE_REF" \
+            --env GITHUB_ACTIONS \
+            --env GITHUB_EVENT_NAME \
+            --env GITHUB_EVENT_PATH \
+            --env GITHUB_TOKEN \
             "${{ steps.docker.outputs.image }}"
       - name: Cleanup CI docker containers and images
         uses: ./.github/actions/docker-cleanup
