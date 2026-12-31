@@ -2,11 +2,10 @@ include zephyr-kernel-src.inc
 
 ZEPHYR_TEST_SRCDIR = "tests/legacy/kernel/"
 
-IMAGE_NO_MANIFEST = "1"
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 do_install () {
     kerneldir=${D}/usr/src/zephyr
     install -d $kerneldir

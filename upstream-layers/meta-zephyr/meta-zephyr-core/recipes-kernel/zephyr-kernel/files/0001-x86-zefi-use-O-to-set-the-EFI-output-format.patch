@@ -1,0 +1,40 @@
+From ee4b60e71cfa4511614d6edd97fb1ca703f5d67b Mon Sep 17 00:00:00 2001
+From: Sandeep Gundlupet Raju <sandeep.gundlupet-raju@amd.com>
+Date: Fri, 25 Dec 2026 10:22:57 -0700
+Subject: [PATCH] arch: x86: zefi: use -O to set the EFI output format
+
+zefi.py converts zefi.elf to an EFI application with
+"objcopy --target=efi-app-x86_64". --target sets both the input and
+the output format, so objcopy also tries to read zefi.elf as an EFI
+application. The objcopy from binutils 2.47 rejects that and the build
+fails with:
+
+  objcopy: zefi.elf: file format not recognized
+
+Only the output has to be an EFI application, so use -O instead. With
+older binutils (2.38), both options produce identical output.
+
+Upstream-Status: Submitted [https://github.com/zephyrproject-rtos/zephyr/pull/130968]
+
+Assisted-by: GitHub Copilot:claude-opus-5.5
+Signed-off-by: Sandeep Gundlupet Raju <sandeep.gundlupet-raju@amd.com>
+---
+ arch/x86/zefi/zefi.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/x86/zefi/zefi.py b/arch/x86/zefi/zefi.py
+index b98419f8a49..0dd69e5afb5 100755
+--- a/arch/x86/zefi/zefi.py
++++ b/arch/x86/zefi/zefi.py
+@@ -136,7 +136,7 @@ def build_elf(elf_file, include_dirs):
+                     "zefi.elf"], check = True)
+ 
+     # Convert it to a PE-COFF DLL.
+-    cmd = [args.objcopy, "--target=efi-app-x86_64",
++    cmd = [args.objcopy, "-O", "efi-app-x86_64",
+         "-j", ".text", "-j", ".reloc", "-j", ".data",
+         "zefi.elf", "zephyr.efi"]
+     verbose(" ".join(cmd))
+-- 
+2.34.1
+
