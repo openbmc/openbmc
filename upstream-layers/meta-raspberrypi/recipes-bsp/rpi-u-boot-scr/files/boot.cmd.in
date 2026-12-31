@@ -1,4 +1,22 @@
 fdt addr ${fdt_addr} && fdt get value bootargs /chosen bootargs
-fatload @@BOOT_MEDIA@@ 0:1 ${kernel_addr_r} @@KERNEL_IMAGETYPE@@
-if test ! -e @@BOOT_MEDIA@@ 0:1 uboot.env; then saveenv; fi;
-@@KERNEL_BOOTCMD@@ ${kernel_addr_r} - ${fdt_addr}
+
+# Load the kernel from the bootflow device; fall back to BOOT_MEDIA 0:1.
+if test -n "${devtype}" -a -n "${devnum}" -a -n "${distro_bootpart}"; then
+    fatload ${devtype} ${devnum}:${distro_bootpart} ${kernel_addr_r} @@KERNEL_IMAGETYPE@@
+else
+    fatload @@BOOT_MEDIA@@ 0:1 ${kernel_addr_r} @@KERNEL_IMAGETYPE@@
+fi
+
+# The if above returns the status of the selected fatload.
+if test $? = 0; then
+    # uboot.env lives on mmc 0:1. Only create it when booted from there (not
+    # on another image's SD card) and without the per-boot bootflow variables.
+    if test "${devtype}" = mmc -a "${devnum}" = 0 -a "${distro_bootpart}" = 1 -a ! -e mmc 0:1 uboot.env; then
+        env delete devtype devnum distro_bootpart prefix
+        saveenv
+    fi
+
+    # Keep the FDT out of the CMA allocation range on relevant machines.
+    if test @@RPI_SET_FDT_HIGH@@ = 1; then setenv fdt_high ${fdt_addr}; fi
+    @@KERNEL_BOOTCMD@@ ${kernel_addr_r} - ${fdt_addr}
+fi

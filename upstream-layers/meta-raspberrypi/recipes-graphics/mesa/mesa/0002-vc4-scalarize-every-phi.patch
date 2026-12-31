@@ -1,0 +1,51 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jose Maria Casanova Crespo <jmcasanova@igalia.com>
+Date: Wed, 18 Nov 2026 13:57:47 +0100
+Subject: [PATCH] vc4: scalarize every phi
+
+With the default callback, nir_lower_phis_to_scalar keeps a phi as a
+vector when none of its sources is scalarizable, such as texture
+results. The phi becomes a vector register, and
+nir_trivialize_registers adds a vector mov for each copy to it that
+cannot be coalesced. ntq_emit_alu only wrote the first channel of
+those movs.
+
+The backend is scalar, so lower every phi, and assert that no vector
+mov reaches the general case.
+
+Backport-to: *
+Assisted-by: LLM
+Reviewed-by: Iago Toral Quiroga <itoral@igalia.com>
+Part-of: <https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/46417>
+
+Upstream-Status: Backport [https://gitlab.freedesktop.org/mesa/mesa/-/commit/d7406dc3a215f458dfe6886727cdf6b5642387e9]
+Signed-off-by: Joel Winarske <joel.winarske@linux.com>
+---
+ src/gallium/drivers/vc4/vc4_program.c | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/gallium/drivers/vc4/vc4_program.c b/src/gallium/drivers/vc4/vc4_program.c
+index dcc9319ea3e..eb0db315f4a 100644
+--- a/src/gallium/drivers/vc4/vc4_program.c
++++ b/src/gallium/drivers/vc4/vc4_program.c
+@@ -1097,6 +1097,11 @@ ntq_emit_alu(struct vc4_compile *c, nir_alu_instr *instr)
+                 return;
+         }
+ 
++        /* Every phi is scalarized, so the movs that out-of-SSA adds are
++         * scalar. The general case below only writes channel 0.
++         */
++        assert(instr->op != nir_op_mov || instr->def.num_components == 1);
++
+         /* General case: We can just grab the one used channel per src. */
+         struct qreg src[nir_op_infos[instr->op].num_inputs];
+         for (int i = 0; i < nir_op_infos[instr->op].num_inputs; i++) {
+@@ -1494,7 +1499,7 @@ vc4_optimize_nir(struct nir_shader *s)
+ 
+                 NIR_PASS(_, s, nir_lower_vars_to_ssa);
+                 NIR_PASS(progress, s, nir_lower_alu_to_scalar, NULL, NULL);
+-                NIR_PASS(progress, s, nir_lower_phis_to_scalar, NULL, NULL);
++                NIR_PASS(progress, s, nir_lower_all_phis_to_scalar);
+                 NIR_PASS(progress, s, nir_opt_copy_prop);
+                 NIR_PASS(progress, s, nir_opt_remove_phis);
+                 NIR_PASS(progress, s, nir_opt_dce);

@@ -21,7 +21,7 @@ SRC_URI = "git://github.com/RPi-Distro/firmware-nonfree;branch=bookworm;protocol
 SRCREV = "c91cd2804cf7463aab913e7247c176049f16bbd6"
 PV = "20240709-2~bpo12+1+rpt4"
 
-inherit allarch
+INHIBIT_DEFAULT_DEPS = "1"
 
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
@@ -55,6 +55,8 @@ do_install() {
     install -d ${D}${sysconfdir}/modprobe.d
     install -m 0644 debian/rpi-brcmfmac.conf ${D}${sysconfdir}/modprobe.d/
 }
+
+PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 PACKAGES = "\
     ${PN}-bcm43430 \
@@ -119,6 +121,5 @@ RREPLACES:${PN}-bcm43439 = "linux-firmware-bcm43439"
 RREPLACES:${PN}-bcm43455 = "linux-firmware-bcm43455"
 RREPLACES:${PN}-bcm43456 = "linux-firmware-bcm43456"
 
-# Firmware files are generally not run on the CPU, so they can be
-# allarch despite being architecture specific
+# Firmware files are not run on the CPU
 INSANE_SKIP = "arch"
