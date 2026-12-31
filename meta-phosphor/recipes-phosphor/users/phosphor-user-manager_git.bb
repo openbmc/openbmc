@@ -7,7 +7,7 @@ DEPENDS += "sdbusplus"
 DEPENDS += "phosphor-logging"
 DEPENDS += "phosphor-dbus-interfaces"
 DEPENDS += "systemd"
-SRCREV = "27ff229be5741d5157d0a4f345692930dc42cf74"
+SRCREV = "f71ca5e61e2c51bbd37e320b8fd65da4c9855f5f"
 PV = "1.0+git${SRCPV}"
 PR = "r1"
 
